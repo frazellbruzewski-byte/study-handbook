@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="概率论与数理统计 · 零基础通关手册（前七章版）—— 纯静态离线可用">
+<title>概率论与数理统计 · 零基础通关手册（前七章版）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div class="la-aurora" aria-hidden="true">
+  <span class="la-blob b1"></span><span class="la-blob b2"></span>
+  <span class="la-blob b3"></span><span class="la-blob b4"></span>
+</div>
+
+<div class="app">
+  <header class="topbar">
+    <button class="icon-btn" id="btnMenu" aria-label="打开目录">☰</button>
+    <a class="chip" href="../" style="color:var(--brand-ink);font-weight:600;text-decoration:none">← 总目录</a>
+    <a class="brand" href="#/dash">
+      <span class="brand-main">概率论与数理统计</span>
+      <span class="brand-sub">零基础通关手册 · 前七章版</span>
+    </a>
+    <button class="search-trigger" id="btnSearch" title="全局搜索 (Ctrl+K)">
+      <span class="st-text">🔍 搜索章节 / 公式 / 真题…</span>
+      <span class="st-kbd"><kbd>Ctrl</kbd><kbd>K</kbd></span>
+    </button>
+    <nav class="topnav" id="topnav">
+      <button data-nav="dash">仪表盘</button>
+      <button data-nav="cheat">速查表</button>
+      <button data-nav="lab">实验室</button>
+      <button data-nav="wrong">错题本</button>
+      <button data-nav="exam">模拟考</button>
+    </nav>
+    <div class="topactions">
+      <button class="chip" id="btnSprint" title="考前冲刺模式：只看公式 / SOP / 避坑 / 真题">⚡ 冲刺</button>
+      <button class="chip icon-only" id="btnTheme" title="切换主题（浅色 / 深色 / 护眼）" aria-label="切换主题">🌙</button>
+      <button class="chip" id="btnSync" title="同步设置">☁ 同步</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="side-progress" id="sideProgress"></div>
+      <nav id="tree" class="tree" aria-label="章节目录"></nav>
+      <div class="side-foot">
+        <button class="mini-btn" id="btnSetDate">设置考试日期</button>
+        <span class="side-count" id="sideCount"></span>
+      </div>
+    </aside>
+    <main class="main" id="main" tabindex="-1"></main>
+  </div>
+</div>
+
+<div class="palette" id="palette" hidden>
+  <div class="palette-box" role="dialog" aria-modal="true" aria-label="全局搜索">
+    <div class="palette-head">
+      <input id="paletteInput" type="text" autocomplete="off" spellcheck="false"
+             placeholder="搜索章节、公式、真题、考点…（↑↓ 选择，Enter 跳转，Esc 关闭）">
+      <button class="icon-btn" id="paletteClose" aria-label="关闭">✕</button>
+    </div>
+    <div id="paletteResults" class="palette-results"></div>
+    <div class="palette-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 跳转</span><span><kbd>Esc</kbd> 关闭</span>
+    </div>
+  </div>
+</div>
+
+<div class="modal-wrap" id="modalWrap" hidden>
+  <div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<noscript><div class="noscript">本应用需要启用 JavaScript。</div></noscript>
+
+<!-- ===== 数据层：挂载到 window.PROB_DATA，不使用 fetch()，保证 file:// 双击可用 ===== -->
+<script src="data/syllabus.js"></script>
+<script src="data/ch1.js"></script>
+<script src="data/ch2.js"></script>
+<script src="data/ch3.js"></script>
+<script src="data/ch4.js"></script>
+<script src="data/ch5.js"></script>
+<script src="data/ch6.js"></script>
+<script src="data/ch7.js"></script>
+<script src="data/cheatsheet.js"></script>
+<script src="data/exams.js"></script>
+
+<!-- ===== 引擎层 ===== -->
+<script src="assets/sync.js"></script>
+<script src="assets/visualizer.js"></script>
+<script src="assets/app.js"></script>
+
+</body>
+</html>

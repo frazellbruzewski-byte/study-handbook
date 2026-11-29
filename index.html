@@ -231,18 +231,18 @@ body{
       </div>
     </a>
 
-    <div class="card soon" id="probCard">
+    <a class="card" href="./prob/index.html" id="probCard">
       <div class="card-top">
         <div class="ico m">P</div>
-        <span class="badge">待部署</span>
+        <span class="badge">前七章 27 节 · 含同步</span>
       </div>
-      <h3>概率论与数理统计（前七章）</h3>
-      <p>生成完成后将文件放入 <code>./prob/</code> 目录，即可自动加入本导航中心。</p>
+      <h3>概率论与数理统计 · 零基础通关手册</h3>
+      <p>前七章全考点精讲 + 8 大分布与区间估计速查表 + 3 个概率可视化实验室 + 真题模拟 + Gist 跨设备同步。</p>
       <div class="card-foot">
-        <span>即将上线</span>
-        <span>敬请期待</span>
+        <span id="stat-prob">本地进度：未开始</span>
+        <span class="go">进入学习 →</span>
       </div>
-    </div>
+    </a>
   </main>
 
   <footer class="foot">纯静态托管 · 支持 GitHub Pages / Cloudflare Pages 一键部署</footer>
@@ -288,7 +288,13 @@ body{
   if(hm && hm.done && Array.isArray(hm.done) && hm.done.length > 0){
     document.getElementById('stat-heima').textContent = '已完成 ' + hm.done.length + ' 题';
   }
+  var pr = safeJSON('prob-handbook-v1');
+  if(pr && pr.progress){
+    var pm = Object.keys(pr.progress).filter(function(k){ return pr.progress[k] && pr.progress[k].status === 'mastered'; }).length;
+    if(pm > 0) document.getElementById('stat-prob').textContent = '已掌握 ' + pm + ' / 27 节';
+  }
 })();
 </script>
+<script src="./shared-sync.js"></script>
 </body>
 </html>
