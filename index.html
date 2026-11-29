@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>零基础通关手册 · 个人学习中心</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23887CF6'/%3E%3Cstop offset='1' stop-color='%23F43F5E'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Ctext x='50' y='68' font-size='50' font-family='Georgia,serif' fill='white' text-anchor='middle'%3E★%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --primary:#6C5CE7; --primary-600:#5B4BD6;
+  --aurora-violet:#887CF6; --aurora-sky:#3B82F6; --aurora-cyan:#0E9BA5;
+  --aurora-amber:#F59E08; --aurora-rose:#F43F5E; --aurora-green:#10B981;
+  --bg:#FBFAFD; --ink:#1B1830; --ink-2:#4A4560; --ink-3:#807A97;
+  --line:rgba(27,24,48,.08);
+  --glass:rgba(255,255,255,.68); --glass-2:rgba(255,255,255,.84);
+  --glass-ring:rgba(255,255,255,.78);
+  --shadow-m:0 2px 6px rgba(27,24,48,.05), 0 16px 38px -18px rgba(76,58,140,.22);
+  --shadow-l:0 6px 14px rgba(27,24,48,.07), 0 28px 60px -22px rgba(76,58,140,.30);
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+[data-theme="dark"]{
+  --bg:#0F0D1A; --ink:#F2F0FA; --ink-2:#C4BFD8; --ink-3:#8E88A8;
+  --line:rgba(255,255,255,.08);
+  --glass:rgba(30,26,52,.64); --glass-2:rgba(36,31,64,.84);
+  --glass-ring:rgba(255,255,255,.10);
+  --primary:#8B7DFF;
+  --shadow-m:0 4px 12px rgba(0,0,0,.35), 0 18px 42px -18px rgba(0,0,0,.65);
+  --shadow-l:0 8px 20px rgba(0,0,0,.45), 0 30px 64px -22px rgba(0,0,0,.75);
+}
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; color:var(--ink); background:var(--bg);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  line-height:1.68; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  transition:background .4s var(--ease), color .3s var(--ease);
+}
+.aurora{
+  position:fixed; inset:-10vmax; z-index:-2; pointer-events:none;
+  background:
+    radial-gradient(48% 42% at 12% 6%,  rgba(232,223,251,.95) 0%, rgba(232,223,251,0) 62%),
+    radial-gradient(44% 40% at 92% 12%, rgba(251,220,233,.92) 0%, rgba(251,220,233,0) 60%),
+    radial-gradient(52% 46% at 78% 92%, rgba(219,232,252,.92) 0%, rgba(219,232,252,0) 62%),
+    radial-gradient(40% 38% at 16% 88%, rgba(253,237,224,.92) 0%, rgba(253,237,224,0) 60%),
+    var(--bg);
+  animation:drift 48s ease-in-out infinite alternate;
+}
+.aurora .blob{position:absolute; border-radius:50%; filter:blur(60px); opacity:.52}
+.b1{width:46vmax;height:46vmax;left:-6vmax;top:-10vmax;background:radial-gradient(circle,rgba(168,148,255,.55),transparent 68%)}
+.b2{width:40vmax;height:40vmax;right:-8vmax;top:2vmax;background:radial-gradient(circle,rgba(255,183,208,.5),transparent 68%)}
+.b3{width:44vmax;height:44vmax;right:4vmax;bottom:-12vmax;background:radial-gradient(circle,rgba(160,200,255,.5),transparent 68%)}
+.b4{width:34vmax;height:34vmax;left:6vmax;bottom:-10vmax;background:radial-gradient(circle,rgba(255,214,170,.42),transparent 68%)}
+@keyframes drift{
+  0%{transform:translate3d(0,0,0) scale(1)}
+  50%{transform:translate3d(-1.4%,1.2%,0) scale(1.03)}
+  100%{transform:translate3d(1.2%,-1%,0) scale(1.015)}
+}
+[data-theme="dark"] .aurora{
+  background:
+    radial-gradient(48% 42% at 12% 6%,  rgba(96,74,180,.42) 0%, rgba(96,74,180,0) 62%),
+    radial-gradient(44% 40% at 92% 12%, rgba(190,72,120,.30) 0%, rgba(190,72,120,0) 60%),
+    radial-gradient(52% 46% at 78% 92%, rgba(52,92,180,.34) 0%, rgba(52,92,180,0) 62%),
+    radial-gradient(40% 38% at 16% 88%, rgba(180,120,60,.18) 0%, rgba(180,120,60,0) 60%),
+    var(--bg);
+}
+[data-theme="dark"] .blob{opacity:.34}
+
+.wrap{max-width:1040px; margin:0 auto; padding:28px clamp(16px,3vw,32px) 72px}
+.topbar{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  margin-bottom:26px;
+}
+.brand{display:flex; align-items:center; gap:12px}
+.mark{
+  width:42px; height:42px; border-radius:14px; display:grid; place-items:center;
+  background:linear-gradient(135deg,#887CF6,#F43F5E); color:#fff;
+  font-weight:800; font-size:20px; box-shadow:0 8px 22px -6px rgba(108,92,231,.55);
+}
+.brand h1{margin:0; font-size:19px; letter-spacing:-.02em}
+.brand span{display:block; font-size:12.5px; color:var(--ink-3)}
+.theme-btn{
+  border:1px solid var(--glass-ring); background:var(--glass); color:var(--ink);
+  backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+  border-radius:12px; padding:8px 14px; font-size:13px; font-weight:600;
+  cursor:pointer; box-shadow:var(--shadow-m); transition:transform .18s var(--ease);
+}
+.theme-btn:hover{transform:translateY(-1px)}
+
+.hero{
+  background:linear-gradient(135deg,#5B4BD6 0%,#887CF6 52%,#F43F5E 100%);
+  color:#fff; border-radius:24px; padding:clamp(22px,3.2vw,34px);
+  box-shadow:0 20px 50px -20px rgba(108,92,231,.52);
+  border:1px solid rgba(255,255,255,.26); margin-bottom:26px;
+}
+.hero-tag{
+  display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600;
+  padding:4px 11px; border-radius:99px; background:rgba(255,255,255,.18);
+  margin-bottom:10px;
+}
+.hero h2{margin:0 0 8px; font-size:clamp(22px,3vw,30px); line-height:1.3}
+.hero p{margin:0; color:rgba(255,255,255,.9); font-size:14.5px; max-width:680px}
+
+.grid{
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr));
+  gap:18px;
+}
+.card{
+  position:relative; display:flex; flex-direction:column; gap:12px;
+  padding:20px 22px; border-radius:20px; text-decoration:none; color:inherit;
+  background:var(--glass); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);
+  border:1px solid var(--glass-ring); box-shadow:var(--shadow-m);
+  transition:transform .22s var(--ease), box-shadow .22s var(--ease), border-color .22s var(--ease);
+}
+.card:hover{
+  transform:translateY(-4px); box-shadow:var(--shadow-l);
+  border-color:rgba(108,92,231,.38);
+}
+.card.soon{opacity:.68; cursor:default}
+.card.soon:hover{transform:none; box-shadow:var(--shadow-m); border-color:var(--glass-ring)}
+.card-top{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.ico{
+  width:44px; height:44px; border-radius:14px; display:grid; place-items:center;
+  font-size:20px; font-weight:800; color:#fff; flex-shrink:0;
+}
+.ico.v{background:linear-gradient(135deg,#6C5CE7,#887CF6)}
+.ico.r{background:linear-gradient(135deg,#F43F5E,#FB7185)}
+.ico.b{background:linear-gradient(135deg,#3B82F6,#0E9BA5)}
+.ico.g{background:linear-gradient(135deg,#10B981,#0E9BA5)}
+.ico.a{background:linear-gradient(135deg,#F59E08,#F43F5E)}
+.ico.m{background:linear-gradient(135deg,#8E88A8,#6C5CE7)}
+.badge{
+  font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:99px;
+  background:rgba(108,92,231,.11); color:var(--primary);
+}
+.card h3{margin:0; font-size:17.5px; line-height:1.35}
+.card p{margin:0; font-size:13.5px; color:var(--ink-2); flex:1}
+.card-foot{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding-top:10px; border-top:1px solid var(--line); font-size:12.5px; color:var(--ink-3);
+}
+.go{font-weight:700; color:var(--primary)}
+.foot{text-align:center; margin-top:34px; font-size:12.5px; color:var(--ink-3)}
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true">
+  <span class="blob b1"></span><span class="blob b2"></span>
+  <span class="blob b3"></span><span class="blob b4"></span>
+</div>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">★</div>
+      <div>
+        <h1>零基础通关手册</h1>
+        <span>统一极光皮肤 · 多学科个人学习中心</span>
+      </div>
+    </div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">🌙 深色模式</button>
+  </header>
+
+  <section class="hero">
+    <div class="hero-tag">✦ Study Handbook Hub</div>
+    <h2>所有课程手册，一站直达</h2>
+    <p>各科学习进度、错题记录与笔记均独立存储在浏览器本地（互不冲突），支持电脑与手机自适应访问。</p>
+  </section>
+
+  <main class="grid">
+    <a class="card" href="./linalg/index.html">
+      <div class="card-top">
+        <div class="ico v">A</div>
+        <span class="badge">6 章 59 节 · 含同步</span>
+      </div>
+      <h3>线性代数 · 零基础通关手册</h3>
+      <p>全 6 章概念解析 + 5 大必考大题 SOP + 3 个交互可视化实验室 + 真题模拟 + GitHub Gist 跨设备同步。</p>
+      <div class="card-foot">
+        <span id="stat-linalg">本地进度：未开始</span>
+        <span class="go">进入学习 →</span>
+      </div>
+    </a>
+
+    <a class="card" href="./ds/index.html">
+      <div class="card-top">
+        <div class="ico b">树</div>
+        <span class="badge">交互精编版</span>
+      </div>
+      <h3>数据结构 · 零基础通关手册</h3>
+      <p>从线性表、栈队列、树与二叉树到图、查找与排序，配套掌握度追踪与刷题模式。</p>
+      <div class="card-foot">
+        <span id="stat-ds">本地进度：未开始</span>
+        <span class="go">进入学习 →</span>
+      </div>
+    </a>
+
+    <a class="card" href="./os/index.html">
+      <div class="card-top">
+        <div class="ico r">OS</div>
+        <span class="badge">完整版</span>
+      </div>
+      <h3>操作系统 · 零基础通关手册</h3>
+      <p>进程线程、调度同步、死锁、内存分页分段、文件系统全覆盖，附带考情与刷题演练。</p>
+      <div class="card-foot">
+        <span id="stat-os">本地进度：未开始</span>
+        <span class="go">进入学习 →</span>
+      </div>
+    </a>
+
+    <a class="card" href="./crawler/index.html">
+      <div class="card-top">
+        <div class="ico g">Py</div>
+        <span class="badge">全量勘误+全解析</span>
+      </div>
+      <h3>数据采集（Python）通关手册</h3>
+      <p>爬虫原理、请求解析、反爬与实战代码高亮，含全量勘误、题库解析与掌握度记录。</p>
+      <div class="card-foot">
+        <span id="stat-crawler">本地进度：未开始</span>
+        <span class="go">进入学习 →</span>
+      </div>
+    </a>
+
+    <a class="card" href="./heima/index.html">
+      <div class="card-top">
+        <div class="ico a">题</div>
+        <span class="badge">不会 / 冷门 / 易踩坑</span>
+      </div>
+      <h3>数据采集 · 黑马进度专属筛选题库</h3>
+      <p>按不会、冷门、易踩坑精准筛选，支持背题模式与导入/导出刷题记录。</p>
+      <div class="card-foot">
+        <span id="stat-heima">本地进度：未开始</span>
+        <span class="go">进入刷题 →</span>
+      </div>
+    </a>
+
+    <div class="card soon" id="probCard">
+      <div class="card-top">
+        <div class="ico m">P</div>
+        <span class="badge">待部署</span>
+      </div>
+      <h3>概率论与数理统计（前七章）</h3>
+      <p>生成完成后将文件放入 <code>./prob/</code> 目录，即可自动加入本导航中心。</p>
+      <div class="card-foot">
+        <span>即将上线</span>
+        <span>敬请期待</span>
+      </div>
+    </div>
+  </main>
+
+  <footer class="foot">纯静态托管 · 支持 GitHub Pages / Cloudflare Pages 一键部署</footer>
+</div>
+
+<script>
+(function(){
+  var tk = 'study_handbook_theme';
+  function apply(t){
+    document.documentElement.setAttribute('data-theme', t);
+    var b = document.getElementById('themeBtn');
+    if(b) b.textContent = t === 'dark' ? '☀️ 浅色模式' : '🌙 深色模式';
+  }
+  apply(localStorage.getItem(tk) || 'light');
+  window.toggleTheme = function(){
+    var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    localStorage.setItem(tk, next);
+    apply(next);
+  };
+
+  function safeJSON(k){
+    try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch(e){ return null; }
+  }
+  var la = safeJSON('linalg.handbook.v1');
+  if(la && la.progress){
+    var m = Object.keys(la.progress).filter(function(k){ return la.progress[k] && la.progress[k].status === 'mastered'; }).length;
+    if(m > 0) document.getElementById('stat-linalg').textContent = '已掌握 ' + m + ' / 59 节';
+  }
+  var ds = safeJSON('ds_manual_mastery_v2');
+  if(ds && typeof ds === 'object'){
+    var n = Object.keys(ds).filter(function(k){ return !!ds[k]; }).length;
+    if(n > 0) document.getElementById('stat-ds').textContent = '已勾选掌握 ' + n + ' 项';
+  }
+  var os = safeJSON('os_learn_mastered_v1');
+  if(Array.isArray(os) && os.length > 0){
+    document.getElementById('stat-os').textContent = '已掌握 ' + os.length + ' 题';
+  }
+  var cr = safeJSON('dc_py_mastered_v1');
+  if(Array.isArray(cr) && cr.length > 0){
+    document.getElementById('stat-crawler').textContent = '已掌握 ' + cr.length + ' 题';
+  }
+  var hm = safeJSON('heima_py_exam_filter_v1');
+  if(hm && hm.done && Array.isArray(hm.done) && hm.done.length > 0){
+    document.getElementById('stat-heima').textContent = '已完成 ' + hm.done.length + ' 题';
+  }
+})();
+</script>
+</body>
+</html>

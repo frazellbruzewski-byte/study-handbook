@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBFAFD">
+<title>线性代数 · 零基础通关手册</title>
+<meta name="description" content="从零开始的线性代数通关手册：6 章 59 节完整讲解、五道必考大题 SOP、真题模拟、可视化实验室、艾宾浩斯错题复习。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23887CF6'/%3E%3Cstop offset='1' stop-color='%23F43F5E'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Ctext x='50' y='70' font-size='54' font-family='Georgia,serif' fill='white' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+
+<div class="aurora" aria-hidden="true">
+  <span class="blob b1"></span><span class="blob b2"></span>
+  <span class="blob b3"></span><span class="blob b4"></span>
+</div>
+
+<div id="boot" class="boot">
+  <div class="boot-mark">A</div>
+  <div class="boot-text">正在装配你的线性代数手册…</div>
+</div>
+
+<div id="app" class="app" hidden>
+
+  <!-- ══════════ 侧边栏 ══════════ -->
+  <aside id="sidebar" class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">A</div>
+      <div class="brand-txt">
+        <strong>线性代数</strong>
+        <span>零基础通关手册</span>
+      </div>
+      <button class="icon-btn sidebar-close" id="sidebarClose" title="收起">✕</button>
+    </div>
+
+    <nav class="nav" id="nav">
+      <div class="nav-group">
+        <a class="nav-item" href="../" style="color:var(--primary);font-weight:600">
+          <span class="ni-ico">←</span><span class="ni-txt">返回总目录</span>
+        </a>
+        <a class="nav-item" href="#/home" data-route="home">
+          <span class="ni-ico">◎</span><span class="ni-txt">学习仪表盘</span>
+        </a>
+        <a class="nav-item" href="#/lab" data-route="lab">
+          <span class="ni-ico">◈</span><span class="ni-txt">可视化实验室</span>
+        </a>
+        <a class="nav-item" href="#/exam" data-route="exam">
+          <span class="ni-ico">▤</span><span class="ni-txt">真题模拟区</span>
+          <span class="ni-badge" id="navExamBadge"></span>
+        </a>
+        <a class="nav-item" href="#/wrong" data-route="wrong">
+          <span class="ni-ico">✦</span><span class="ni-txt">错题本</span>
+          <span class="ni-badge" id="navWrongBadge"></span>
+        </a>
+        <a class="nav-item" href="#/review" data-route="review">
+          <span class="ni-ico">↻</span><span class="ni-txt">今日复习</span>
+          <span class="ni-badge" id="navReviewBadge"></span>
+        </a>
+        <a class="nav-item" href="#/settings" data-route="settings">
+          <span class="ni-ico">⚙</span><span class="ni-txt">同步与设置</span>
+        </a>
+      </div>
+      <div class="nav-sep"><span>课程目录</span></div>
+      <div id="navChapters" class="nav-chapters"></div>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="ring-mini" id="sideRing"></div>
+      <div class="side-foot-txt">
+        <strong id="sideProgTxt">0 / 59 节</strong>
+        <span>总通关进度</span>
+      </div>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <!-- ══════════ 主区 ══════════ -->
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn only-mobile" id="menuBtn" title="目录">☰</button>
+      <div class="crumb" id="crumb">学习仪表盘</div>
+      <div class="topbar-right">
+        <button class="search-trigger" id="searchBtn">
+          <span class="st-ico">⌕</span>
+          <span class="st-txt">搜索概念 / 定理 / 公式 / 真题</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+        <button class="chip-btn" id="countdownChip" title="点击设置考试日期">
+          <span class="cd-num" id="cdNum">--</span><span class="cd-unit">天</span>
+        </button>
+        <button class="icon-btn" id="sprintBtn" title="考前冲刺模式">⚡</button>
+        <button class="icon-btn" id="themeBtn" title="切换主题">◐</button>
+      </div>
+    </header>
+
+    <main id="view" class="view" tabindex="-1"></main>
+
+    <footer class="foot">
+      <span>《线性代数·零基础通关手册》· 纯静态 · 数据存于浏览器本地</span>
+      <span class="dot">·</span>
+      <span id="footStamp"></span>
+    </footer>
+  </div>
+</div>
+
+<!-- ══════════ 搜索面板 ══════════ -->
+<div class="modal" id="searchModal" hidden>
+  <div class="modal-scrim" data-close></div>
+  <div class="search-panel" role="dialog" aria-label="全局搜索">
+    <div class="sp-head">
+      <span class="sp-ico">⌕</span>
+      <input id="searchInput" type="text" placeholder="输入关键词：行列式、伴随矩阵、极大无关组、正交变换…" autocomplete="off" spellcheck="false">
+      <kbd>ESC</kbd>
+    </div>
+    <div class="sp-filters" id="searchFilters">
+      <button class="sp-filter active" data-f="all">全部</button>
+      <button class="sp-filter" data-f="section">小节</button>
+      <button class="sp-filter" data-f="formula">公式</button>
+      <button class="sp-filter" data-f="exam">真题</button>
+      <button class="sp-filter" data-f="pitfall">避坑</button>
+    </div>
+    <div class="sp-body" id="searchResults"></div>
+  </div>
+</div>
+
+<!-- ══════════ 通用对话框 ══════════ -->
+<div class="modal" id="dialog" hidden>
+  <div class="modal-scrim" data-close></div>
+  <div class="dialog" role="dialog">
+    <h3 id="dlgTitle">提示</h3>
+    <div id="dlgBody" class="dlg-body"></div>
+    <div class="dlg-foot" id="dlgFoot"></div>
+  </div>
+</div>
+
+<div id="toasts" class="toasts"></div>
+
+<!-- ══════════ 脚本 ══════════ -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script>
+/* KaTeX 容错：CDN 失败时切换到备用源，再失败则降级显示原始 TeX */
+(function(){
+  window.__KATEX_OK = !!(window.katex && window.katex.renderToString);
+  if(window.__KATEX_OK) return;
+  function tryRerender(n){
+    if(window.LA && window.LA.rerenderMath){ window.LA.rerenderMath(); return; }
+    if(n > 30) return;
+    setTimeout(function(){ tryRerender(n+1); }, 100);
+  }
+  var s=document.createElement('script');
+  s.src='https://unpkg.com/katex@0.16.11/dist/katex.min.js';
+  s.onload=function(){
+    window.__KATEX_OK=!!(window.katex&&window.katex.renderToString);
+    if(window.__KATEX_OK) tryRerender(0);
+  };
+  s.onerror=function(){
+    if(window.LA && window.LA.mathFallbackWarn) window.LA.mathFallbackWarn();
+  };
+  document.head.appendChild(s);
+})();
+</script>
+
+<script src="data/syllabus.js"></script>
+<script src="data/ch0.js"></script>
+<script src="data/ch1.js"></script>
+<script src="data/ch2.js"></script>
+<script src="data/ch3.js"></script>
+<script src="data/ch4.js"></script>
+<script src="data/ch5.js"></script>
+<script src="data/ch6.js"></script>
+<script src="data/exams.js"></script>
+
+<script src="assets/sync.js"></script>
+<script src="assets/visualizer.js"></script>
+<script src="assets/app.js"></script>
+
+<script>
+/* 启动看门狗：外部脚本被拦截（微信 content:// 、部分 App 内置浏览器）时
+   给出可执行的诊断，而不是永远停在「正在装配…」 */
+(function () {
+  var t0 = Date.now(), shown = false;
+  function appVisible() { var a = document.getElementById('app'); return !!(a && !a.hidden); }
+
+  function render() {
+    var boot = document.getElementById('boot');
+    if (!boot || shown) return;
+    shown = true;
+    boot.className = 'boot fail';
+    var proto = location.protocol;
+    var why;
+    if (proto === 'content:') {
+      why = '你现在是在<b>微信 / QQ 的内置浏览器</b>里打开的。这类浏览器用 <code>content://</code> 协议读取文件，' +
+        '<b>会拦截所有外部脚本和样式表</b>（<code>assets/app.js</code>、<code>data/ch1.js</code> 等），所以手册装不起来。' +
+        '页面此刻连排版都没有，就是这个原因。';
+    } else if (proto === 'file:' && !window.LA) {
+      why = '这次是以 <code>file://</code> 直接打开的，但浏览器拦截了同目录下的 <code>.js</code> 文件。' +
+        '安卓上很多「文件管理器 / 微信 / QQ」自带的浏览器都会这样。';
+    } else if (!window.LA) {
+      why = '外部脚本没有加载成功。最常见的原因是<b>文件没放全</b>（<code>data/</code> 需要 9 个 .js，' +
+        '<code>assets/</code> 需要 4 个），或者被浏览器安全策略拦截了。';
+    } else {
+      why = '脚本已经加载，但启动过程中出错了。按 <code>F12</code> 打开控制台，看 Console 里的红色报错即可定位。';
+    }
+    boot.innerHTML =
+      '<div class="boot-mark">A</div>' +
+      '<div class="bf">' +
+        '<h2>手册没能启动</h2>' +
+        '<p class="bf-sub">这不是内容出错，而是浏览器不让它加载。</p>' +
+        '<p class="bf-why">' + why + '</p>' +
+        '<ul class="bf-list">' +
+          '<li><span class="bf-n">1</span><div><b>最快：换用「单文件版」</b><br>' +
+            '同一个文件夹里有一个 <code>线性代数-单文件版.html</code>，样式和脚本全部内联在这一个文件里，' +
+            '微信里直接打开就能用。把它发给自己再点开即可。</div></li>' +
+          '<li><span class="bf-n">2</span><div><b>正确：给它一个网址</b><br>' +
+            '部署到 GitHub Pages（见 <code>docs/01-部署说明.md</code>，约 3 分钟），' +
+            '之后手机浏览器输入网址即可，微信里也能直接点开。</div></li>' +
+          '<li><span class="bf-n">3</span><div><b>电脑上排查</b><br>' +
+            '双击 <code>index.html</code> 应能正常打开；若也白屏，检查 <code>data/</code> 与 <code>assets/</code> 里的文件是否齐全。</div></li>' +
+        '</ul>' +
+        '<div class="bf-foot">' +
+          '<button class="btn sm primary" onclick="location.reload()">重新加载</button>' +
+          '<button class="btn sm ghost" onclick="document.getElementById(\'boot\').className=\'boot\';this.closest(\'.bf\').remove()">先这样看着</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  (function tick() {
+    if (appVisible()) return;
+    var el = Date.now() - t0;
+    if ((!window.LA && el > 3200) || (window.LA && el > 6000)) { render(); return; }
+    if (el < 9000) setTimeout(tick, 250);
+  })();
+})();
+</script>
+</body>
+</html>
