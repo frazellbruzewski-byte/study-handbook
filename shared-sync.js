@@ -1,7 +1,8 @@
 /* ============================================================
-   shared-sync.js — 全站通用跨设备同步引擎（极光毛玻璃风格）
-   支持：GitHub Gist 自动云同步（智能合并） + 同步口令 + JSON 备份
-   覆盖：数据结构 / 操作系统 / 数据采集 / 黑马题库（及后续扩展）
+   shared-sync.js — 全站 6 科统一跨设备同步引擎（只填一次 Token）
+   覆盖：线性代数 / 概率论 / 数据结构 / 操作系统 / 数据采集 / 黑马题库
+   支持：GitHub Gist 自动云同步（按时间戳/并集智能合并）+ 同步口令 + JSON 备份
+   安全：所有 Token 仅存本机，上传前自动剥离，绝不写入 Gist
    ============================================================ */
 (function (global) {
   'use strict';
@@ -9,11 +10,19 @@
   var CFG_KEY = 'study_handbook_sync_cfg_v1';
   var GIST_FILENAME = 'study-handbook-progress.json';
   var MANAGED_KEYS = [
+    'linalg.handbook.v1',
+    'prob-handbook-v1',
     'ds_manual_mastery_v2',
     'os_learn_mastered_v1',
     'dc_py_mastered_v1',
     'heima_py_exam_filter_v1'
   ];
+
+  var isSilent = false;
+  try {
+    var curScript = document.currentScript;
+    if (curScript && curScript.getAttribute('data-silent') === '1') isSilent = true;
+  } catch (e) {}
 
   function loadCfg() {
     try {
@@ -30,22 +39,38 @@
     }
   }
   function saveCfg(c) {
-    try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); } catch (e) {}
+    try { __nativeSetItem.call(localStorage, CFG_KEY, JSON.stringify(c)); } catch (e) {}
   }
 
   function safeParse(raw) {
     if (!raw) return null;
     try { return JSON.parse(raw); } catch (e) { return null; }
   }
+  function deepClone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  /* ── 剥离敏感字段，确保任何 Token 绝不上传到 Gist ── */
+  function sanitizeForUpload(key, val) {
+    if (!val || typeof val !== 'object') return val;
+    var copy = deepClone(val);
+    if (key === 'linalg.handbook.v1' && copy.settings && copy.settings.sync) {
+      copy.settings.sync.token = '';
+    }
+    if (key === 'prob-handbook-v1' && copy.settings) {
+      copy.settings.token = '';
+    }
+    return copy;
+  }
 
   function collectSnapshot() {
     var data = {};
     MANAGED_KEYS.forEach(function (k) {
       var v = safeParse(localStorage.getItem(k));
-      if (v !== null) data[k] = v;
+      if (v !== null) data[k] = sanitizeForUpload(k, v);
     });
     return {
-      schema: 'study-handbook-sync-v1',
+      schema: 'study-handbook-sync-v2',
       updatedAt: new Date().toISOString(),
       data: data
     };
@@ -61,9 +86,47 @@
     return out;
   }
 
+  /* 按每条记录 updatedAt 合并对象字典（新的胜出） */
+  function mergeRecordMap(localMap, remoteMap) {
+    var out = Object.assign({}, localMap || {});
+    Object.keys(remoteMap || {}).forEach(function (k) {
+      var lv = out[k];
+      var rv = remoteMap[k];
+      if (!lv) { out[k] = rv; return; }
+      var lt = (lv && typeof lv === 'object' && lv.updatedAt) ? Number(lv.updatedAt) : 0;
+      var rt = (rv && typeof rv === 'object' && rv.updatedAt) ? Number(rv.updatedAt) : 0;
+      if (rt >= lt) out[k] = rv;
+    });
+    return out;
+  }
+
   function mergeKeyValue(key, localVal, remoteVal) {
     if (localVal == null) return remoteVal;
     if (remoteVal == null) return localVal;
+
+    if (key === 'linalg.handbook.v1' && typeof localVal === 'object' && typeof remoteVal === 'object') {
+      var la = deepClone(localVal);
+      ['sections', 'notes', 'quizLog', 'wrong', 'fav', 'exam'].forEach(function (f) {
+        la[f] = mergeRecordMap(localVal[f], remoteVal[f]);
+      });
+      la.days = unionArr(localVal.days, remoteVal.days).sort();
+      la.updatedAt = Math.max(Number(localVal.updatedAt) || 0, Number(remoteVal.updatedAt) || 0);
+      return la;
+    }
+
+    if (key === 'prob-handbook-v1' && typeof localVal === 'object' && typeof remoteVal === 'object') {
+      var pr = deepClone(localVal);
+      ['progress', 'notes', 'quiz', 'wrong', 'fav'].forEach(function (f) {
+        pr[f] = mergeRecordMap(localVal[f], remoteVal[f]);
+      });
+      if (localVal.meta || remoteVal.meta) {
+        pr.meta = Object.assign({}, remoteVal.meta || {}, localVal.meta || {});
+        pr.meta.streakDays = unionArr(localVal.meta && localVal.meta.streakDays, remoteVal.meta && remoteVal.meta.streakDays).sort();
+        pr.meta.studyDays = Object.assign({}, (remoteVal.meta && remoteVal.meta.studyDays) || {}, (localVal.meta && localVal.meta.studyDays) || {});
+      }
+      return pr;
+    }
+
     if (Array.isArray(localVal) && Array.isArray(remoteVal)) {
       return unionArr(localVal, remoteVal);
     }
@@ -112,11 +175,11 @@
     var bytes = new TextEncoder().encode(json);
     var bin = '';
     for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    return 'SH1.' + btoa(bin);
+    return 'SH2.' + btoa(bin);
   }
   function decodeCode(str) {
     var s = String(str || '').trim();
-    if (s.indexOf('SH1.') === 0) s = s.slice(4);
+    if (s.indexOf('SH2.') === 0 || s.indexOf('SH1.') === 0) s = s.slice(4);
     var bin = atob(s);
     var bytes = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -140,7 +203,7 @@
       method: 'POST',
       headers: ghHeaders(token),
       body: JSON.stringify({
-        description: 'Study Handbook All-Subjects Progress Sync',
+        description: 'Study Handbook All 6 Subjects Sync',
         public: false,
         files: files
       })
@@ -180,7 +243,7 @@
     });
   }
 
-  /* ── 自动防抖推送（监听 4 门课进度变更） ── */
+  /* ── 自动防抖推送（监听全部 6 门课进度变更） ── */
   var __nativeSetItem = Storage.prototype.setItem;
   var pushTimer = null;
   Storage.prototype.setItem = function (k, v) {
@@ -191,7 +254,7 @@
         clearTimeout(pushTimer);
         pushTimer = setTimeout(function () {
           pullAndPushGist(loadCfg()).then(function () {
-            showToast('☁️ 已自动同步到云端');
+            showToast('☁️ 全站进度已自动同步到云端');
           }).catch(function () {});
         }, 2500);
       }
@@ -246,23 +309,23 @@
     bg.id = 'shSyncModal';
     bg.className = 'sh-sync-bg';
     bg.innerHTML = [
-      '<div class="sh-sync-dlg" role="dialog" aria-label="全站跨设备同步">',
-      '  <div class="sh-sync-hd"><h3>☁️ 全站跨设备云同步</h3><button class="sh-sync-x" id="shClose">✕</button></div>',
-      '  <p class="sh-sync-sub">一次配置，同步 <b>数据结构 / 操作系统 / 数据采集 / 黑马题库</b> 全部进度（智能合并，不覆盖新进度；Token 仅存本机，绝不上传）。</p>',
+      '<div class="sh-sync-dlg" role="dialog" aria-label="全站6科统一云同步">',
+      '  <div class="sh-sync-hd"><h3>☁️ 全站 6 科统一云同步</h3><button class="sh-sync-x" id="shClose">✕</button></div>',
+      '  <p class="sh-sync-sub"><b>只需配置这一次！</b>自动同步全部 6 门课（线性代数 / 概率论 / 数据结构 / 操作系统 / 数据采集 / 黑马题库）的进度、错题与笔记。Token 仅存本机，绝不上传。</p>',
       '  <div class="sh-sync-box">',
       '    <h4><span>① GitHub Gist 自动云同步（推荐）</span><span id="shLastSync" style="font-size:11.5px;font-weight:400;color:#807A97"></span></h4>',
       '    <input class="sh-sync-inp" id="shToken" type="password" placeholder="粘贴 GitHub Token（ghp_...，只需勾选 gist 权限）">',
       '    <input class="sh-sync-inp" id="shGistId" type="text" placeholder="Gist ID（首次留空，点下方「新建私有 Gist」自动生成）">',
       '    <div class="sh-sync-row">',
       '      <button class="sh-btn" id="shNewGist">新建私有 Gist</button>',
-      '      <button class="sh-btn pri" id="shSyncNow">立即同步（合并）</button>',
+      '      <button class="sh-btn pri" id="shSyncNow">立即同步（合并全部6科）</button>',
       '      <label class="sh-sync-chk"><input type="checkbox" id="shAutoSync"> 自动同步</label>',
       '    </div>',
       '    <div class="sh-sync-msg" id="shGistMsg"></div>',
       '  </div>',
       '  <div class="sh-sync-box">',
       '    <h4><span>② 同步口令快传（免 Token）</span></h4>',
-      '    <textarea class="sh-sync-ta" id="shCodeTa" placeholder="点「生成口令」复制到微信发给手机，或在此粘贴另一台设备的 SH1. 口令"></textarea>',
+      '    <textarea class="sh-sync-ta" id="shCodeTa" placeholder="点「生成口令」复制到微信发给手机，或在此粘贴另一台设备的 SH2. 口令"></textarea>',
       '    <div class="sh-sync-row">',
       '      <button class="sh-btn" id="shGenCode">生成并复制口令</button>',
       '      <button class="sh-btn pri" id="shApplyCode">应用口令（合并）</button>',
@@ -272,7 +335,7 @@
       '  <div class="sh-sync-box" style="margin-bottom:0">',
       '    <h4><span>③ JSON 文件备份</span></h4>',
       '    <div class="sh-sync-row">',
-      '      <button class="sh-btn" id="shExportJson">导出全站 .json</button>',
+      '      <button class="sh-btn" id="shExportJson">导出全站6科 .json</button>',
       '      <button class="sh-btn" id="shImportBtn">导入 .json（合并）</button>',
       '      <input type="file" id="shImportFile" accept=".json" style="display:none">',
       '    </div>',
@@ -304,7 +367,7 @@
     $('shGistId').onchange = persistFields;
     $('shAutoSync').onchange = function () {
       persistFields();
-      $('shGistMsg').textContent = $('shAutoSync').checked ? '✅ 已开启自动同步（刷题后自动推送云端）' : '已关闭自动同步';
+      $('shGistMsg').textContent = $('shAutoSync').checked ? '✅ 已开启全站自动同步（任意科目刷题后自动推送云端）' : '已关闭自动同步';
     };
 
     $('shNewGist').onclick = function () {
@@ -316,7 +379,7 @@
         c.lastSync = new Date().toLocaleString('zh-CN', { hour12: false });
         saveCfg(c);
         refreshFields();
-        $('shGistMsg').textContent = '✅ 创建成功！Gist ID：' + g.id + '（请记下来填到手机端）';
+        $('shGistMsg').textContent = '✅ 创建成功！Gist ID：' + g.id + '（手机端只需填一次 Token + 此 ID 即可同步全站 6 科）';
       }).catch(function (e) {
         $('shGistMsg').textContent = '❌ 失败：' + e.message;
       });
@@ -324,10 +387,10 @@
 
     $('shSyncNow').onclick = function () {
       var c = persistFields();
-      $('shGistMsg').textContent = '⏳ 正在云端拉取并合并…';
+      $('shGistMsg').textContent = '⏳ 正在云端拉取并智能合并全部 6 科…';
       pullAndPushGist(c).then(function (res) {
         refreshFields();
-        $('shGistMsg').textContent = res.changed ? '✅ 同步成功，已合并新进度，即将刷新页面…' : '✅ 同步成功，两端已是最新！';
+        $('shGistMsg').textContent = res.changed ? '✅ 同步成功，已合并新进度，即将刷新页面…' : '✅ 同步成功，两端 6 科进度均已是最新！';
         if (res.changed) setTimeout(function () { location.reload(); }, 900);
       }).catch(function (e) {
         $('shGistMsg').textContent = '❌ 同步失败：' + e.message;
@@ -339,7 +402,7 @@
       $('shCodeTa').value = code;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(code).then(function () {
-          $('shCodeMsg').textContent = '✅ 口令已复制到剪贴板，发给另一台设备即可';
+          $('shCodeMsg').textContent = '✅ 全站 6 科口令已复制，发给另一台设备粘贴即可';
         }).catch(function () {
           $('shCodeMsg').textContent = '✅ 口令已生成，请全选复制';
         });
@@ -363,9 +426,9 @@
       var blob = new Blob([JSON.stringify(collectSnapshot(), null, 2)], { type: 'application/json' });
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'study-handbook-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.download = 'study-handbook-all6-' + new Date().toISOString().slice(0, 10) + '.json';
       a.click();
-      showToast('已导出全站进度备份');
+      showToast('已导出全站 6 科进度备份');
     };
 
     $('shImportBtn').onclick = function () { $('shImportFile').click(); };
@@ -395,11 +458,12 @@
   }
 
   function mountTrigger() {
+    if (isSilent) return;
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'sh-sync-btn';
     btn.textContent = '☁️ 云同步';
-    btn.title = '跨设备云同步（GitHub Gist / 口令 / JSON）';
+    btn.title = '全站 6 科统一跨设备同步（只配一次）';
     btn.onclick = function () { global.__openStudySync(); };
 
     var homeTopbar = document.querySelector('.topbar');
@@ -428,8 +492,10 @@
 
   function boot() {
     injectStyles();
-    buildModal();
-    mountTrigger();
+    if (!isSilent) {
+      buildModal();
+      mountTrigger();
+    }
     var cfg = loadCfg();
     if (cfg.autoSync && cfg.token && cfg.gistId) {
       pullAndPushGist(cfg).then(function (res) {

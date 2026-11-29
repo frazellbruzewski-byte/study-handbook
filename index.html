@@ -267,8 +267,8 @@ body{
     try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch(e){ return null; }
   }
   var la = safeJSON('linalg.handbook.v1');
-  if(la && la.progress){
-    var m = Object.keys(la.progress).filter(function(k){ return la.progress[k] && la.progress[k].status === 'mastered'; }).length;
+  if(la && la.sections){
+    var m = Object.keys(la.sections).filter(function(k){ return la.sections[k] && la.sections[k].status === 'mastered'; }).length;
     if(m > 0) document.getElementById('stat-linalg').textContent = '已掌握 ' + m + ' / 59 节';
   }
   var ds = safeJSON('ds_manual_mastery_v2');
