@@ -182,10 +182,10 @@ body{
     <a class="card" href="./ds/index.html">
       <div class="card-top">
         <div class="ico b">树</div>
-        <span class="badge">交互精编版</span>
+        <span class="badge">含 C 指针前置 · 8 章</span>
       </div>
-      <h3>数据结构 · 零基础通关手册</h3>
-      <p>从线性表、栈队列、树与二叉树到图、查找与排序，配套掌握度追踪与刷题模式。</p>
+      <h3>数据结构（C语言版）· 零基础通关手册</h3>
+      <p>第 0 章 C 语言指针前置营 + 严蔚敏全 8 章精讲 + 4 个交互动画实验室 + 5 套真题模拟 + 云同步。</p>
       <div class="card-foot">
         <span id="stat-ds">本地进度：未开始</span>
         <span class="go">进入学习 →</span>
@@ -271,10 +271,10 @@ body{
     var m = Object.keys(la.sections).filter(function(k){ return la.sections[k] && la.sections[k].status === 'mastered'; }).length;
     if(m > 0) document.getElementById('stat-linalg').textContent = '已掌握 ' + m + ' / 59 节';
   }
-  var ds = safeJSON('ds_manual_mastery_v2');
-  if(ds && typeof ds === 'object'){
-    var n = Object.keys(ds).filter(function(k){ return !!ds[k]; }).length;
-    if(n > 0) document.getElementById('stat-ds').textContent = '已勾选掌握 ' + n + ' 项';
+  var ds = safeJSON('ds-handbook-v1');
+  if(ds && ds.sec && typeof ds.sec === 'object'){
+    var n = Object.keys(ds.sec).filter(function(k){ return ds.sec[k] && ds.sec[k].status === 'mastered'; }).length;
+    if(n > 0) document.getElementById('stat-ds').textContent = '已掌握 ' + n + ' 节';
   }
   var os = safeJSON('os_learn_mastered_v1');
   if(Array.isArray(os) && os.length > 0){

@@ -12,6 +12,7 @@
   var MANAGED_KEYS = [
     'linalg.handbook.v1',
     'prob-handbook-v1',
+    'ds-handbook-v1',
     'ds_manual_mastery_v2',
     'os_learn_mastered_v1',
     'dc_py_mastered_v1',
@@ -125,6 +126,15 @@
         pr.meta.studyDays = Object.assign({}, (remoteVal.meta && remoteVal.meta.studyDays) || {}, (localVal.meta && localVal.meta.studyDays) || {});
       }
       return pr;
+    }
+
+    if (key === 'ds-handbook-v1' && typeof localVal === 'object' && typeof remoteVal === 'object') {
+      var ds = deepClone(localVal);
+      ds.sec = mergeRecordMap(localVal.sec, remoteVal.sec);
+      ds.exams = mergeRecordMap(localVal.exams, remoteVal.exams);
+      ds.wrong = unionArr(localVal.wrong, remoteVal.wrong);
+      ds.days = unionArr(localVal.days, remoteVal.days).sort();
+      return ds;
     }
 
     if (Array.isArray(localVal) && Array.isArray(remoteVal)) {
