@@ -77,10 +77,10 @@ window.App = window.App || {};
     return 1 - bt * betacf(b, a, 1 - x) / b;
   }
 
-  /* 标准正态 CDF */
+  /* 标准正态 CDF（gammaP(0.5, x²/2) = erf(|x|/√2)） */
   function normCDF(x) {
-    if (x < 0) return 0.5 * gammaP(0.5, x * x / 2);
-    return 1 - 0.5 * gammaP(0.5, x * x / 2);
+    var e = gammaP(0.5, x * x / 2);
+    return x >= 0 ? 0.5 * (1 + e) : 0.5 * (1 - e);
   }
   function normPDF(x) { return Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI); }
   function normInv(p) {
@@ -113,9 +113,19 @@ window.App = window.App || {};
 
   function fPDF(x, d1, d2) {
     if (x <= 0) return 0;
-    var lg = logGamma(d1 / 2) + logGamma(d2 / 2) + logGamma((d1 + d2) / 2);
-    return Math.exp((d1 / 2) * Math.log(d1 * x) + (d2 / 2) * Math.log(d2)
-      - ((d1 + d2) / 2) * Math.log(d1 * x + d2) + lg - (d1 / 2) * Math.LN2);
+    var lg = logGamma((d1 + d2) / 2) - logGamma(d1 / 2) - logGamma(d2 / 2);
+    return Math.exp(lg + (d1 / 2) * Math.log(d1) + (d2 / 2) * Math.log(d2)
+      + (d1 / 2 - 1) * Math.log(x) - ((d1 + d2) / 2) * Math.log(d1 * x + d2));
+  }
+  function tInv(p, v) {
+    if (p <= 0) return -Infinity;
+    if (p >= 1) return Infinity;
+    var lo = -60, hi = 60, mid = 0;
+    for (var i = 0; i < 120; i++) {
+      mid = (lo + hi) / 2;
+      if (tCDF(mid, v) < p) lo = mid; else hi = mid;
+    }
+    return mid;
   }
   function fCDF(x, d1, d2) {
     if (x <= 0) return 0;
@@ -726,13 +736,12 @@ window.App = window.App || {};
 
       // 理论正态叠合：N(μ, σ²/n)
       var mu = pop.mean, sd = pop.sd / Math.sqrt(s.n);
+      var densPeak = normPDF(0) / sd;
       ctx.beginPath();
-      var peak = maxc * 0.95;
       for (var t = 0; t <= 200; t++) {
         var xx = lo + (hi - lo) * t / 200;
         var dens = normPDF((xx - mu) / sd) / sd;
-        var scale = maxc / (maxc / (maxc)); // 归一：用直方图峰值对应的密度比例估计
-        var yv = Y(0) - (dens / scale) * ph * 0.9;
+        var yv = Y(0) - (dens / densPeak) * ph * 0.9;
         if (t === 0) ctx.moveTo(X(xx), yv); else ctx.lineTo(X(xx), yv);
       }
       ctx.strokeStyle = cssVar('--err'); ctx.lineWidth = 2; ctx.stroke();
@@ -829,7 +838,197 @@ window.App = window.App || {};
     runCI();
   }
 
+  /* ================= Lab 4: 假设检验拒绝域与 p 值交互实验室 ================= */
+  var lab4State = {
+    dist: 'u',      // 'u' | 't'
+    side: 'two',    // 'two' | 'left' | 'right'
+    alpha: 0.05,
+    df: 8,
+    stat: 2.30,
+    preset: 'lithium'
+  };
+
+  var HT_PRESETS = {
+    lithium: { label: '卷 3 锂电池（双侧 U）', dist: 'u', side: 'two', alpha: 0.05, df: 24, stat: 2.30, desc: 'μ₀=1500, σ=185, n=25, x̄=1585 → U = 85/37 ≈ 2.2973' },
+    iron:    { label: '卷 6 铁水含碳（左侧 U）', dist: 'u', side: 'left', alpha: 0.05, df: 4, stat: -1.70, desc: 'μ₀=4.40, σ=0.05, n=5, x̄=4.362 → U ≈ -1.6994' },
+    cow:     { label: '卷 5 乳牛产奶（大样本 U）', dist: 'u', side: 'two', alpha: 0.05, df: 99, stat: 3.28, desc: 'μ₀=18, s=6.4, n=100, x̄=20.1 → U = 3.2813' },
+    pulse:   { label: '练习题 脉搏（双侧 t）', dist: 't', side: 'two', alpha: 0.05, df: 8, stat: -2.34, desc: 'μ₀=72, s=5.905, n=9, x̄=67.4 → t(8) ≈ -2.3370' },
+    nickel:  { label: '练习题 矿砂镍（双侧 t）', dist: 't', side: 'two', alpha: 0.01, df: 3, stat: 0.31, desc: 'μ₀=3.25, s=0.013, n=4, x̄=3.252 → t(3) ≈ 0.3077' }
+  };
+
+  function lab4HTML() {
+    var s = lab4State;
+    var presetBtns = Object.keys(HT_PRESETS).map(function (k) {
+      return '<button class="btn sm' + (s.preset === k ? ' primary' : '') + '" data-htp="' + k + '">' + HT_PRESETS[k].label + '</button>';
+    }).join('');
+    return '<div class="panel"><div class="panel-h">Lab 4 · 假设检验拒绝域与 p 值交互实验室'
+      + '<span class="ph-sub">一键载入本校 8.2 压轴真题，或拖动滑块看落点</span></div><div class="panel-b">'
+      + '<div class="row" style="margin-bottom:12px;gap:6px"><span class="tiny muted" style="font-weight:600">真题预设：</span>' + presetBtns + '</div>'
+      + '<div id="htPresetDesc" class="hint" style="margin-bottom:12px">' + (HT_PRESETS[s.preset] ? HT_PRESETS[s.preset].desc : '自定义参数模式') + '</div>'
+      + '<div class="lab-grid">'
+      +   '<div class="lab-vis"><canvas id="htCanvas" style="width:100%;height:340px;display:block"></canvas>'
+      +     '<div class="grid g2" id="htStats" style="margin-top:12px"></div>'
+      +     '<div id="htVerdict" style="margin-top:10px"></div>'
+      +   '</div>'
+      +   '<div class="lab-ctrl">'
+      +     '<div class="seg" id="htDistSeg" style="margin-bottom:8px">'
+      +       '<button data-htd="u" class="' + (s.dist === 'u' ? 'on' : '') + '">U 检验（正态）</button>'
+      +       '<button data-htd="t" class="' + (s.dist === 't' ? 'on' : '') + '">t 检验（小样本）</button>'
+      +     '</div>'
+      +     '<div class="seg" id="htSideSeg" style="margin-bottom:10px">'
+      +       '<button data-hts="two" class="' + (s.side === 'two' ? 'on' : '') + '">双侧 (≠)</button>'
+      +       '<button data-hts="left" class="' + (s.side === 'left' ? 'on' : '') + '">左侧 (<)</button>'
+      +       '<button data-hts="right" class="' + (s.side === 'right' ? 'on' : '') + '">右侧 (>)</button>'
+      +     '</div>'
+      +     '<div class="slider-row"><label>显著性水平 α <b id="htValAlpha">' + s.alpha + '</b></label>'
+      +       '<input type="range" id="htAlpha" min="0.01" max="0.10" step="0.01" value="' + s.alpha + '"></div>'
+      +     '<div class="slider-row" id="htDfRow" style="' + (s.dist === 't' ? '' : 'display:none') + '"><label>自由度 n-1 <b id="htValDf">' + s.df + '</b></label>'
+      +       '<input type="range" id="htDf" min="2" max="30" step="1" value="' + s.df + '"></div>'
+      +     '<div class="slider-row"><label>统计量观测值 <b id="htValStat">' + s.stat.toFixed(2) + '</b></label>'
+      +       '<input type="range" id="htStat" min="-4.5" max="4.5" step="0.01" value="' + s.stat + '"></div>'
+      +   '</div>'
+      + '</div></div></div>';
+  }
+
+  function lab4Bind(root) {
+    var s = lab4State;
+    function pdfFn(x) { return s.dist === 'u' ? normPDF(x) : tPDF(x, s.df); }
+    function cdfFn(x) { return s.dist === 'u' ? normCDF(x) : tCDF(x, s.df); }
+    function invFn(p) { return s.dist === 'u' ? normInv(p) : tInv(p, s.df); }
+
+    function draw() {
+      var canvas = root.querySelector('#htCanvas');
+      if (!canvas) return;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var W = Math.max(300, canvas.clientWidth || 560), H = 340;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      var ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, W, H);
+
+      var padL = 36, padR = 20, padT = 26, padB = 34;
+      var pw = W - padL - padR, ph = H - padT - padB;
+      var lo = -5, hi = 5;
+      var peak = pdfFn(0) * 1.12;
+      function X(v) { return padL + (v - lo) / (hi - lo) * pw; }
+      function Y(v) { return padT + ph - (v / peak) * ph; }
+
+      var crit = s.side === 'two' ? invFn(1 - s.alpha / 2) : invFn(1 - s.alpha);
+      var reject = (s.side === 'two' && Math.abs(s.stat) >= crit)
+        || (s.side === 'right' && s.stat >= crit)
+        || (s.side === 'left' && s.stat <= -crit);
+      var pval = s.side === 'two'
+        ? 2 * (1 - cdfFn(Math.abs(s.stat)))
+        : (s.side === 'right' ? 1 - cdfFn(s.stat) : cdfFn(s.stat));
+
+      // 填充红色拒绝域阴影
+      function fillTail(a, b) {
+        var x1 = Math.max(lo, a), x2 = Math.min(hi, b);
+        if (x2 <= x1) return;
+        ctx.beginPath();
+        ctx.moveTo(X(x1), Y(0));
+        for (var i = 0; i <= 80; i++) {
+          var xx = x1 + (x2 - x1) * i / 80;
+          ctx.lineTo(X(xx), Y(pdfFn(xx)));
+        }
+        ctx.lineTo(X(x2), Y(0));
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(244,63,94,0.28)';
+        ctx.fill();
+      }
+      if (s.side === 'two') { fillTail(lo, -crit); fillTail(crit, hi); }
+      else if (s.side === 'left') { fillTail(lo, -crit); }
+      else { fillTail(crit, hi); }
+
+      // 坐标轴
+      ctx.strokeStyle = cssVar('--line');
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(padL, Y(0)); ctx.lineTo(W - padR, Y(0)); ctx.stroke();
+      ctx.fillStyle = cssVar('--ink3');
+      ctx.font = '11px ui-monospace,Consolas,monospace';
+      ctx.textAlign = 'center';
+      for (var tk = -4; tk <= 4; tk++) {
+        ctx.fillText(String(tk), X(tk), H - 14);
+      }
+
+      // 密度曲线
+      ctx.beginPath();
+      for (var i = 0; i <= 240; i++) {
+        var xx = lo + (hi - lo) * i / 240;
+        var yy = Y(pdfFn(xx));
+        if (i === 0) ctx.moveTo(X(xx), yy); else ctx.lineTo(X(xx), yy);
+      }
+      ctx.strokeStyle = cssVar('--brand');
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      // 临界值虚线
+      ctx.strokeStyle = cssVar('--err');
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 4]);
+      function drawCrit(cv, lbl) {
+        if (cv < lo || cv > hi) return;
+        ctx.beginPath(); ctx.moveTo(X(cv), padT); ctx.lineTo(X(cv), Y(0)); ctx.stroke();
+        ctx.fillStyle = cssVar('--err');
+        ctx.font = '600 11px ui-monospace,Consolas,monospace';
+        ctx.fillText(lbl, X(cv), padT - 6);
+      }
+      if (s.side === 'two') { drawCrit(-crit, (-crit).toFixed(2)); drawCrit(crit, '+' + crit.toFixed(2)); }
+      else if (s.side === 'left') { drawCrit(-crit, (-crit).toFixed(2)); }
+      else { drawCrit(crit, '+' + crit.toFixed(2)); }
+      ctx.setLineDash([]);
+
+      // 观测统计量落点竖线与圆点
+      var sx = Math.max(lo, Math.min(hi, s.stat));
+      ctx.strokeStyle = reject ? '#E11D48' : '#059669';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(X(sx), padT + 14); ctx.lineTo(X(sx), Y(0)); ctx.stroke();
+      ctx.beginPath(); ctx.arc(X(sx), Y(pdfFn(sx)), 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = reject ? '#E11D48' : '#059669';
+      ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+      var critName = s.dist === 'u'
+        ? (s.side === 'two' ? '±u_{α/2}' : (s.side === 'left' ? '-u_α' : 'u_α'))
+        : (s.side === 'two' ? '±t_{α/2}(' + s.df + ')' : (s.side === 'left' ? '-t_α(' + s.df + ')' : 't_α(' + s.df + ')'));
+      var critDisp = s.side === 'two' ? '±' + crit.toFixed(3) : (s.side === 'left' ? (-crit).toFixed(3) : crit.toFixed(3));
+      root.querySelector('#htStats').innerHTML =
+        '<div class="ss"><div class="k">临界值 ' + critName + '</div><div class="v">' + critDisp + '</div></div>'
+        + '<div class="ss"><div class="k">检验 p 值</div><div class="v">' + (pval < 0.0001 ? '<0.0001' : pval.toFixed(4)) + '</div></div>';
+      root.querySelector('#htVerdict').innerHTML = reject
+        ? '<div class="pitfall" style="margin:0"><b>🔥 结论：拒绝 H₀！</b>观测值落入红色拒绝域（p = ' + pval.toFixed(4) + ' ≤ α = ' + s.alpha + '），差异在统计上<b>显著</b>。</div>'
+        : '<div class="ans-box" style="margin:0"><b>✅ 结论：不能拒绝 H₀（接受 H₀）。</b>观测值落在安全区（p = ' + pval.toFixed(4) + ' > α = ' + s.alpha + '），无充分理由认为有显著差异。</div>';
+    }
+
+    root.querySelectorAll('[data-htp]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-htp');
+        var pr = HT_PRESETS[k]; if (!pr) return;
+        s.preset = k; s.dist = pr.dist; s.side = pr.side; s.alpha = pr.alpha; s.df = pr.df; s.stat = pr.stat;
+        App.renderLabBody();
+      });
+    });
+    root.querySelector('#htDistSeg').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-htd]'); if (!b) return;
+      s.dist = b.getAttribute('data-htd'); s.preset = '';
+      App.renderLabBody();
+    });
+    root.querySelector('#htSideSeg').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-hts]'); if (!b) return;
+      s.side = b.getAttribute('data-hts'); s.preset = '';
+      App.renderLabBody();
+    });
+    var aEl = root.querySelector('#htAlpha');
+    aEl.addEventListener('input', function () { s.alpha = parseFloat(aEl.value); s.preset = ''; root.querySelector('#htValAlpha').textContent = s.alpha.toFixed(2); draw(); });
+    var dfEl = root.querySelector('#htDf');
+    dfEl.addEventListener('input', function () { s.df = parseInt(dfEl.value, 10); s.preset = ''; root.querySelector('#htValDf').textContent = s.df; draw(); });
+    var stEl = root.querySelector('#htStat');
+    stEl.addEventListener('input', function () { s.stat = parseFloat(stEl.value); s.preset = ''; root.querySelector('#htValStat').textContent = s.stat.toFixed(2); draw(); });
+    draw();
+  }
+
   App.lab2 = { html: lab2HTML, bind: lab2Bind, state: lab2State, calc: bayesCalc };
   App.lab3 = { html: lab3HTML, bind: lab3Bind, state: lab3State };
-  App.labs = { dist: App.lab1, bayes: App.lab2, mc: App.lab3 };
+  App.lab4 = { html: lab4HTML, bind: lab4Bind, state: lab4State };
+  App.labs = { dist: App.lab1, bayes: App.lab2, mc: App.lab3, ht: App.lab4 };
 })(window.App);

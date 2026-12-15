@@ -1,7 +1,7 @@
 /* ============================================================
-   data/exams.js — 历年真题库（5 套扫描卷逐题转写 + 手写答案键）
-   由 scripts/build_exams.py 自动生成，请勿手工编辑
-   前七章 284 题；另有 11 道第八章超纲题单列 examsOut
+   data/exams.js — 历年真题库（全 10 章完整版：含第 1~8 章全部 295 道真题与综合练习题）
+   已将原 examsOut 中 11 道第 8 章「假设检验」真题正式并入 exams（8.1 共 4 题、8.2 共 7 题），
+   并统一校正 U 检验/t 检验统计量符号。
    ============================================================ */
 window.PROB_DATA = window.PROB_DATA || {};
 
@@ -552,7 +552,7 @@ window.PROB_DATA.exams = [
   "chapter": "ch3",
   "type": "计算",
   "heat": "🔥",
-  "stem": "二维随机变量 $(\\xi,\\eta)$ 的联合分布列如下表所示。问当 $\\alpha$ 与 $\\beta$ 为何值时，$\\xi$ 与 $\\eta$ 相互独立。并求出 $\\xi$ 的数学期望 $E(\\xi)$ 与方差 $D(\\xi)$。\n\n<table class=\"cheat\" style=\"min-width:0\"><thead><tr><th>$\\xi \\backslash \\eta$<\/th><th>1<\/th><th>2<\/th><th>3<\/th><\/tr><\/thead><tbody><tr><td>1<\/td><td>$\\alpha$<\/td><td>$\\dfrac{1}{9}$<\/td><td>$\\dfrac{1}{18}$<\/td><\/tr><tr><td>2<\/td><td>$\\dfrac{1}{3}$<\/td><td>$\\dfrac{2}{9}$<\/td><td>$\\beta$<\/td><\/tr><\/tbody><\/table>",
+  "stem": "二维随机变量 $(\\xi,\\eta)$ 的联合分布列如下表所示。问当 $\\alpha$ 与 $\\beta$ 为何值时，$\\xi$ 与 $\\eta$ 相互独立。并求出 $\\xi$ 的数学期望 $E(\\xi)$ 与方差 $D(\\xi)$。\n\n<table class=\"cheat\" style=\"min-width:0\"><thead><tr><th>$\\xi \\backslash \\eta$</th><th>1</th><th>2</th><th>3</th></tr></thead><tbody><tr><td>1</td><td>$\\alpha$</td><td>$\\dfrac{1}{9}$</td><td>$\\dfrac{1}{18}$</td></tr><tr><td>2</td><td>$\\dfrac{1}{3}$</td><td>$\\dfrac{2}{9}$</td><td>$\\beta$</td></tr></tbody></table>",
   "options": [],
   "answer": "$\\alpha=\\dfrac{1}{6},\\ \\beta=\\dfrac{1}{9}$；$E(\\xi)=\\dfrac{5}{3},\\ D(\\xi)=\\dfrac{2}{9}$",
   "solution": "总概率为 1 给出 $\\alpha+\\beta=\\frac{5}{18}$，再用独立条件解出 $\\alpha$。\n\n由总和为 1 得 $\\alpha+\\beta=\\dfrac{5}{18}$。又 $P(\\xi=1)=\\alpha+\\dfrac16$，$P(\\eta=2)=\\dfrac13$，独立要求 $P(\\xi=1,\\eta=2)=\\dfrac19=\\left(\\alpha+\\dfrac16\\right)\\cdot\\dfrac13$，解得 $\\alpha=\\dfrac16$，从而 $\\beta=\\dfrac19$。\n\n此时 $P(\\xi=1)=\\dfrac13$，$P(\\xi=2)=\\dfrac23$，故 $E(\\xi)=\\dfrac53$，$D(\\xi)=\\dfrac29$。",
@@ -1715,7 +1715,7 @@ window.PROB_DATA.exams = [
   "chapter": "ch4",
   "type": "计算",
   "heat": "🔥",
-  "stem": "设随机变量 $\\xi$ 的概率分布为：\n\n<table class=\"cheat\" style=\"min-width:0\"><thead><tr><th>$\\xi$<\/th><th>$-2$<\/th><th>$0$<\/th><th>$2$<\/th><\/tr><\/thead><tbody><tr><td>$P$<\/td><td>$0.4$<\/td><td>$0.3$<\/td><td>$0.3$<\/td><\/tr><\/tbody><\/table>\n\n求（1）$E(\\xi)$；（2）$E(3\\xi^2+5)$；（3）$D(\\xi)$。",
+  "stem": "设随机变量 $\\xi$ 的概率分布为：\n\n<table class=\"cheat\" style=\"min-width:0\"><thead><tr><th>$\\xi$</th><th>$-2$</th><th>$0$</th><th>$2$</th></tr></thead><tbody><tr><td>$P$</td><td>$0.4$</td><td>$0.3$</td><td>$0.3$</td></tr></tbody></table>\n\n求（1）$E(\\xi)$；（2）$E(3\\xi^2+5)$；（3）$D(\\xi)$。",
   "options": [],
   "answer": "$E(\\xi)=-0.2$；$E(3\\xi^2+5)=13.4$；$D(\\xi)=2.76$",
   "solution": "$E(\\xi^2)=0.4\\times4+0.3\\times4=2.8$。",
@@ -2185,7 +2185,7 @@ window.PROB_DATA.exams = [
   "chapter": "ch3",
   "type": "计算",
   "heat": "🔥",
-  "stem": "$(\\xi,\\eta)$ 的联合分布列如下表，（1）求 $\\xi$ 的边缘分布函数；（2）判断 $\\xi$ 和 $\\eta$ 是否独立。\n\n<table class=\"cheat\" style=\"min-width:0\"><thead><tr><th>$\\xi \\backslash \\eta$<\/th><th>0<\/th><th>1<\/th><th>2<\/th><\/tr><\/thead><tbody><tr><td>1<\/td><td>$1/8$<\/td><td>$1/8$<\/td><td>$1/4$<\/td><\/tr><tr><td>2<\/td><td>$1/4$<\/td><td>$1/8$<\/td><td>$1/8$<\/td><\/tr><\/tbody><\/table>",
+  "stem": "$(\\xi,\\eta)$ 的联合分布列如下表，（1）求 $\\xi$ 的边缘分布函数；（2）判断 $\\xi$ 和 $\\eta$ 是否独立。\n\n<table class=\"cheat\" style=\"min-width:0\"><thead><tr><th>$\\xi \\backslash \\eta$</th><th>0</th><th>1</th><th>2</th></tr></thead><tbody><tr><td>1</td><td>$1/8$</td><td>$1/8$</td><td>$1/4$</td></tr><tr><td>2</td><td>$1/4$</td><td>$1/8$</td><td>$1/8$</td></tr></tbody></table>",
   "options": [],
   "answer": "$F_\\xi(x)=0\\ (x<1),\\ \\tfrac12\\ (1\\le x<2),\\ 1\\ (x\\ge2)$；$\\xi$ 与 $\\eta$ **不独立**",
   "solution": "$P(\\xi=1,\\eta=1)=\\frac18\\ne P(\\xi=1)P(\\eta=1)=\\frac14$。",
@@ -2616,7 +2616,7 @@ window.PROB_DATA.exams = [
   "chapter": "ch2",
   "type": "填空",
   "heat": "⭐",
-  "stem": "设离散型随机变量 $X$ 的分布律为\n\n<table class=\"cheat\" style=\"min-width:0\"><thead><tr><th>$X$<\/th><th>$-1$<\/th><th>$0$<\/th><th>$1$<\/th><\/tr><\/thead><tbody><tr><td>$P$<\/td><td>$a$<\/td><td>$0.4$<\/td><td>$b$<\/td><\/tr><\/tbody><\/table>\n\n若 $Y=X^2$，则 $P(Y=1) =$ ______。\n\n> 备注：第 3/4、4/4 页（计算题、证明题部分）原始照片未包含，本手册中该卷仅挂载以上第 1–2 页题目。",
+  "stem": "设离散型随机变量 $X$ 的分布律为\n\n<table class=\"cheat\" style=\"min-width:0\"><thead><tr><th>$X$</th><th>$-1$</th><th>$0$</th><th>$1$</th></tr></thead><tbody><tr><td>$P$</td><td>$a$</td><td>$0.4$</td><td>$b$</td></tr></tbody></table>\n\n若 $Y=X^2$，则 $P(Y=1) =$ ______。\n\n> 备注：第 3/4、4/4 页（计算题、证明题部分）原始照片未包含，本手册中该卷仅挂载以上第 1–2 页题目。",
   "options": [],
   "answer": "$a+b=0.6$",
   "solution": "$P(Y=1)=P(X=\\pm1)=a+b$，且 $a+0.4+b=1$。",
@@ -3032,7 +3032,7 @@ window.PROB_DATA.exams = [
   "chapter": "ch3",
   "type": "计算",
   "heat": "🔥",
-  "stem": "$(\\xi,\\eta)$ 的联合分布列如下表，（1）求 $\\xi$ 的边缘分布函数；（2）判断 $\\xi$ 和 $\\eta$ 是否独立。\n\n<table class=\"cheat\" style=\"min-width:0\"><thead><tr><th>$\\xi \\backslash \\eta$<\/th><th>0<\/th><th>1<\/th><th>2<\/th><\/tr><\/thead><tbody><tr><td>1<\/td><td>$1/8$<\/td><td>$1/8$<\/td><td>$1/4$<\/td><\/tr><tr><td>2<\/td><td>$1/4$<\/td><td>$1/8$<\/td><td>$1/8$<\/td><\/tr><\/tbody><\/table>",
+  "stem": "$(\\xi,\\eta)$ 的联合分布列如下表，（1）求 $\\xi$ 的边缘分布函数；（2）判断 $\\xi$ 和 $\\eta$ 是否独立。\n\n<table class=\"cheat\" style=\"min-width:0\"><thead><tr><th>$\\xi \\backslash \\eta$</th><th>0</th><th>1</th><th>2</th></tr></thead><tbody><tr><td>1</td><td>$1/8$</td><td>$1/8$</td><td>$1/4$</td></tr><tr><td>2</td><td>$1/4$</td><td>$1/8$</td><td>$1/8$</td></tr></tbody></table>",
   "options": [],
   "answer": "$F_\\xi(x)=0 (x<1), \\tfrac12 (1\\le x<2), 1 (x\\ge2)$；$\\xi$ 与 $\\eta$ 不独立",
   "solution": "$P(\\xi=1,\\eta=0)=1/8\\ne(1/2)\\times(3/8)=3/16$。\n\n（1）$P(\\xi=1)=\\dfrac18+\\dfrac18+\\dfrac14=\\dfrac12$，$P(\\xi=2)=\\dfrac12$，故 $F_\\xi(x)=0 (x<1)$，$\\tfrac12 (1\\le x<2)$，$1 (x\\ge2)$。（2）$P(\\eta=0)=\\dfrac38$，而 $P(\\xi=1,\\eta=0)=\\dfrac18\\ne\\dfrac12\\times\\dfrac38=\\dfrac{3}{16}$，故 $\\xi$ 与 $\\eta$ 不独立。",
@@ -3607,7 +3607,7 @@ window.PROB_DATA.exams = [
   "chapter": "ch2",
   "type": "计算",
   "heat": "🔥",
-  "stem": "1.设随机变量 $X$ 的分布律为\n\n<table class=\"cheat\" style=\"min-width:0\"><thead><tr><th>$X$<\/th><th>$-1$<\/th><th>$2$<\/th><th>$3$<\/th><\/tr><\/thead><tbody><tr><td>$P$<\/td><td>0.2<\/td><td>0.4<\/td><td>0.4<\/td><\/tr><\/tbody><\/table>\n\n求（1）$X$ 的分布函数；（2）$P\\left\\{X\\leq\\dfrac{1}{2}\\right\\}$，$P\\left\\{\\dfrac{3}{2}<X\\leq\\dfrac{5}{2}\\right\\}$，$P\\{2\\leq X\\leq 3\\}$．",
+  "stem": "1.设随机变量 $X$ 的分布律为\n\n<table class=\"cheat\" style=\"min-width:0\"><thead><tr><th>$X$</th><th>$-1$</th><th>$2$</th><th>$3$</th></tr></thead><tbody><tr><td>$P$</td><td>0.2</td><td>0.4</td><td>0.4</td></tr></tbody></table>\n\n求（1）$X$ 的分布函数；（2）$P\\left\\{X\\leq\\dfrac{1}{2}\\right\\}$，$P\\left\\{\\dfrac{3}{2}<X\\leq\\dfrac{5}{2}\\right\\}$，$P\\{2\\leq X\\leq 3\\}$．",
   "options": [],
   "answer": "$F(x)=0,\\ 0.2,\\ 0.6,\\ 1$（依次对应 $x<-1$、$-1\\leq x<2$、$2\\leq x<3$、$x\\geq 3$）；$0.2$，$0.4$，$0.8$",
   "solution": "注意第（2）问第三式含两个取值点 $2$ 与 $3$。\n\n（1）$X$ 的分布函数为\n\n$$\nF(x)=\\begin{cases}\n0, & x<-1 \\\\\n0.2, & -1\\leq x<2 \\\\\n0.6, & 2\\leq x<3 \\\\\n1, & x\\geq 3\n\\end{cases}\n$$\n\n（2）\n\n$$\nP\\left\\{X\\leq\\frac{1}{2}\\right\\}=P\\{X=-1\\}=0.2,\n$$\n\n$$\nP\\left\\{\\frac{3}{2}<X\\leq\\frac{5}{2}\\right\\}=P\\{X=2\\}=0.4,\n$$\n\n$$\nP\\{2\\leq X\\leq 3\\}=P\\{X=2\\}+P\\{X=3\\}=0.4+0.4=0.8.\n$$",
@@ -4046,7 +4046,7 @@ window.PROB_DATA.exams = [
   "chapter": "ch3",
   "type": "计算",
   "heat": "🔥",
-  "stem": "设二维离散型随机变量 $(\\xi,\\eta)$ 的联合分布列为\n\n<table class=\"cheat\" style=\"min-width:0\"><thead><tr><th>$\\xi \\backslash \\eta$<\/th><th>0<\/th><th>1<\/th><th>2<\/th><\/tr><\/thead><tbody><tr><td>1<\/td><td>$\\dfrac{1}{6}$<\/td><td>$\\dfrac{1}{9}$<\/td><td>$\\dfrac{1}{18}$<\/td><\/tr><tr><td>2<\/td><td>$\\dfrac{1}{3}$<\/td><td>$a$<\/td><td>$\\beta$<\/td><\/tr><\/tbody><\/table>\n\n问其中的 $a,\\beta$ 取什么值时随机变量 $(\\xi,\\eta)$ 相互独立？(12分)",
+  "stem": "设二维离散型随机变量 $(\\xi,\\eta)$ 的联合分布列为\n\n<table class=\"cheat\" style=\"min-width:0\"><thead><tr><th>$\\xi \\backslash \\eta$</th><th>0</th><th>1</th><th>2</th></tr></thead><tbody><tr><td>1</td><td>$\\dfrac{1}{6}$</td><td>$\\dfrac{1}{9}$</td><td>$\\dfrac{1}{18}$</td></tr><tr><td>2</td><td>$\\dfrac{1}{3}$</td><td>$a$</td><td>$\\beta$</td></tr></tbody></table>\n\n问其中的 $a,\\beta$ 取什么值时随机变量 $(\\xi,\\eta)$ 相互独立？(12分)",
   "options": [],
   "answer": "$a=\\dfrac{2}{9}$，$\\beta=\\dfrac{1}{9}$",
   "solution": "由总概率得 $a+\\beta=\\dfrac{1}{3}$，再用独立性逐格验证。存疑：联合分布表表头角标字符在原件中损坏，$a$、$\\beta$ 所在的行列归属系按版式推定。\n\n联合分布表各项之和为 1：\n\n$$\n\\dfrac{1}{6}+\\dfrac{1}{9}+\\dfrac{1}{18}+\\dfrac{1}{3}+a+\\beta=1\\quad\\Rightarrow\\quad a+\\beta=\\dfrac{1}{3}\n$$\n\n此时 $P(\\xi=1)=\\dfrac{1}{6}+\\dfrac{1}{9}+\\dfrac{1}{18}=\\dfrac{1}{3}$，$P(\\xi=2)=\\dfrac{2}{3}$，$P(\\eta=0)=\\dfrac{1}{6}+\\dfrac{1}{3}=\\dfrac{1}{2}$，$P(\\eta=1)=\\dfrac{1}{9}+a$，$P(\\eta=2)=\\dfrac{1}{18}+\\beta$。\n\n由独立性 $P(\\xi=1,\\eta=1)=P(\\xi=1)P(\\eta=1)$：\n\n$$\na=\\dfrac{1}{3}\\left(\\dfrac{1}{9}+a\\right)\\quad\\Rightarrow\\quad a=\\dfrac{2}{9}\n$$\n\n由独立性 $P(\\xi=1,\\eta=2)=P(\\xi=1)P(\\eta=2)$：\n\n$$\n\\dfrac{1}{18}=\\dfrac{1}{3}\\left(\\dfrac{1}{18}+\\beta\\right)\\quad\\Rightarrow\\quad \\beta=\\dfrac{1}{9}\n$$\n\n此时 $P(\\xi=2,\\eta=1)=\\dfrac{2}{9}=\\dfrac{2}{3}\\cdot\\dfrac{1}{3}$，$P(\\xi=2,\\eta=2)=\\dfrac{1}{9}=\\dfrac{2}{3}\\cdot\\dfrac{1}{6}$，故 $a=\\dfrac{2}{9}$，$\\beta=\\dfrac{1}{9}$。",
@@ -6419,7 +6419,7 @@ window.PROB_DATA.exams = [
   "chapter": "ch3",
   "type": "计算",
   "heat": "🔥",
-  "stem": "$(\\xi,\\eta)$ 的联合分布列如下表，（1）求 $\\xi$ 的边缘分布函数；（2）判断 $\\xi$ 和 $\\eta$ 是否独立。\n\n<table class=\"cheat\" style=\"min-width:0\"><thead><tr><th>$\\xi \\backslash \\eta$<\/th><th>0<\/th><th>1<\/th><th>2<\/th><\/tr><\/thead><tbody><tr><td>1<\/td><td>$1/8$<\/td><td>$1/8$<\/td><td>$1/4$<\/td><\/tr><tr><td>2<\/td><td>$1/4$<\/td><td>$1/8$<\/td><td>$1/8$<\/td><\/tr><\/tbody><\/table>",
+  "stem": "$(\\xi,\\eta)$ 的联合分布列如下表，（1）求 $\\xi$ 的边缘分布函数；（2）判断 $\\xi$ 和 $\\eta$ 是否独立。\n\n<table class=\"cheat\" style=\"min-width:0\"><thead><tr><th>$\\xi \\backslash \\eta$</th><th>0</th><th>1</th><th>2</th></tr></thead><tbody><tr><td>1</td><td>$1/8$</td><td>$1/8$</td><td>$1/4$</td></tr><tr><td>2</td><td>$1/4$</td><td>$1/8$</td><td>$1/8$</td></tr></tbody></table>",
   "options": [],
   "answer": "$F_\\xi(x)=0\\ (x<1)$，$\\dfrac{1}{2}\\ (1\\leq x<2)$，$1\\ (x\\geq2)$；$\\xi$ 与 $\\eta$ 不独立",
   "solution": "$P(\\xi=1,\\eta=0)=\\dfrac{1}{8}\\ne\\dfrac{1}{2}\\times\\dfrac{3}{8}=\\dfrac{3}{16}$。\n\n（1）$P(\\xi=1)=\\dfrac{1}{8}+\\dfrac{1}{8}+\\dfrac{1}{4}=\\dfrac{1}{2}$，$P(\\xi=2)=\\dfrac{1}{2}$，故\n\n$$\nF_\\xi(x)=\\begin{cases}\n0, & x<1; \\\\\n\\dfrac{1}{2}, & 1\\leq x<2; \\\\\n1, & x\\geq 2.\n\\end{cases}\n$$\n\n（2）$P(\\eta=0)=\\dfrac{3}{8}$，而 $P(\\xi=1,\\eta=0)=\\dfrac{1}{8}\\ne\\dfrac{1}{2}\\times\\dfrac{3}{8}=\\dfrac{3}{16}$，故 $\\xi$ 与 $\\eta$ 不独立。",
@@ -6649,7 +6649,7 @@ window.PROB_DATA.exams = [
   "chapter": "ch2",
   "type": "计算",
   "heat": "⭐",
-  "stem": "设离散型随机变量 $X$ 的分布律为\n\n<table class=\"cheat\" style=\"min-width:0\"><thead><tr><th>$X$<\/th><th>$-2$<\/th><th>$-1$<\/th><th>$0$<\/th><th>$1$<\/th><th>$3$<\/th><\/tr><\/thead><tbody><tr><td>$P_k$<\/td><td>$\\dfrac{1}{5}$<\/td><td>$\\dfrac{1}{6}$<\/td><td>$\\dfrac{1}{5}$<\/td><td>$\\dfrac{1}{15}$<\/td><td>$\\dfrac{11}{30}$<\/td><\/tr><\/tbody><\/table>\n\n求 $Y=X^2$ 的分布律。",
+  "stem": "设离散型随机变量 $X$ 的分布律为\n\n<table class=\"cheat\" style=\"min-width:0\"><thead><tr><th>$X$</th><th>$-2$</th><th>$-1$</th><th>$0$</th><th>$1$</th><th>$3$</th></tr></thead><tbody><tr><td>$P_k$</td><td>$\\dfrac{1}{5}$</td><td>$\\dfrac{1}{6}$</td><td>$\\dfrac{1}{5}$</td><td>$\\dfrac{1}{15}$</td><td>$\\dfrac{11}{30}$</td></tr></tbody></table>\n\n求 $Y=X^2$ 的分布律。",
   "options": [],
   "answer": "$P(Y=0)=\\dfrac{1}{5}$，$P(Y=1)=\\dfrac{7}{30}$，$P(Y=4)=\\dfrac{1}{5}$，$P(Y=9)=\\dfrac{11}{30}$",
   "solution": "$Y=X^2$ 把 $X=\\pm1$ 合并到 $Y=1$。\n\n$Y=X^2$ 的取值为 $0,1,4,9$，其中 $P(Y=0)=P(X=0)=\\dfrac{1}{5}$，$P(Y=1)=P(X=-1)+P(X=1)=\\dfrac{1}{6}+\\dfrac{1}{15}=\\dfrac{7}{30}$，$P(Y=4)=P(X=-2)=\\dfrac{1}{5}$，$P(Y=9)=P(X=3)=\\dfrac{11}{30}$。",
@@ -6867,10 +6867,7 @@ window.PROB_DATA.exams = [
   ],
   "reuseOf": [],
   "over": false
- }
-];
-
-window.PROB_DATA.examsOut = [
+ },
  {
   "id": "D2223-25",
   "paper": "2022-2023 学年第一学期《概率论与数理统计》期末考试",
@@ -6878,21 +6875,21 @@ window.PROB_DATA.examsOut = [
   "year": "2022-2023",
   "semester": "第一学期",
   "no": 6,
-  "section": "8(超纲)",
-  "chapter": "ch8(超纲)",
+  "section": "8.2",
+  "chapter": "ch8",
   "type": "应用",
-  "heat": "📌",
-  "stem": "（超纲：第八章「假设检验」，本手册前七章不考）\n\n某牧场 $300$ 头乳牛，平均每头产奶 $18\\mathrm{kg}$。今考察其中一个品系的 $100$ 头乳牛，得平均日产奶 $20.1\\mathrm{kg}$，标准差 $6.4\\mathrm{kg}$。问该品系的平均产奶量与一般品系是否有显著不同？（$\\alpha=0.05$，$U_{0.025}=1.96$）",
+  "heat": "🔥",
+  "stem": "某牧场 $300$ 头乳牛，平均每头产奶 $18\\mathrm{kg}$。今考察其中一个品系的 $100$ 头乳牛，得平均日产奶 $20.1\\mathrm{kg}$，标准差 $6.4\\mathrm{kg}$。问该品系的平均产奶量与一般品系是否有显著不同？（$\\alpha=0.05$，$U_{0.025}=1.96$）",
   "options": [],
   "answer": "拒绝 $H_0$，该品系平均产奶量与一般品系有显著差异",
-  "solution": "超纲：第八章假设检验。$t=\\dfrac{20.1-18}{6.4/\\sqrt{100}}\\approx3.28>1.96$。",
+  "solution": "$t=\\dfrac{20.1-18}{6.4/\\sqrt{100}}\\approx3.28>1.96$。",
   "tags": [
-   "ch8(超纲)",
-   "8(超纲)",
+   "ch8",
+   "8.2",
    "应用"
   ],
   "reuseOf": [],
-  "over": true
+  "over": false
  },
  {
   "id": "D2324-21",
@@ -6901,21 +6898,21 @@ window.PROB_DATA.examsOut = [
   "year": "2023-2024",
   "semester": "第一学期",
   "no": 6,
-  "section": "8(超纲)",
-  "chapter": "ch8(超纲)",
+  "section": "8.2",
+  "chapter": "ch8",
   "type": "应用",
-  "heat": "📌",
-  "stem": "（超纲：第八章「假设检验」，本手册前七章不考）\n\n从过去资料知，某厂生产的锂电池其寿命服从正态分布，均值为 1500 小时，标准差为 185 小时。现在改变部分生产工艺后，取 25 只锂电池进行测试的平均寿命为 1585 小时，问新工艺对锂电池的平均寿命有无显著影响（$\\alpha=0.05$）？\n\n注：相应于显著水平 $\\alpha=0.05$ 的临界值 $U_{\\frac{\\alpha}{2}}=1.96$。",
+  "heat": "🔥",
+  "stem": "从过去资料知，某厂生产的锂电池其寿命服从正态分布，均值为 1500 小时，标准差为 185 小时。现在改变部分生产工艺后，取 25 只锂电池进行测试的平均寿命为 1585 小时，问新工艺对锂电池的平均寿命有无显著影响（$\\alpha=0.05$）？\n\n注：相应于显著水平 $\\alpha=0.05$ 的临界值 $U_{\\frac{\\alpha}{2}}=1.96$。",
   "options": [],
   "answer": "拒绝 $H_0$，新工艺对平均寿命有显著影响",
-  "solution": "超纲：第八章假设检验。$t=\\frac{1585-1500}{185/5}\\approx2.30>1.96$。",
+  "solution": "$U=\\frac{1585-1500}{185/5}\\approx2.30>1.96$。",
   "tags": [
-   "ch8(超纲)",
-   "8(超纲)",
+   "ch8",
+   "8.2",
    "应用"
   ],
   "reuseOf": [],
-  "over": true
+  "over": false
  },
  {
   "id": "JPG_2526A-6",
@@ -6924,21 +6921,21 @@ window.PROB_DATA.examsOut = [
   "year": "2025-2026",
   "semester": "第一学期",
   "no": 6,
-  "section": "8(超纲)",
-  "chapter": "ch8(超纲)",
+  "section": "8.1",
+  "chapter": "ch8",
   "type": "判断",
   "heat": "📌",
-  "stem": "（超纲：第八章「假设检验」，本手册前七章不考）\n\n在假设检验中，不犯第一类错误就犯第二类错误。（  ）",
+  "stem": "在假设检验中，不犯第一类错误就犯第二类错误。（  ）",
   "options": [],
   "answer": "×",
-  "solution": "超纲：第八章假设检验。不犯第一类错误只说明\"未拒绝真 $H_0$\"，并不必然导致接受假 $H_0$。",
+  "solution": "不犯第一类错误只说明\"未拒绝真 $H_0$\"，并不必然导致接受假 $H_0$。",
   "tags": [
-   "ch8(超纲)",
-   "8(超纲)",
+   "ch8",
+   "8.1",
    "判断"
   ],
   "reuseOf": [],
-  "over": true
+  "over": false
  },
  {
   "id": "P1819-21",
@@ -6947,21 +6944,21 @@ window.PROB_DATA.examsOut = [
   "year": "2018-2019",
   "semester": "第一学期",
   "no": 6,
-  "section": "8(超纲)",
-  "chapter": "ch8(超纲)",
+  "section": "8.2",
+  "chapter": "ch8",
   "type": "应用",
-  "heat": "📌",
-  "stem": "（超纲：第八章「假设检验」，本手册前七章不考）\n\n从过去资料知，某厂生产的锂电池其寿命服从正态分布，均值为 1500 小时，标准差为 185 小时。现在改变部分生产工艺后，取 25 只锂电池进行测试的平均寿命为 1585 小时，问新工艺对锂电池的平均寿命有无显著影响（$\\alpha=0.05$）？\n\n注：相应于显著水平 $\\alpha=0.05$ 的临界值 $U_{\\frac{\\alpha}{2}}=1.96$。",
+  "heat": "🔥",
+  "stem": "从过去资料知，某厂生产的锂电池其寿命服从正态分布，均值为 1500 小时，标准差为 185 小时。现在改变部分生产工艺后，取 25 只锂电池进行测试的平均寿命为 1585 小时，问新工艺对锂电池的平均寿命有无显著影响（$\\alpha=0.05$）？\n\n注：相应于显著水平 $\\alpha=0.05$ 的临界值 $U_{\\frac{\\alpha}{2}}=1.96$。",
   "options": [],
   "answer": "拒绝 $H_0$，新工艺对锂电池的平均寿命有显著影响",
-  "solution": "超纲：第八章假设检验。$t=\\frac{1585-1500}{185/5}=85/37\\approx2.30>1.96$。\n\n设 $H_0:\\mu=1500$，$H_1:\\mu\\ne1500$；检验统计量 $t=\\dfrac{1585-1500}{185/\\sqrt{25}}=\\dfrac{85}{37}\\approx2.30>1.96$，故拒绝 $H_0$，新工艺对锂电池的平均寿命有显著影响。",
+  "solution": "$U=\\frac{1585-1500}{185/5}=85/37\\approx2.30>1.96$。\n\n设 $H_0:\\mu=1500$，$H_1:\\mu\\ne1500$；检验统计量 $U=\\dfrac{1585-1500}{185/\\sqrt{25}}=\\dfrac{85}{37}\\approx2.30>1.96$，故拒绝 $H_0$，新工艺对锂电池的平均寿命有显著影响。",
   "tags": [
-   "ch8(超纲)",
-   "8(超纲)",
+   "ch8",
+   "8.2",
    "应用"
   ],
   "reuseOf": [],
-  "over": true
+  "over": false
  },
  {
   "id": "P2223A-15",
@@ -6970,21 +6967,21 @@ window.PROB_DATA.examsOut = [
   "year": "2022-2023",
   "semester": "第一学期",
   "no": 5,
-  "section": "8(超纲)",
-  "chapter": "ch8(超纲)",
+  "section": "8.2",
+  "chapter": "ch8",
   "type": "应用",
-  "heat": "📌",
-  "stem": "（超纲：第八章「假设检验」，本手册前七章不考）\n\n已知某炼铁厂的铁水含碳量在正常情况下服从正态分布 $N(4.40,0.05^2)$，某日测得 5 炉铁水的含碳量如下：$4.34\\quad 4.40\\quad 4.42\\quad 4.30\\quad 4.35$。如果标准差不变，该日铁水含碳量的均值是否显著降低？（取显著性水平 $\\alpha=0.05$）($u_{0.05}=1.645$，$u_{0.025}=1.96$，$t_{0.05}(4)=2.1318$，$t_{0.05}(5)=2.015$) (10分)",
+  "heat": "🔥",
+  "stem": "已知某炼铁厂的铁水含碳量在正常情况下服从正态分布 $N(4.40,0.05^2)$，某日测得 5 炉铁水的含碳量如下：$4.34\\quad 4.40\\quad 4.42\\quad 4.30\\quad 4.35$。如果标准差不变，该日铁水含碳量的均值是否显著降低？（取显著性水平 $\\alpha=0.05$）($u_{0.05}=1.645$，$u_{0.025}=1.96$，$t_{0.05}(4)=2.1318$，$t_{0.05}(5)=2.015$) (10分)",
   "options": [],
   "answer": "均值显著降低（拒绝 $H_0$）",
-  "solution": "$Z=\\dfrac{4.362-4.40}{0.05/\\sqrt{5}}\\approx-1.70<-1.645$。\n\n原假设 $H_0:\\mu=4.40$，备择假设 $H_1:\\mu<4.40$（左侧检验）。\n\n样本均值 $\\bar{x}=\\dfrac{4.34+4.40+4.42+4.30+4.35}{5}=\\dfrac{21.81}{5}=4.362$。\n\n$\\sigma=0.05$ 已知，用 $u$ 检验：\n\n$$\nZ=\\dfrac{\\bar{x}-\\mu_0}{\\sigma/\\sqrt{n}}=\\dfrac{4.362-4.40}{0.05/\\sqrt{5}}\\approx -1.6995\n$$\n\n临界值为 $Z_{0.05}=-1.645$。因 $Z=-1.6995<-1.645$，拒绝 $H_0$，即该日铁水含碳量的均值已显著降低。",
+  "solution": "$U=\\dfrac{4.362-4.40}{0.05/\\sqrt{5}}\\approx-1.70<-1.645$。\n\n原假设 $H_0:\\mu=4.40$，备择假设 $H_1:\\mu<4.40$（左侧检验）。\n\n样本均值 $\\bar{x}=\\dfrac{4.34+4.40+4.42+4.30+4.35}{5}=\\dfrac{21.81}{5}=4.362$。\n\n$\\sigma=0.05$ 已知，用 $u$ 检验：\n\n$$\nU=\\dfrac{\\bar{x}-\\mu_0}{\\sigma/\\sqrt{n}}=\\dfrac{4.362-4.40}{0.05/\\sqrt{5}}\\approx -1.6995\n$$\n\n临界值为 $u_{0.05}=-1.645$。因 $U=-1.6995<-1.645$，拒绝 $H_0$，即该日铁水含碳量的均值已显著降低。",
   "tags": [
-   "ch8(超纲)",
-   "8(超纲)",
+   "ch8",
+   "8.2",
    "应用"
   ],
   "reuseOf": [],
-  "over": true
+  "over": false
  },
  {
   "id": "PBANK-15",
@@ -6993,21 +6990,21 @@ window.PROB_DATA.examsOut = [
   "year": "题库",
   "semester": "—",
   "no": 15,
-  "section": "8(超纲)",
-  "chapter": "ch8(超纲)",
+  "section": "8.1",
+  "chapter": "ch8",
   "type": "判断",
   "heat": "📌",
-  "stem": "（超纲：第八章「假设检验」，本手册前七章不考）\n\n参数假设检验的原理是“小概率原理”。",
+  "stem": "参数假设检验的原理是“小概率原理”。",
   "options": [],
   "answer": "√",
   "solution": "小概率原理即“小概率事件在一次试验中几乎不发生”。",
   "tags": [
-   "ch8(超纲)",
-   "8(超纲)",
+   "ch8",
+   "8.1",
    "判断"
   ],
   "reuseOf": [],
-  "over": true
+  "over": false
  },
  {
   "id": "PBANK-68",
@@ -7016,11 +7013,11 @@ window.PROB_DATA.examsOut = [
   "year": "题库",
   "semester": "—",
   "no": 20,
-  "section": "8(超纲)",
-  "chapter": "ch8(超纲)",
+  "section": "8.1",
+  "chapter": "ch8",
   "type": "选择",
   "heat": "📌",
-  "stem": "（超纲：第八章「假设检验」，本手册前七章不考）\n\n在假设检验中，显著水平 $\\alpha$ 的意义是（　）",
+  "stem": "在假设检验中，显著水平 $\\alpha$ 的意义是（　）",
   "options": [
    "$H_0$ 为真，经检验拒绝 $H_0$ 的概率",
    "$H_0$ 为真，经检验接收 $H_0$ 的概率",
@@ -7030,12 +7027,12 @@ window.PROB_DATA.examsOut = [
   "answer": "A",
   "solution": "显著水平 $\\alpha=P(\\text{拒绝}\\ H_0\\mid H_0\\ \\text{为真})$。",
   "tags": [
-   "ch8(超纲)",
-   "8(超纲)",
+   "ch8",
+   "8.1",
    "选择"
   ],
   "reuseOf": [],
-  "over": true
+  "over": false
  },
  {
   "id": "PBANK-78",
@@ -7044,11 +7041,11 @@ window.PROB_DATA.examsOut = [
   "year": "题库",
   "semester": "—",
   "no": 30,
-  "section": "8(超纲)",
-  "chapter": "ch8(超纲)",
+  "section": "8.1",
+  "chapter": "ch8",
   "type": "选择",
   "heat": "📌",
-  "stem": "（超纲：第八章「假设检验」，本手册前七章不考）\n\n在假设检验中，$\\alpha$ 和 $\\beta$ 分别表示犯第一类错误和犯第二类错误的概率，则当样本容量一定时，下列说法正确的是（　）",
+  "stem": "在假设检验中，$\\alpha$ 和 $\\beta$ 分别表示犯第一类错误和犯第二类错误的概率，则当样本容量一定时，下列说法正确的是（　）",
   "options": [
    "$\\alpha$ 减少，$\\beta$ 也减少",
    "$\\alpha$ 增加，$\\beta$ 也增加",
@@ -7058,12 +7055,12 @@ window.PROB_DATA.examsOut = [
   "answer": "C",
   "solution": "样本容量一定时 $\\alpha$ 与 $\\beta$ 此消彼长。",
   "tags": [
-   "ch8(超纲)",
-   "8(超纲)",
+   "ch8",
+   "8.1",
    "选择"
   ],
   "reuseOf": [],
-  "over": true
+  "over": false
  },
  {
   "id": "PBANK-84",
@@ -7072,21 +7069,21 @@ window.PROB_DATA.examsOut = [
   "year": "题库",
   "semester": "—",
   "no": 6,
-  "section": "8(超纲)",
-  "chapter": "ch8(超纲)",
+  "section": "8.2",
+  "chapter": "ch8",
   "type": "应用",
-  "heat": "📌",
-  "stem": "（超纲：第八章「假设检验」，本手册前七章不考）\n\n从过去资料知，某厂生产的锂电池其寿命服从正态分布，均值为 1500 小时，标准差为 185 小时。现在改变部分生产工艺后，取 25 只锂电池进行测试，平均寿命为 1585 小时，问新工艺对锂电池的平均寿命有无显著影响（$\\alpha=0.05$）？\n注：相应于显著水平 $\\alpha=0.05$ 的临界值 $U_{\\frac{\\alpha}{2}}=1.96$。",
+  "heat": "🔥",
+  "stem": "从过去资料知，某厂生产的锂电池其寿命服从正态分布，均值为 1500 小时，标准差为 185 小时。现在改变部分生产工艺后，取 25 只锂电池进行测试，平均寿命为 1585 小时，问新工艺对锂电池的平均寿命有无显著影响（$\\alpha=0.05$）？\n注：相应于显著水平 $\\alpha=0.05$ 的临界值 $U_{\\frac{\\alpha}{2}}=1.96$。",
   "options": [],
   "answer": "拒绝 $H_0$，新工艺对锂电池的平均寿命有显著影响",
-  "solution": "超纲：第八章假设检验。$t=\\dfrac{1585-1500}{185/5}=\\dfrac{85}{37}\\approx2.30>1.96$。\n\n设 $H_0:\\mu=1500$，$H_1:\\mu\\ne1500$；检验统计量 $t=\\dfrac{1585-1500}{185/\\sqrt{25}}=\\dfrac{85}{37}\\approx2.30>1.96$，故拒绝 $H_0$，新工艺对锂电池的平均寿命有显著影响。",
+  "solution": "$U=\\dfrac{1585-1500}{185/5}=\\dfrac{85}{37}\\approx2.30>1.96$。\n\n设 $H_0:\\mu=1500$，$H_1:\\mu\\ne1500$；检验统计量 $U=\\dfrac{1585-1500}{185/\\sqrt{25}}=\\dfrac{85}{37}\\approx2.30>1.96$，故拒绝 $H_0$，新工艺对锂电池的平均寿命有显著影响。",
   "tags": [
-   "ch8(超纲)",
-   "8(超纲)",
+   "ch8",
+   "8.2",
    "应用"
   ],
   "reuseOf": [],
-  "over": true
+  "over": false
  },
  {
   "id": "PBANK-95",
@@ -7095,21 +7092,21 @@ window.PROB_DATA.examsOut = [
   "year": "题库",
   "semester": "—",
   "no": 17,
-  "section": "8(超纲)",
-  "chapter": "ch8(超纲)",
+  "section": "8.2",
+  "chapter": "ch8",
   "type": "应用",
-  "heat": "📌",
-  "stem": "（超纲：第八章「假设检验」，本手册前七章不考）\n\n正常人的脉搏平均为 72 次/秒，某医生测得 9 例慢性中毒者的脉搏为（单位：次/秒）：54, 67, 65, 68, 78, 70, 66, 70, 67。这里 $\\bar{x}=67.4$，$s=\\sqrt{34.87}=5.905$，设中毒者的脉搏服从正态分布 $N(\\mu,\\sigma^2)$，问中毒者和正常人的脉搏有无显著差异。（$\\alpha=0.05$，$t_{\\frac{\\alpha}{2}}(8)=2.306$）",
+  "heat": "🔥",
+  "stem": "正常人的脉搏平均为 72 次/秒，某医生测得 9 例慢性中毒者的脉搏为（单位：次/秒）：54, 67, 65, 68, 78, 70, 66, 70, 67。这里 $\\bar{x}=67.4$，$s=\\sqrt{34.87}=5.905$，设中毒者的脉搏服从正态分布 $N(\\mu,\\sigma^2)$，问中毒者和正常人的脉搏有无显著差异。（$\\alpha=0.05$，$t_{\\frac{\\alpha}{2}}(8)=2.306$）",
   "options": [],
   "answer": "有显著差异",
-  "solution": "超纲：第八章假设检验。$t=\\dfrac{67.4-72}{5.905/3}\\approx-2.337$，$\\lvert t\\rvert>2.306$。\n\n设 $H_0:\\mu=72$，$H_1:\\mu\\ne72$；检验统计量 $t=\\dfrac{67.4-72}{5.905/\\sqrt{9}}=\\dfrac{-4.6}{1.968}\\approx-2.337$，$\\lvert t\\rvert=2.337>2.306=t_{\\frac{\\alpha}{2}}(8)$，故拒绝 $H_0$，中毒者与正常人的脉搏有显著差异。",
+  "solution": "$t=\\dfrac{67.4-72}{5.905/3}\\approx-2.337$，$\\lvert t\\rvert>2.306$。\n\n设 $H_0:\\mu=72$，$H_1:\\mu\\ne72$；检验统计量 $t=\\dfrac{67.4-72}{5.905/\\sqrt{9}}=\\dfrac{-4.6}{1.968}\\approx-2.337$，$\\lvert t\\rvert=2.337>2.306=t_{\\frac{\\alpha}{2}}(8)$，故拒绝 $H_0$，中毒者与正常人的脉搏有显著差异。",
   "tags": [
-   "ch8(超纲)",
-   "8(超纲)",
+   "ch8",
+   "8.2",
    "应用"
   ],
   "reuseOf": [],
-  "over": true
+  "over": false
  },
  {
   "id": "PBANK-102",
@@ -7118,20 +7115,22 @@ window.PROB_DATA.examsOut = [
   "year": "题库",
   "semester": "—",
   "no": 1,
-  "section": "8(超纲)",
-  "chapter": "ch8(超纲)",
+  "section": "8.2",
+  "chapter": "ch8",
   "type": "应用",
-  "heat": "📌",
-  "stem": "（超纲：第八章「假设检验」，本手册前七章不考）\n\n某批矿砂的 4 个样品中镍含量(%)的平均值为 3.252，样本修正标准差为 0.013。设测定值总体服从正态分布，但参数均未知，问在 $\\alpha=0.01$ 下能否接受假设：这批矿砂的镍含量的均值为 3.25。\n注：相应于显著水平 $\\alpha=0.01$ 的临界值 $t_{\\frac{\\alpha}{2}}(n-1)=t_{0.005}(3)=5.8409$。",
+  "heat": "🔥",
+  "stem": "某批矿砂的 4 个样品中镍含量(%)的平均值为 3.252，样本修正标准差为 0.013。设测定值总体服从正态分布，但参数均未知，问在 $\\alpha=0.01$ 下能否接受假设：这批矿砂的镍含量的均值为 3.25。\n注：相应于显著水平 $\\alpha=0.01$ 的临界值 $t_{\\frac{\\alpha}{2}}(n-1)=t_{0.005}(3)=5.8409$。",
   "options": [],
   "answer": "可以接受假设",
-  "solution": "超纲：第八章假设检验。$t=\\dfrac{3.252-3.25}{0.013/2}\\approx0.308<5.8409$。\n\n设 $H_0:\\mu=3.25$，$H_1:\\mu\\ne3.25$；因 $\\sigma$ 未知，用 $t$ 检验，检验统计量 $t=\\dfrac{\\bar{x}-\\mu_0}{s/\\sqrt{n}}=\\dfrac{3.252-3.25}{0.013/2}=\\dfrac{0.002}{0.0065}\\approx0.308<5.8409=t_{0.005}(3)$，故不能拒绝 $H_0$，即可以接受\"这批矿砂的镍含量的均值为 3.25\"的假设。",
+  "solution": "$t=\\dfrac{3.252-3.25}{0.013/2}\\approx0.308<5.8409$。\n\n设 $H_0:\\mu=3.25$，$H_1:\\mu\\ne3.25$；因 $\\sigma$ 未知，用 $t$ 检验，检验统计量 $t=\\dfrac{\\bar{x}-\\mu_0}{s/\\sqrt{n}}=\\dfrac{3.252-3.25}{0.013/2}=\\dfrac{0.002}{0.0065}\\approx0.308<5.8409=t_{0.005}(3)$，故不能拒绝 $H_0$，即可以接受\"这批矿砂的镍含量的均值为 3.25\"的假设。",
   "tags": [
-   "ch8(超纲)",
-   "8(超纲)",
+   "ch8",
+   "8.2",
    "应用"
   ],
   "reuseOf": [],
-  "over": true
+  "over": false
  }
 ];
+
+window.PROB_DATA.examsOut = [];

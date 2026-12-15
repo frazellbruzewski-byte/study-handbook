@@ -234,10 +234,10 @@ body{
     <a class="card" href="./prob/index.html" id="probCard">
       <div class="card-top">
         <div class="ico m">P</div>
-        <span class="badge">前七章 27 节 · 含同步</span>
+        <span class="badge">全 10 章 38 节 · 295 真题</span>
       </div>
       <h3>概率论与数理统计 · 零基础通关手册</h3>
-      <p>前七章全考点精讲 + 8 大分布与区间估计速查表 + 3 个概率可视化实验室 + 真题模拟 + Gist 跨设备同步。</p>
+      <p>全 10 章零基础精讲（含 7.2~10 章补全与考频徽章）+ 题干关键词秒选公式 + 4 个概率可视化实验室 + 295 真题模拟 + 云同步。</p>
       <div class="card-foot">
         <span id="stat-prob">本地进度：未开始</span>
         <span class="go">进入学习 →</span>
@@ -291,7 +291,7 @@ body{
   var pr = safeJSON('prob-handbook-v1');
   if(pr && pr.progress){
     var pm = Object.keys(pr.progress).filter(function(k){ return pr.progress[k] && pr.progress[k].status === 'mastered'; }).length;
-    if(pm > 0) document.getElementById('stat-prob').textContent = '已掌握 ' + pm + ' / 27 节';
+    if(pm > 0) document.getElementById('stat-prob').textContent = '已掌握 ' + pm + ' / 38 节';
   }
 })();
 </script>

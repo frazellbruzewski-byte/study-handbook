@@ -181,22 +181,53 @@
     return { mastered: mastered, learning: learning, total: ch.sections.length };
   }
 
+  /* ---------- 考频徽章 ---------- */
+  function tierInfo(item) {
+    var tm = (D.meta && D.meta.tierMeta) || {};
+    var t = item && item.tier;
+    if (!t) {
+      var ht = item && item.heat;
+      t = ht === '🔥' ? 'must' : ht === '⭐' ? 'high' : ht === '📌' ? 'mid' : ht === '📎' ? 'low' : 'none';
+    }
+    return tm[t] || { label: (item && item.badgeLabel) || '基础', icon: (item && item.heat) || '📌', cls: 'tier-mid' };
+  }
+  function tierBadge(item, compact) {
+    var info = tierInfo(item);
+    return '<span class="badge ' + info.cls + (compact ? ' compact' : '') + '">'
+      + (compact ? esc(info.label) : (info.icon + ' ' + esc(info.label))) + '</span>';
+  }
+
   /* ---------- 侧边目录树 ---------- */
   function renderTree() {
     var st = Store.get();
+    var r = parseHash();
+    var activeCh = '';
+    if (r.view === 'sec' && r.arg) {
+      var hit = allSections().filter(function (x) { return x.id === r.arg; })[0];
+      if (hit) activeCh = hit.ch;
+    }
+    var openState = {};
+    $$('.tree-ch').forEach(function (d) { if (d.open) openState[d.getAttribute('data-ch')] = true; });
+    if (!Object.keys(openState).length) openState['ch1'] = true;
+    if (activeCh) openState[activeCh] = true;
+
     var html = '';
     (D.chapters || []).forEach(function (ch) {
       var cp = chapterProgress(ch);
-      html += '<details class="tree-ch" data-ch="' + ch.id + '"' + (ch.id === 'ch1' ? ' open' : '') + '>';
-      html += '<summary><span class="chev"></span><span class="ch-n">' + ch.num + '</span><span>' + esc(ch.title) + '</span>';
+      var isOpen = !!openState[ch.id];
+      html += '<details class="tree-ch" data-ch="' + ch.id + '"' + (isOpen ? ' open' : '') + '>';
+      html += '<summary><span class="chev"></span><span class="ch-n">' + ch.num + '</span><span class="ch-t">' + esc(ch.title) + '</span>';
       html += '<span class="ch-meta">' + cp.mastered + '/' + cp.total + '</span></summary>';
       ch.sections.forEach(function (s) {
         var p = st.progress[s.id];
         var k = (p && p.status) ? p.status : 'none';
-        html += '<a class="tree-sec" href="#/sec/' + s.id + '" data-sec="' + s.id + '">'
+        var isActive = (r.view === 'sec' && r.arg === s.id);
+        html += '<a class="tree-sec' + (isActive ? ' active' : '') + '" href="#/sec/' + s.id + '" data-sec="' + s.id + '">'
           + '<span class="dot s-' + k + '"></span>'
           + '<span class="s-id">' + s.id + '</span>'
-          + '<span class="s-title">' + esc(s.title) + '</span></a>';
+          + '<span class="s-title">' + esc(s.title) + '</span>'
+          + tierBadge(s, true)
+          + '</a>';
       });
       html += '</details>';
     });
@@ -205,11 +236,11 @@
     var ov = progressOverview();
     $('#sideProgress').innerHTML =
       '<div class="row" style="justify-content:space-between;margin-bottom:6px">'
-      + '<span class="tiny" style="font-weight:700">总进度</span>'
-      + '<span class="tiny muted">' + ov.pct + '% · ' + ov.cnt.mastered + '/' + ov.total + ' 已掌握</span></div>'
+      + '<span class="tiny" style="font-weight:700">全 10 章总进度</span>'
+      + '<span class="tiny muted">' + ov.pct + '% · ' + ov.cnt.mastered + '/' + ov.total + ' 节</span></div>'
       + '<div class="bar"><div class="bar-fill" style="width:' + ov.pct + '%"></div></div>'
       + '<div class="row tiny muted" style="margin-top:7px;gap:10px">'
-      + '<span>🔥 冲刺中 ' + ov.cnt.learning + '</span><span>📌 需复习 ' + ov.cnt.review + '</span></div>';
+      + '<span>🔥 学习中 ' + ov.cnt.learning + '</span><span>📌 需复习 ' + ov.cnt.review + '</span></div>';
 
     var due = Store.dueWrong().length;
     var side = $('#sideCount');
@@ -283,39 +314,69 @@
       + '</div>';
 
     h += '<div class="grid g2" style="margin-bottom:16px">';
-    h += '<div class="panel"><div class="panel-h">各章掌握度<span class="ph-sub">点章节名直达</span></div><div class="panel-b">';
+    h += '<div class="panel"><div class="panel-h">全 10 章掌握度与考频地图<span class="ph-sub">点章节名直达</span></div><div class="panel-b">';
     (D.chapters || []).forEach(function (ch) {
       var cp = chapterProgress(ch);
       var pct = Math.round(cp.mastered / cp.total * 100);
-      var heat = '';
-      var hot = ch.sections.filter(function (s) { return s.heat === '🔥'; }).length;
+      var mustCnt = ch.sections.filter(function (s) { return s.tier === 'must'; }).length;
+      var highCnt = ch.sections.filter(function (s) { return s.tier === 'high'; }).length;
+      var srcTag = ch.hasCourseware === true
+        ? '<span class="badge ghost">有本校课件</span>'
+        : (ch.hasCourseware === 'partial'
+          ? '<span class="badge tier-mid">7.1 有课件 / 7.2~7.4 补全</span>'
+          : '<span class="badge tier-none">无课件 · 目录补全</span>');
       h += '<div class="chcard" style="margin-bottom:9px;cursor:pointer" data-goch="' + ch.id + '">'
-        + '<div class="chcard-h"><b>' + ch.num + '. ' + esc(ch.title) + '</b><span class="n">' + cp.mastered + '/' + cp.total + '</span></div>'
+        + '<div class="chcard-h"><b>第 ' + ch.num + ' 章 · ' + esc(ch.title) + '</b><span class="n">' + cp.mastered + '/' + cp.total + ' 节</span></div>'
         + '<div class="bar"><div class="bar-fill ' + (pct >= 60 ? 'ok' : pct >= 25 ? 'mid' : 'hot') + '" style="width:' + pct + '%"></div></div>'
-        + '<div class="chcard-p"><span class="badge hot">🔥 必考 ' + hot + '</span><span>学习中 ' + cp.learning + '</span><span class="badge ghost" style="margin-left:auto">' + pct + '%</span></div>'
+        + '<div class="chcard-p">'
+        +   (mustCnt ? '<span class="badge tier-must">🔥 必考 ' + mustCnt + '</span>' : '')
+        +   (highCnt ? '<span class="badge tier-high">⭐ 高频 ' + highCnt + '</span>' : '')
+        +   (!mustCnt && !highCnt ? '<span class="badge tier-none">🧭 未见真题</span>' : '')
+        +   srcTag
+        +   (ch.share ? '<span class="tiny muted" style="margin-left:auto">分值 ' + esc(ch.share) + '</span>' : '')
+        + '</div>'
         + '</div>';
     });
     h += '</div></div>';
 
-    h += '<div class="panel"><div class="panel-h">学习概览</div><div class="panel-b">'
+    var errList = (D.meta && D.meta.errata) || [];
+    var errHtml = '';
+    if (errList.length) {
+      errHtml = '<div class="errata-box" style="margin-top:14px">'
+        + '<div class="errata-title">⚠️ 本校原课件 2 处印刷勘误预警（已逐页核对原图）</div>'
+        + errList.map(function (er) {
+            return '<div class="errata-item"><span class="badge tier-must" style="cursor:pointer" data-gosec="' + er.section + '">第 ' + er.section + ' 节</span> '
+              + '<b>' + esc(er.source) + '</b>：' + rich(er.detail) + '</div>';
+          }).join('')
+        + '</div>';
+    }
+
+    h += '<div class="panel"><div class="panel-h">学习概览与考频说明</div><div class="panel-b">'
       + '<div class="grid g3">'
       + '<div class="ss"><div class="k">已做自测题</div><div class="v">' + quizRight + ' / ' + quizTotal + '</div></div>'
       + '<div class="ss"><div class="k">正确率</div><div class="v">' + (quizTotal ? Math.round(quizRight / quizTotal * 100) : 0) + '%</div></div>'
       + '<div class="ss"><div class="k">错题本总数</div><div class="v">' + Object.keys(st.wrong).length + '</div></div>'
       + '<div class="ss"><div class="k">收藏条目</div><div class="v">' + Object.keys(st.fav).length + '</div></div>'
-      + '<div class="ss"><div class="k">真题库</div><div class="v">' + exams.length + '</div></div>'
+      + '<div class="ss"><div class="k">全库真题</div><div class="v">' + exams.length + '</div></div>'
       + '<div class="ss"><div class="k">笔记小节</div><div class="v">' + Object.keys(st.notes).length + '</div></div>'
       + '</div>'
-      + '<div class="hint" style="margin-top:12px">数据保存在本机浏览器（localStorage）。换设备请用顶部「☁ 同步」→ GitHub Gist 或「压缩口令」。'
-      + (D.examsOut && D.examsOut.length ? '另有 ' + D.examsOut.length + ' 道第八章「假设检验」超纲真题，见「模拟考」页附录。' : '')
+      + '<div class="tier-legend" style="margin-top:14px">'
+      +   '<span class="badge tier-must">🔥 必考</span>'
+      +   '<span class="badge tier-high">⭐ 高频</span>'
+      +   '<span class="badge tier-mid">📌 中频</span>'
+      +   '<span class="badge tier-low">📎 低频</span>'
+      +   '<span class="badge tier-none">🧭 未见真题</span>'
       + '</div>'
+      + '<div class="hint" style="margin-top:10px">💡 <b>期末提分路线</b>：先吃透全部 <b style="color:var(--hot)">🔥 必考</b> 节（尤其是第 2/3 章分布与密度、7.1 点估计、8.2 单正态均值假设检验压轴 10 分大题），再刷 ⭐ 高频客观题；🧭 未见真题（7.4、8.3~8.4、第 9~10 章）按需速览框架即可。</div>'
+      + errHtml
       + '</div></div></div>';
 
-    h += '<div class="panel"><div class="panel-h">今日建议<span class="ph-sub">按考频自动排序</span></div><div class="panel-b">';
+    h += '<div class="panel"><div class="panel-h">今日高优推荐<span class="ph-sub">优先未掌握的必考 / 高频小节</span></div><div class="panel-b">';
+    var tierWeight = { must: 50, high: 35, mid: 20, low: 10, none: 0 };
     var rec = allSections().slice().sort(function (a, b) {
       var pa = Store.getProgress(a.id), pb = Store.getProgress(b.id);
-      var sa = (pa.status === 'mastered' ? 100 : 0) + a.freq;
-      var sb = (pb.status === 'mastered' ? 100 : 0) + b.freq;
+      var sa = (pa.status === 'mastered' ? -200 : 0) + (tierWeight[a.tier] || 0) + a.freq;
+      var sb = (pb.status === 'mastered' ? -200 : 0) + (tierWeight[b.tier] || 0) + b.freq;
       return sb - sa;
     }).slice(0, 6);
     h += '<div class="grid g3">';
@@ -323,10 +384,10 @@
       var p = Store.getProgress(s.id);
       var k = (p && p.status) ? p.status : 'none';
       h += '<div class="chcard" style="cursor:pointer" data-gosec="' + s.id + '">'
-        + '<div class="chcard-h"><span class="badge ' + (s.heat === '🔥' ? 'hot' : s.heat === '⭐' ? 'mid' : 'low') + '">' + s.heat + '</span>'
+        + '<div class="chcard-h">' + tierBadge(s, false)
         + '<b>' + s.id + '</b><span class="n" style="margin-left:auto">' + STATUS[k].label + '</span></div>'
-        + '<div class="tiny" style="margin-top:4px">' + esc(s.title) + '</div>'
-        + '<div class="tiny muted" style="margin-top:5px">真题命中 ' + s.freq + ' 次</div></div>';
+        + '<div class="tiny" style="margin-top:4px;font-weight:600">' + esc(s.title) + '</div>'
+        + '<div class="tiny muted" style="margin-top:5px">真题命中 ' + s.freq + ' 次 · ' + (s.hasCourseware ? '有本校课件' : '无课件补全') + '</div></div>';
     });
     h += '</div></div></div>';
 
@@ -482,9 +543,12 @@
       }
       function reveal() {
         locked = true;
-        var ex = h('<div class="quiz-exp"><b>参考答案：</b>' + (q.answer || '') + (q.explain ? '<br>' + rich(q.explain) : '') + '</div>');
+        var ex = h('<div class="quiz-exp"><b>参考答案：</b>' + rich(q.answer || '') + (q.explain ? '<br>' + rich(q.explain) : '') + '</div>');
         var foot = $('.quiz-foot', box);
-        if (!$('.quiz-exp', box)) foot.after(ex);
+        if (!$('.quiz-exp', box)) {
+          foot.after(ex);
+          renderMath(ex);
+        }
         $$('.q-opt', box).forEach(function (b, j) {
           b.classList.add('locked');
           var correct = String(q.answer).trim().toUpperCase() === 'ABCDEF'.charAt(j);
@@ -597,12 +661,16 @@
     });
     var filled = !!sec.filled;
 
+    var syl = allSections().filter(function (x) { return x.id === sid; })[0] || {};
+    var secMerged = Object.assign({}, syl, sec);
+
     var h = '<div class="sec-head">'
       + '<div class="sec-title"><span class="sid">' + sid + '</span>' + esc(sec.title)
-      + '<span class="badge ' + (sec.heat === '🔥' ? 'hot' : sec.heat === '⭐' ? 'mid' : 'low') + '">' + sec.heat + ' ' + (D.meta.heatLegend[sec.heat] || '') + '</span>'
+      + tierBadge(secMerged, false)
+      + (secMerged.hasCourseware === false ? '<span class="badge ghost">无本校课件 · 教材补全</span>' : '<span class="badge ghost">本校课件覆盖</span>')
       + '<span class="st-badge ' + STATUS[status].cls + '">' + STATUS[status].label + '</span></div>'
       + '<div class="sec-meta">'
-      +   '<span class="tiny muted">真题命中 <b>' + sec.freq + '</b> 次 · 本节真题 <b>' + exams.length + '</b> 道 · 访问 ' + (p.visits || 0) + ' 次</span>'
+      +   '<span class="tiny muted">真题命中 <b>' + (sec.freq || 0) + '</b> 次 · 本节真题 <b>' + exams.length + '</b> 道 · 自测 <b>' + ((sec.quiz && sec.quiz.length) || 0) + '</b> 题 · 访问 ' + (p.visits || 0) + ' 次</span>'
       + '</div>'
       + '<div class="sec-actions">'
       +   '<button class="btn sm" data-st="none">未开始</button>'
@@ -610,20 +678,41 @@
       +   '<button class="btn sm" data-st="mastered">已掌握</button>'
       +   '<button class="btn sm" data-st="review">需复习</button>'
       +   '<button class="btn sm" id="btnNote">📝 我的笔记</button>'
-      +   '<button class="btn sm" id="btnExamJump">🎯 本节真题（' + exams.length + '）</button>'
+      +   (exams.length ? '<button class="btn sm" id="btnExamJump">🎯 本节真题（' + exams.length + '）</button>' : '')
       + '</div></div>';
 
-    if (!filled) {
-      h += '<div class="mod"><div class="mod-h"><span class="mi" style="background:var(--warn-soft);color:var(--warn)">🧩</span>内容待填充'
-        + '<span class="mh-sub">本节框架已就绪，完整教学正文将在 Phase ' + (parseInt(sid, 10) <= 2 ? '2' : parseInt(sid, 10) <= 4 ? '3' : '4') + ' 写入</span></div>'
-        + '<div class="mod-b"><div class="hint">该小节的结构（直觉 / 定义 / 公式 / SOP / 例题 / 避坑 / 自测 / 真题）已全部打通，'
-        + '可直接体验进度追踪、自测判分、错题本、笔记与同步功能。示例数据：真题命中 ' + sec.freq + ' 次。</div></div></div>';
+    // 低频/未见真题标注横幅
+    if (sec.lowFreqNote) {
+      h += '<div class="lowfreq-banner"><b>🧭 无本校课件，按教材目录补全（低频/未见真题）</b>'
+        + '<span>历年期末试卷均未考查本节内容。除非任课教师考前明确划入范围，建议仅速览下方核心公式框架，将主力时间留给 🔥 必考 / ⭐ 高频 章节。</span></div>';
+    } else if (sec.partialLowFreq) {
+      h += '<div class="lowfreq-banner partial"><b>📌 考频分层提示</b><span>' + rich(sec.partialLowFreq) + '</span></div>';
+    }
+
+    // 本校课件印刷勘误提醒
+    if (sec.errata && sec.errata.length) {
+      h += '<div class="errata-box" data-sprint="1" style="margin-bottom:16px"><div class="errata-title">⚠️ 本校原课件印刷勘误提醒（考场避坑）</div>'
+        + sec.errata.map(function (er) { return '<div class="errata-item">' + rich(er) + '</div>'; }).join('')
+        + '</div>';
     }
 
     // 人话直觉
     if (sec.intuition && sec.intuition.length) {
-      h += '<div class="mod"><div class="mod-h"><span class="mi" style="background:var(--accent-soft);color:var(--accent)">💡</span>人话直觉</div>'
+      h += '<div class="mod"><div class="mod-h"><span class="mi" style="background:var(--accent-soft);color:var(--accent)">💡</span>大白话直觉（零基础秒懂）</div>'
         + '<div class="mod-b"><div class="intuition">' + sec.intuition.map(function (t) { return '<p>' + rich(t) + '</p>'; }).join('') + '</div></div></div>';
+    }
+    // 看到题干关键词 -> 秒选公式
+    if (sec.triggers && sec.triggers.length) {
+      h += '<div class="mod" data-sprint="1"><div class="mod-h"><span class="mi" style="background:var(--hot-soft);color:var(--hot)">🎯</span>看到题干关键词 → 秒选公式'
+        + '<span class="mh-sub">考场条件反射 · 冲刺模式保留</span></div><div class="mod-b"><div class="trigger-grid">';
+      sec.triggers.forEach(function (tr) {
+        h += '<div class="trigger-card">'
+          + '<div class="tr-kw">🔍 ' + rich(tr.kw) + '</div>'
+          + '<div class="tr-act">➜ ' + rich(tr.action) + '</div>'
+          + (tr.formula ? '<div class="tr-fx">' + rich(tr.formula) + '</div>' : '')
+          + '</div>';
+      });
+      h += '</div></div></div>';
     }
     // 严谨定义
     if (sec.definition) {
@@ -699,6 +788,19 @@
         + '</div></div>';
     }
 
+    // 上一节 / 下一节快捷导航
+    var list = allSections();
+    var idxSec = -1;
+    for (var ii = 0; ii < list.length; ii++) { if (list[ii].id === sid) { idxSec = ii; break; } }
+    if (idxSec !== -1) {
+      var prev = idxSec > 0 ? list[idxSec - 1] : null;
+      var next = idxSec < list.length - 1 ? list[idxSec + 1] : null;
+      h += '<div class="sec-pager">'
+        + (prev ? '<a class="pager-btn" href="#/sec/' + prev.id + '"><span class="tiny muted">← 上一节</span><b>' + prev.id + ' ' + esc(prev.title) + '</b></a>' : '<span></span>')
+        + (next ? '<a class="pager-btn next" href="#/sec/' + next.id + '"><span class="tiny muted">下一节 →</span><b>' + next.id + ' ' + esc(next.title) + '</b></a>' : '<span></span>')
+        + '</div>';
+    }
+
     main.innerHTML = h;
 
     $$('[data-st]', main).forEach(function (b) {
@@ -747,17 +849,19 @@
   }
   App.openNoteModal = openNoteModal;
 
-  /* ---------- 速查总表 ---------- */
+  /* ---------- 速查总表（4 大核心标签页） ---------- */
   function renderCheat(main, arg) {
     var C = D.cheat || {};
     var tabs = [
-      { id: 'dist', label: '分布全景速查表' },
-      { id: 'ci', label: '区间估计选型决策树' }
+      { id: 'dist',  label: '📊 分布全景表' },
+      { id: 'ci',    label: '🎯 第 7 章区间估计树' },
+      { id: 'ht',    label: '⚖ 第 8 章假设检验树' },
+      { id: 'cards', label: '⚡ 考前 10 分钟速背卡' }
     ];
     var cur = arg || 'dist';
     var h = '<div class="page-head"><div class="page-title">期末救命速查总表</div>'
-      + '<div class="page-sub">考前 10 分钟只看这两页</div></div>'
-      + '<div class="seg" style="max-width:560px;margin-bottom:16px">';
+      + '<div class="page-sub">全 10 章核心公式、决策选型树、本校勘误与 10 分钟速背卡片</div></div>'
+      + '<div class="seg" style="max-width:760px;margin-bottom:16px">';
     tabs.forEach(function (t) {
       h += '<button data-cheat="' + t.id + '" class="' + (t.id === cur ? 'on' : '') + '">' + t.label + '</button>';
     });
@@ -765,10 +869,16 @@
 
     if (cur === 'dist') {
       var dist = C.distributions || { groups: [] };
+      var errList = (D.meta && D.meta.errata) || [];
+      if (errList.length) {
+        h += '<div class="errata-box" style="margin-bottom:14px"><div class="errata-title">⚠️ 本校原课件 2 处印刷勘误（下表已更正为正确公式）</div>'
+          + errList.map(function (er) { return '<div class="errata-item"><b>' + esc(er.source) + '</b>：' + rich(er.detail) + '</div>'; }).join('')
+          + '</div>';
+      }
       h += '<div class="panel"><div class="panel-h">' + esc(dist.title || '常用分布速查表')
         + '<span class="ph-sub">' + (dist.groups || []).reduce(function (a, g) { return a + g.items.length; }, 0) + ' 个分布</span></div>'
         + '<div class="panel-b"><div class="table-wrap"><table class="cheat"><thead><tr>'
-        + '<th>分布 / 记号</th><th>分布律 / 概率密度</th><th>E(X)</th><th>D(X)</th><th>可加性</th><th>适用场景</th>'
+        + '<th>分布 / 记号</th><th>分布律 / 概率密度</th><th>E(X)</th><th>D(X)</th><th>可加性 / 性质</th><th>考场适用场景</th>'
         + '</tr></thead><tbody>';
       (dist.groups || []).forEach(function (g) {
         h += '<tr><td colspan="6" style="background:var(--brand-soft);font-weight:700;color:var(--brand-ink)">' + esc(g.name) + '</td></tr>';
@@ -784,33 +894,58 @@
         });
       });
       h += '</tbody></table></div></div></div>';
+    } else if (cur === 'ci') {
+      h += renderDecisionTree(C.ciTree || {}, 'ci');
+    } else if (cur === 'ht') {
+      h += renderDecisionTree(C.htTree || {}, 'ht');
     } else {
-      h += renderCITree(C.ciTree || {});
+      var qc = C.quickCards || {};
+      h += '<div class="panel"><div class="panel-h">🔑 全书统一符号与极高危防踩坑对照<span class="ph-sub">与本校第 1~7.1 章课件严格对齐</span></div><div class="panel-b">'
+        + '<div class="table-wrap"><table class="cheat"><thead><tr><th>数学对象</th><th>统一记号</th><th>考场避坑提示</th></tr></thead><tbody>'
+        + (qc.symbols || []).map(function (s) {
+            return '<tr><td class="c-name">' + rich(s.name) + '</td><td>' + rich(s.std) + '</td><td class="c-use">' + rich(s.tip) + '</td></tr>';
+          }).join('')
+        + '</tbody></table></div></div></div>';
+
+      h += '<div class="panel"><div class="panel-h">📐 高频标准正态上分位点必背值<span class="ph-sub">满足 Φ(u_α) = 1 - α</span></div><div class="panel-b">'
+        + '<div class="table-wrap"><table class="cheat"><thead><tr><th>显著性水平 α</th><th>双侧 u_{α/2}（查 Φ = 1 - α/2）</th><th>单侧 u_α（查 Φ = 1 - α）</th></tr></thead><tbody>'
+        + (qc.quantiles || []).map(function (q) {
+            return '<tr><td class="c-name">' + rich(q.alpha) + '</td><td>' + rich(q.two) + '</td><td>' + rich(q.one) + '</td></tr>';
+          }).join('')
+        + '</tbody></table></div></div></div>';
+
+      h += '<div class="panel"><div class="panel-h">🎯 考场题干关键词 → 秒选公式总表<span class="ph-sub">11 条高分条件反射</span></div><div class="panel-b"><div class="trigger-grid">'
+        + (qc.keywords || []).map(function (k) {
+            return '<div class="trigger-card"><div class="tr-kw">🔍 ' + rich(k.kw) + ' <span class="badge ghost" style="margin-left:auto">' + esc(k.target) + '</span></div>'
+              + '<div class="tr-act">➜ ' + rich(k.action) + '</div></div>';
+          }).join('')
+        + '</div></div></div>';
     }
     main.innerHTML = h;
     $$('[data-cheat]', main).forEach(function (b) {
       b.addEventListener('click', function () { location.hash = '#/cheat/' + b.getAttribute('data-cheat'); });
     });
-    bindCITree(main);
+    if (cur === 'ci') bindDecisionTree(main, C.ciTree, 'ci');
+    if (cur === 'ht') bindDecisionTree(main, C.htTree, 'ht');
   }
 
-  function renderCITree(tree) {
+  function renderDecisionTree(tree, key) {
     if (!tree.steps) return '<div class="empty"><div class="e-ico">🧭</div><p>决策树数据未加载</p></div>';
-    var h = '<div class="panel"><div class="panel-h">' + esc(tree.title || '第 7 章区间估计选型决策树')
-      + '<span class="ph-sub">勾选条件 → 直接高亮公式</span></div>'
-      + '<div class="panel-b"><div class="tree-dec" id="ciTreeBox">';
-    h += '<div class="tq"><div class="tq-q">' + esc(tree.steps[0].q) + '</div><div class="tq-opts" id="ciOpts"></div></div>';
-    h += '<div id="ciResult"></div>';
-    h += '<button class="btn sm" id="ciReset" style="margin-top:8px">重新选择</button>';
+    var h = '<div class="panel"><div class="panel-h">' + esc(tree.title || '选型决策树')
+      + '<span class="ph-sub">逐步点选条件 → 直接高亮公式与拒绝域</span></div>'
+      + '<div class="panel-b"><div class="tree-dec" id="decTreeBox_' + key + '">';
+    h += '<div class="tq"><div class="tq-q" id="decQ_' + key + '">' + esc(tree.steps[0].q) + '</div><div class="tq-opts" id="decOpts_' + key + '"></div></div>';
+    h += '<div id="decResult_' + key + '"></div>';
+    h += '<button class="btn sm" id="decReset_' + key + '" style="margin-top:10px">↺ 重新选择</button>';
     h += '</div></div></div>';
     return h;
   }
 
-  function bindCITree(main) {
-    var tree = (D.cheat || {}).ciTree;
+  function bindDecisionTree(main, tree, key) {
     if (!tree || !tree.steps) return;
-    var optsBox = $('#ciOpts', main);
-    var resBox = $('#ciResult', main);
+    var qBox = $('#decQ_' + key, main);
+    var optsBox = $('#decOpts_' + key, main);
+    var resBox = $('#decResult_' + key, main);
     if (!optsBox) return;
     var byId = {};
     tree.steps.forEach(function (s) { byId[s.id] = s; });
@@ -818,6 +953,7 @@
     function showStep(stepId) {
       var step = byId[stepId];
       if (!step) return;
+      if (qBox) qBox.textContent = step.q;
       optsBox.innerHTML = step.opts.map(function (o) {
         return '<button class="tq-opt" data-id="' + o.id + '" data-next="' + (o.next || '') + '" data-res="' + (o.res || '') + '">' + o.label + '</button>';
       }).join('');
@@ -827,7 +963,7 @@
           b.classList.add('on');
           var res = b.getAttribute('data-res');
           if (res) { showResult(res); }
-          else { showStep(b.getAttribute('data-next')); }
+          else { resBox.innerHTML = ''; showStep(b.getAttribute('data-next')); }
         });
       });
     }
@@ -836,7 +972,7 @@
       if (!r) { resBox.innerHTML = ''; return; }
       var h = '<div class="ci-result"><h4>' + esc(r.title) + '</h4>';
       (r.blocks || []).forEach(function (b) {
-        h += '<div class="ci-block"><div class="lbl">' + esc(b.lbl) + '</div>' + rich(b.tex) + '</div>';
+        h += '<div class="ci-block"><div class="lbl">' + rich(b.lbl) + '</div>' + rich(b.tex) + '</div>';
       });
       if (r.note) h += '<div class="hint" style="margin-top:8px">' + rich(r.note) + '</div>';
       h += '</div>';
@@ -844,7 +980,7 @@
       renderMath(resBox);
     }
     showStep(tree.steps[0].id);
-    var rst = $('#ciReset', main);
+    var rst = $('#decReset_' + key, main);
     if (rst) rst.addEventListener('click', function () { showStep(tree.steps[0].id); resBox.innerHTML = ''; });
   }
 
@@ -853,12 +989,17 @@
   function renderLab(main, arg) {
     currentLab = arg || 'dist';
     var labs = App.labs || {};
-    var names = { dist: '常用分布曲线与概率计算器', bayes: '贝叶斯面积 / 树状图演示器', mc: '中心极限定理 & 置信区间模拟器' };
-    var h = '<div class="page-head"><div class="page-title">交互式概率统计实验室</div>'
-      + '<div class="page-sub">拖动参数 → 实时观察 PDF / PMF / CDF、后验概率与置信覆盖</div></div>'
-      + '<div class="seg" style="max-width:660px;margin-bottom:16px">';
+    var names = {
+      dist:  '📊 分布曲线计算器',
+      bayes: '🌳 贝叶斯面积演示',
+      mc:    '🎲 CLT & 置信区间',
+      ht:    '⚖ 假设检验拒绝域'
+    };
+    var h = '<div class="page-head"><div class="page-title">交互式概率统计实验室（4 大模块）</div>'
+      + '<div class="page-sub">拖动参数 → 实时观察 PDF / PMF / CDF、后验概率、置信覆盖与第 8 章拒绝域</div></div>'
+      + '<div class="seg" style="max-width:780px;margin-bottom:16px">';
     Object.keys(labs).forEach(function (k) {
-      h += '<button data-lab="' + k + '" class="' + (k === currentLab ? 'on' : '') + '">' + names[k] + '</button>';
+      h += '<button data-lab="' + k + '" class="' + (k === currentLab ? 'on' : '') + '">' + (names[k] || k) + '</button>';
     });
     h += '</div><div id="labBody"></div>';
     main.innerHTML = h;
@@ -1136,10 +1277,14 @@
       (sec.sop || []).forEach(function (m) { body.push(m); });
       (sec.pitfalls || []).forEach(function (m) { body.push(m); });
       (sec.intuition || []).forEach(function (m) { body.push(m); });
-      idx.push({ kind: '章节', key: s.id, title: s.id + ' ' + s.title, sub: s.chTitle + ' · ' + body.join(' ').replace(/<[^>]+>/g, ' '), route: '#/sec/' + s.id, badge: s.heat });
+      (sec.triggers || []).forEach(function (t) { body.push((t.kw || '') + ' ' + (t.action || '') + ' ' + (t.formula || '')); });
+      (sec.examples || []).forEach(function (ex) { body.push(ex.stem || ''); });
+      var cleanBody = body.join(' ').replace(/<[^>]+>/g, '').replace(/\*\*/g, '');
+      idx.push({ kind: '章节', key: s.id, title: s.id + ' ' + s.title, sub: s.chTitle + ' · ' + (s.badgeLabel || '') + ' · ' + cleanBody.slice(0, 120), search: (s.id + ' ' + s.title + ' ' + s.chTitle + ' ' + (s.badgeLabel || '') + ' ' + cleanBody).toLowerCase(), route: '#/sec/' + s.id, badge: s.heat });
     });
     (D.exams || []).forEach(function (e) {
-      idx.push({ kind: '真题', key: e.id, title: String(e.stem).replace(/<[^>]+>/g, '').slice(0, 60), sub: (e.paper || '') + ' · ' + (e.type || ''), route: '#/sec/' + e.section, badge: e.heat });
+      var cleanStem = String(e.stem || '').replace(/<[^>]+>/g, '').replace(/\*\*/g, '');
+      idx.push({ kind: '真题', key: e.id, title: cleanStem.slice(0, 60), sub: (e.paper || '') + ' · ' + (e.type || ''), search: (e.id + ' ' + cleanStem + ' ' + (e.paper || '') + ' ' + (e.type || '')).toLowerCase(), route: '#/sec/' + e.section, badge: e.heat });
     });
     searchIndex = idx;
     return idx;
@@ -1165,10 +1310,12 @@
       hits = idx.filter(function (x) { return x.kind === '章节'; }).slice(0, 10);
     } else {
       hits = idx.map(function (x) {
-        var t = (x.title + ' ' + x.sub + ' ' + x.key).toLowerCase();
-        var i = t.indexOf(qq);
-        return { x: x, score: i < 0 ? 999 : i };
-      }).filter(function (r) { return r.score < 999; })
+        var titleL = (x.title + ' ' + x.key).toLowerCase();
+        var ti = titleL.indexOf(qq);
+        if (ti >= 0) return { x: x, score: ti };
+        var si = (x.search || '').indexOf(qq);
+        return { x: x, score: si < 0 ? -1 : 10000 + si };
+      }).filter(function (r) { return r.score >= 0; })
         .sort(function (a, b) { return a.score - b.score; })
         .slice(0, 14).map(function (r) { return r.x; });
     }
