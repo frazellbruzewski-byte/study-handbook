@@ -18,10 +18,19 @@
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  // 富文本：先整体转义，再放行 <b></b>，最后把换行转成 <br>
-  const fmtText = (s) => esc(s)
-    .replace(/&lt;b&gt;/g, "<b>").replace(/&lt;\/b&gt;/g, "</b>")
-    .replace(/\n/g, "<br>");
+  // 富文本：先提取围栏代码块，再转义、放行 <b> 与行内 `code`，最后把换行转成 <br>
+  const fmtText = (s) => {
+    const blocks = [];
+    let t = String(s == null ? "" : s).replace(/```[a-zA-Z0-9_+-]*\n([\s\S]*?)```/g, (_, code) => {
+      blocks.push('<pre class="bk-code"><code>' + esc(code.replace(/\n$/, "")) + '</code></pre>');
+      return "\u0000BLK" + (blocks.length - 1) + "\u0000";
+    });
+    t = esc(t)
+      .replace(/&lt;b&gt;/g, "<b>").replace(/&lt;\/b&gt;/g, "</b>")
+      .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+      .replace(/\n/g, "<br>");
+    return t.replace(/(?:<br>)?\u0000BLK(\d+)\u0000(?:<br>)?/g, (_, i) => blocks[Number(i)]);
+  };
   const DAY = 864e5;
   const todayKey = (d) => { const x = d || new Date(); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
   const fmt = (ts) => { const d = new Date(ts); return (d.getMonth() + 1) + "月" + d.getDate() + "日"; };
