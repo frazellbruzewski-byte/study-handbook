@@ -10,6 +10,7 @@
   const SECS = D.sections || {};
   const CHEAT = D.cheatsheet;
   const EXAMS = D.exams;
+  const QBANK_RAW = (D.qbank && D.qbank.items) || [];
   const KEY = "ds-handbook-v1";
   const EB = [1, 2, 4, 7, 15];          // 艾宾浩斯间隔（天）
 
@@ -35,7 +36,7 @@
     v: 1,
     ui: { theme: "light", sprint: false, last: "#/dash", openCh: "ch1" },
     meta: { examDate: (SYL && SYL.meta.examDate) || "2027-01-10", dailyGoal: 2, created: Date.now() },
-    sec: {}, wrong: [], exams: {}, days: []
+    sec: {}, wrong: [], exams: {}, qbank: {}, days: []
   });
 
   let S = DEFAULT();
@@ -51,6 +52,7 @@
         if (!Array.isArray(S.wrong)) S.wrong = [];
         if (!S.sec) S.sec = {};
         if (!S.exams) S.exams = {};
+        if (!S.qbank) S.qbank = {};
       }
     } catch (e) { console.warn("读取本地数据失败，已重置", e); S = DEFAULT(); }
   }
@@ -302,6 +304,13 @@
       });
       h += "</div>";
     });
+    const bk = bankStats();
+    const onBank = cur[0] === "bank";
+    h += '<div class="sb-div"></div>'
+      + '<a class="sb-ch sb-bank' + (onBank ? " on" : "") + '" href="#/bank" style="--c:#6C5CE7">'
+      + '<span class="sb-no">题</span>'
+      + '<span class="sb-t">题库</span>'
+      + '<span class="sb-pct">' + bk.mastered + "/" + bk.total + "</span></a>";
     $("#sbNav").innerHTML = h;
 
     const dl = daysLeft();
@@ -329,6 +338,7 @@
       + "全书共 " + ov.total + " 个小节，已掌握 " + ov.done + " 节。</p>";
     h += '<div class="hero-row">'
       + (nextSec ? '<a class="btn pri" href="#/ch/' + nextSec.ch + "/" + nextSec.id + '">继续学习 →</a>' : "")
+      + '<a class="btn" href="#/bank">📚 全量题库（' + ALL_BANK.length + '题）</a>'
       + '<a class="btn" href="#/lab/sort">可视化实验室</a>'
       + '<a class="btn" href="#/cheat/algo">考前速背卡片</a>'
       + '<a class="btn" href="#/exam">真题模拟</a></div>';
@@ -421,9 +431,9 @@
     const s = (ch && (ch.sections || []).find(x => x.id === sid)) || SECMAP[sid];
     if (!ch || !s) return '<div class="placeholder">未找到该小节</div>';
     const data = SECS[sid];
-    const idx = (ch.sections || []).findIndex(x => x.id === sid);
-    const prev = idx > 0 ? ch.sections[idx - 1] : null;
-    const next = idx < ch.sections.length - 1 ? ch.sections[idx + 1] : null;
+    const idx = ALLSEC.findIndex(x => x.id === sid);
+    const prev = idx > 0 ? ALLSEC[idx - 1] : null;
+    const next = idx >= 0 && idx < ALLSEC.length - 1 ? ALLSEC[idx + 1] : null;
 
     let h = '<div class="sec-top"><a href="#/dash">仪表盘</a><span>/</span>'
       + '<a href="#/ch/' + ch.id + '">第 ' + ch.no + " 章 " + esc(ch.short) + "</a><span>/</span><span>" + esc(s.id.replace("-", ".")) + "</span></div>";
@@ -805,10 +815,487 @@
     return h;
   }
 
+  /* ================= 视图：全量题库（真题 + 566课堂实验 + 教材习题 + 章节自测） ================= */
+  const BANK_TYPE_LABEL = { choice: "单选题", judge: "判断题", blank: "填空题", apply: "简答/应用", algo: "算法/代码" };
+  const BANK_SRC_LABEL = { exam: "历年真题", lab: "课堂实验566题", xiti: "教材习题答案", chapter: "章节随堂自测" };
+
+  function buildAllBank() {
+    const list = [];
+    // 1. 汇入 5 套历年期末真题
+    ((EXAMS && EXAMS.papers) || []).forEach(p => {
+      (p.sections || []).forEach((sec, si) => {
+        (sec.items || []).forEach((it, ii) => {
+          list.push({
+            id: "exam-" + p.id + "-" + si + "-" + ii,
+            src: "exam",
+            srcLabel: p.short || p.name,
+            paper: p.id,
+            paperName: p.short || p.name,
+            group: (p.short || p.name) + " · " + sec.title,
+            ch: it.tag || "ch1",
+            type: sec.type || "apply",
+            no: it.no || String(ii + 1),
+            kp: it.kp || "",
+            q: it.q || "",
+            opts: it.opts || null,
+            ans: it.ans || "",
+            exp: it.exp || "",
+            points: it.points || null,
+            warn: it.warn || ""
+          });
+        });
+      });
+    });
+    // 2. 汇入 566 课堂实验 + 教材课后习题 + 章节随堂自测
+    QBANK_RAW.forEach(it => {
+      list.push(Object.assign({
+        paper: "",
+        paperName: "",
+        kp: "",
+        opts: null,
+        exp: "",
+        points: null,
+        warn: ""
+      }, it));
+    });
+    return list;
+  }
+  const ALL_BANK = buildAllBank();
+  const BANK_MAP = {};
+  ALL_BANK.forEach(it => { BANK_MAP[it.id] = it; });
+
+  function bankStatus(id) { return (S.qbank && S.qbank[id]) || "none"; }
+  function bankStats(arr) {
+    const src = arr || ALL_BANK;
+    let mastered = 0, weak = 0;
+    src.forEach(it => {
+      const st = bankStatus(it.id);
+      if (st === "mastered") mastered++;
+      else if (st === "weak") weak++;
+    });
+    return { total: src.length, mastered, weak, none: src.length - mastered - weak, unmastered: src.length - mastered };
+  }
+
+  const BANK_UI = {
+    src: "all",       // all | exam | exam:<paperId> | lab | xiti | chapter
+    ch: "all",        // all | ch0..ch8
+    type: "all",      // all | choice | judge | blank | apply | algo
+    status: "all",    // all | unmastered | weak | mastered | none
+    kw: "",
+    page: 1,
+    perPage: 20,
+    randomIds: null,  // 随机抽题模式下的 id 列表
+    showAllAns: false,
+    picked: {}        // { [id]: "A"|"对" } 当前会话选中的答案
+  };
+
+  function filterBank() {
+    let arr = BANK_UI.randomIds
+      ? BANK_UI.randomIds.map(id => BANK_MAP[id]).filter(Boolean)
+      : ALL_BANK;
+    const kw = (BANK_UI.kw || "").trim().toLowerCase();
+    return arr.filter(it => {
+      if (BANK_UI.src !== "all") {
+        if (BANK_UI.src.indexOf("exam:") === 0) {
+          if (it.src !== "exam" || it.paper !== BANK_UI.src.slice(5)) return false;
+        } else if (it.src !== BANK_UI.src) return false;
+      }
+      if (BANK_UI.ch !== "all" && it.ch !== BANK_UI.ch) return false;
+      if (BANK_UI.type !== "all" && it.type !== BANK_UI.type) return false;
+      const st = bankStatus(it.id);
+      if (BANK_UI.status === "unmastered" && st === "mastered") return false;
+      if (BANK_UI.status === "weak" && st !== "weak") return false;
+      if (BANK_UI.status === "mastered" && st !== "mastered") return false;
+      if (BANK_UI.status === "none" && st !== "none") return false;
+      if (kw) {
+        const hay = (it.q + " " + (it.group || "") + " " + (it.kp || "") + " " + (it.ans || "")).toLowerCase();
+        if (hay.indexOf(kw) < 0) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderBankCard(it, idx) {
+    const st = bankStatus(it.id);
+    const picked = BANK_UI.picked[it.id] || "";
+    const showAns = BANK_UI.showAllAns || !!picked;
+    const chLabel = chName(it.ch) || it.ch;
+    const srcTag = it.src === "exam" ? "真题 · " + it.paperName : (BANK_SRC_LABEL[it.src] || it.srcLabel);
+    const typeTag = BANK_TYPE_LABEL[it.type] || it.type;
+
+    let h = '<article class="card bank-card st-' + st + '" data-bid="' + esc(it.id) + '">';
+    h += '<div class="bk-head">'
+      + '<span class="bk-idx">#' + (idx + 1) + '</span>'
+      + '<span class="bk-tag src-' + esc(it.src) + '">' + esc(srcTag) + '</span>'
+      + '<span class="bk-tag ch">' + esc(chLabel) + '</span>'
+      + '<span class="bk-tag tp">' + esc(typeTag) + '</span>'
+      + (it.kp ? '<span class="bk-tag kp">' + esc(it.kp) + '</span>' : '')
+      + (it.src === "lab" && it.group ? '<span class="bk-tag kp">' + esc(it.group.split("·").pop().trim()) + '</span>' : '')
+      + '<span class="bk-st-badge st-' + st + '">' + (st === "mastered" ? "✓ 已掌握" : st === "weak" ? "✗ 没掌握" : "未标记") + '</span>'
+      + '</div>';
+
+    h += '<div class="bk-q">' + fmtText(it.q) + '</div>';
+
+    if (it.type === "choice" && it.opts && it.opts.length) {
+      h += '<div class="bk-opts">';
+      it.opts.forEach((o, i) => {
+        const k = "ABCD"[i] || String(i + 1);
+        let cls = "bk-opt";
+        if (picked) {
+          if (k === it.ans) cls += " right";
+          else if (k === picked) cls += " wrong";
+        }
+        h += '<button type="button" class="' + cls + '" data-bk-opt="' + k + '"><b>' + k + '</b><span>' + fmtText(o) + '</span></button>';
+      });
+      h += '</div>';
+    } else if (it.type === "judge") {
+      h += '<div class="bk-opts judge">';
+      ["对", "错"].forEach(k => {
+        let cls = "bk-opt";
+        if (picked) {
+          if (k === it.ans) cls += " right";
+          else if (k === picked) cls += " wrong";
+        }
+        h += '<button type="button" class="' + cls + '" data-bk-opt="' + k + '"><b>' + (k === "对" ? "✓" : "✗") + '</b><span>' + k + '</span></button>';
+      });
+      h += '</div>';
+    }
+
+    h += '<div class="bk-ans-box' + (showAns ? " show" : "") + '">';
+    if (picked && (it.type === "choice" || it.type === "judge")) {
+      const ok = picked === it.ans;
+      h += '<div class="bk-judge-res ' + (ok ? "ok" : "bad") + '">'
+        + (ok ? "✓ 回答正确" : "✗ 你选了 " + esc(picked) + "，正确答案：" + esc(it.ans))
+        + '</div>';
+    }
+    h += '<div class="bk-ans-line"><b>参考答案：</b><div class="bk-ans-body">' + fmtText(it.ans) + '</div></div>';
+    if (it.exp && it.exp !== it.ans) {
+      h += '<div class="bk-exp-line"><b>解析：</b><div class="bk-ans-body">' + fmtText(it.exp) + '</div></div>';
+    }
+    if (it.points && it.points.length) {
+      h += '<div class="bk-pts"><b>评分要点：</b><ul>' + it.points.map(p => '<li>' + fmtText(p) + '</li>').join("") + '</ul></div>';
+    }
+    if (it.warn) {
+      h += '<div class="bk-warn">⚠️ ' + esc(it.warn) + '</div>';
+    }
+    h += '</div>';
+
+    h += '<div class="bk-foot">'
+      + '<button type="button" class="btn sm bk-toggle-ans">' + (showAns ? "🙈 隐藏答案" : "👁 显示答案") + '</button>'
+      + '<div class="bk-mark-grp">'
+      + '<button type="button" class="btn sm bk-mark' + (st === "mastered" ? " on-ok" : "") + '" data-bk-mark="mastered">✓ 已掌握</button>'
+      + '<button type="button" class="btn sm bk-mark' + (st === "weak" ? " on-bad" : "") + '" data-bk-mark="weak">✗ 没掌握</button>'
+      + '</div></div>';
+    h += '</article>';
+    return h;
+  }
+
+  function renderBankListHtml() {
+    const filtered = filterBank();
+    const total = filtered.length;
+    const pages = Math.max(1, Math.ceil(total / BANK_UI.perPage));
+    if (BANK_UI.page > pages) BANK_UI.page = pages;
+    const start = (BANK_UI.page - 1) * BANK_UI.perPage;
+    const slice = filtered.slice(start, start + BANK_UI.perPage);
+    const fStats = bankStats(filtered);
+
+    let h = '<div class="bk-bar">'
+      + '<div class="bk-bar-info">命中 <b>' + total + '</b> 题'
+      + (BANK_UI.randomIds ? ' <span class="bk-rand-tag">🎲 随机抽题模式</span>' : '')
+      + ' · 已掌握 <b class="c-ok">' + fStats.mastered + '</b> · 没掌握 <b class="c-bad">' + fStats.weak + '</b> · 未标记 <b>' + fStats.none + '</b></div>'
+      + '<div class="bk-bar-acts">'
+      + '<button type="button" class="btn sm" id="bkRandBtn">' + (BANK_UI.randomIds ? "恢复顺序" : "🎲 随机20题") + '</button>'
+      + '<button type="button" class="btn sm" id="bkAllAnsBtn">' + (BANK_UI.showAllAns ? "🙈 全部隐藏答案" : "👁 全部显示答案") + '</button>'
+      + '<button type="button" class="btn sm" id="bkResetBtn">重置筛选</button>'
+      + '</div></div>';
+
+    if (!slice.length) {
+      h += '<div class="card pad empty">当前筛选条件下没有题目，试试放宽筛选条件或点击「重置筛选」。</div>';
+    } else {
+      h += '<div class="bk-list">' + slice.map((it, i) => renderBankCard(it, start + i)).join("") + '</div>';
+      if (pages > 1) {
+        h += '<div class="bk-pager">'
+          + '<button type="button" class="btn sm" data-bk-page="' + (BANK_UI.page - 1) + '"' + (BANK_UI.page <= 1 ? ' disabled' : '') + '>← 上一页</button>'
+          + '<span class="bk-pg-txt">第 <b>' + BANK_UI.page + '</b> / ' + pages + ' 页（共 ' + total + ' 题）</span>'
+          + '<button type="button" class="btn sm" data-bk-page="' + (BANK_UI.page + 1) + '"' + (BANK_UI.page >= pages ? ' disabled' : '') + '>下一页 →</button>'
+          + '</div>';
+      }
+    }
+    return h;
+  }
+
+  function viewBank() {
+    const st = bankStats();
+    const pct = st.total ? Math.round(st.mastered / st.total * 100) : 0;
+    const papers = (EXAMS && EXAMS.papers) || [];
+    const examCnt = ALL_BANK.filter(x => x.src === "exam").length;
+    const labCnt = ALL_BANK.filter(x => x.src === "lab").length;
+    const xitiCnt = ALL_BANK.filter(x => x.src === "xiti").length;
+    const chapCnt = ALL_BANK.filter(x => x.src === "chapter").length;
+
+    let h = '<div class="bank-page" id="bankPage">';
+    h += '<div class="crumbs"><a href="#/dash">仪表盘</a> / <span>全量题库</span></div>';
+    h += '<section class="card bank-hero">';
+    h += '<div class="bank-hero-top"><div>'
+      + '<h1 class="sec-title" style="margin:0">📚 全量题库</h1>'
+      + '<p class="muted small" style="margin-top:6px">汇总 5 套历年真题（' + examCnt + '）+ 课堂实验客观题（' + labCnt + '）+ 教材课后习题答案（' + xitiCnt + '）+ 章节自测（' + chapCnt + '），共 <b>' + st.total + '</b> 题。答案默认隐藏，支持随时标记已掌握 / 没掌握。</p>'
+      + '</div><div class="bank-hero-ring">' + ring(pct) + '</div></div>';
+    h += '<div class="bank-kpis">'
+      + '<div class="bk-kpi"><b id="bkStatTotal">' + st.total + '</b><span>总题数</span></div>'
+      + '<div class="bk-kpi ok"><b id="bkStatMastered">' + st.mastered + '</b><span>已掌握</span></div>'
+      + '<div class="bk-kpi bad"><b id="bkStatWeak">' + st.weak + '</b><span>没掌握</span></div>'
+      + '<div class="bk-kpi"><b id="bkStatUnmastered">' + st.unmastered + '</b><span>未掌握合计</span></div>'
+      + '</div></section>';
+
+    // 多维筛选面板
+    h += '<section class="card bank-filters">';
+    h += '<div class="bk-f-grid">'
+      + '<label class="bk-f-item"><span>来源 / 试卷</span><select id="bkSrc">'
+      + '<option value="all"' + (BANK_UI.src === "all" ? " selected" : "") + '>全部来源（' + st.total + '题）</option>'
+      + '<option value="exam"' + (BANK_UI.src === "exam" ? " selected" : "") + '>全部 5 套历年真题（' + examCnt + '题）</option>'
+      + papers.map(p => '<option value="exam:' + esc(p.id) + '"' + (BANK_UI.src === "exam:" + p.id ? " selected" : "") + '>└ 真题 · ' + esc(p.short) + '</option>').join("")
+      + '<option value="lab"' + (BANK_UI.src === "lab" ? " selected" : "") + '>课堂实验客观题（' + labCnt + '题）</option>'
+      + '<option value="xiti"' + (BANK_UI.src === "xiti" ? " selected" : "") + '>教材课后习题答案（' + xitiCnt + '题）</option>'
+      + '<option value="chapter"' + (BANK_UI.src === "chapter" ? " selected" : "") + '>章节随堂自测（' + chapCnt + '题）</option>'
+      + '</select></label>';
+
+    h += '<label class="bk-f-item"><span>章节</span><select id="bkCh">'
+      + '<option value="all"' + (BANK_UI.ch === "all" ? " selected" : "") + '>全部章节</option>'
+      + (SYL.chapters || []).map(c => '<option value="' + esc(c.id) + '"' + (BANK_UI.ch === c.id ? " selected" : "") + '>第' + c.no + '章 · ' + esc(c.short) + '</option>').join("")
+      + '</select></label>';
+
+    h += '<label class="bk-f-item"><span>题型</span><select id="bkType">'
+      + '<option value="all"' + (BANK_UI.type === "all" ? " selected" : "") + '>全部题型</option>'
+      + '<option value="choice"' + (BANK_UI.type === "choice" ? " selected" : "") + '>单选题</option>'
+      + '<option value="judge"' + (BANK_UI.type === "judge" ? " selected" : "") + '>判断题</option>'
+      + '<option value="blank"' + (BANK_UI.type === "blank" ? " selected" : "") + '>填空题</option>'
+      + '<option value="apply"' + (BANK_UI.type === "apply" ? " selected" : "") + '>简答 / 应用题</option>'
+      + '<option value="algo"' + (BANK_UI.type === "algo" ? " selected" : "") + '>算法 / 代码题</option>'
+      + '</select></label>';
+
+    h += '<label class="bk-f-item"><span>掌握状态</span><select id="bkStatus">'
+      + '<option value="all"' + (BANK_UI.status === "all" ? " selected" : "") + '>全部状态</option>'
+      + '<option value="unmastered"' + (BANK_UI.status === "unmastered" ? " selected" : "") + '>未掌握（未标记 + 没掌握）</option>'
+      + '<option value="weak"' + (BANK_UI.status === "weak" ? " selected" : "") + '>没掌握（需重点复习）</option>'
+      + '<option value="mastered"' + (BANK_UI.status === "mastered" ? " selected" : "") + '>已掌握</option>'
+      + '<option value="none"' + (BANK_UI.status === "none" ? " selected" : "") + '>未标记</option>'
+      + '</select></label>';
+
+    h += '<label class="bk-f-item bk-f-kw"><span>关键词检索</span>'
+      + '<input type="search" id="bkKw" value="' + esc(BANK_UI.kw) + '" placeholder="搜题干 / 考点 / 关卡，如 KMP、哈夫曼、ASL…">'
+      + '</label></div>';
+
+    // 快捷状态胶囊
+    h += '<div class="bk-chips">'
+      + [['all', '全部'], ['unmastered', '未掌握'], ['weak', '✗ 没掌握'], ['mastered', '✓ 已掌握']].map(([k, lb]) =>
+        '<button type="button" class="bk-chip' + (BANK_UI.status === k ? ' on' : '') + '" data-bk-st="' + k + '">' + lb + '</button>'
+      ).join("")
+      + '<span class="bk-chip-sep"></span>'
+      + [['all', '全部来源'], ['exam', '5套真题'], ['lab', '实验566题'], ['xiti', '教材习题'], ['chapter', '随堂自测']].map(([k, lb]) =>
+        '<button type="button" class="bk-chip' + (BANK_UI.src === k ? ' on' : '') + '" data-bk-src="' + k + '">' + lb + '</button>'
+      ).join("")
+      + '</div></section>';
+
+    h += '<div id="bkListWrap">' + renderBankListHtml() + '</div></div>';
+    return h;
+  }
+
+  function refreshBankTopStats(root) {
+    const st = bankStats();
+    const pct = st.total ? Math.round(st.mastered / st.total * 100) : 0;
+    const setT = (id, v) => { const el = $(id, root); if (el) el.textContent = v; };
+    setT("#bkStatTotal", st.total);
+    setT("#bkStatMastered", st.mastered);
+    setT("#bkStatWeak", st.weak);
+    setT("#bkStatUnmastered", st.unmastered);
+    const rg = $(".bank-hero-ring", root);
+    if (rg) rg.innerHTML = ring(pct);
+    renderSidebar();
+  }
+
+  function bindBankView(root) {
+    const pageEl = $("#bankPage", root);
+    if (!pageEl) return;
+    const rerenderList = (scrollTop) => {
+      const wrap = $("#bkListWrap", pageEl);
+      if (!wrap) return;
+      wrap.innerHTML = renderBankListHtml();
+      renderMath(wrap);
+      if (scrollTop) {
+        const topEl = $(".bank-filters", pageEl);
+        if (topEl) topEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    };
+    const syncSelects = () => {
+      const s1 = $("#bkSrc", pageEl), s2 = $("#bkCh", pageEl), s3 = $("#bkType", pageEl), s4 = $("#bkStatus", pageEl), s5 = $("#bkKw", pageEl);
+      if (s1) s1.value = BANK_UI.src;
+      if (s2) s2.value = BANK_UI.ch;
+      if (s3) s3.value = BANK_UI.type;
+      if (s4) s4.value = BANK_UI.status;
+      if (s5) s5.value = BANK_UI.kw;
+      $$(".bk-chip[data-bk-st]", pageEl).forEach(b => b.classList.toggle("on", b.dataset.bkSt === BANK_UI.status));
+      $$(".bk-chip[data-bk-src]", pageEl).forEach(b => b.classList.toggle("on", b.dataset.bkSrc === BANK_UI.src));
+    };
+
+    ["#bkSrc", "#bkCh", "#bkType", "#bkStatus"].forEach(sel => {
+      const el = $(sel, pageEl);
+      if (!el) return;
+      el.addEventListener("change", () => {
+        BANK_UI.src = $("#bkSrc", pageEl).value;
+        BANK_UI.ch = $("#bkCh", pageEl).value;
+        BANK_UI.type = $("#bkType", pageEl).value;
+        BANK_UI.status = $("#bkStatus", pageEl).value;
+        BANK_UI.page = 1;
+        BANK_UI.randomIds = null;
+        syncSelects();
+        rerenderList(false);
+      });
+    });
+
+    const kwEl = $("#bkKw", pageEl);
+    if (kwEl) {
+      kwEl.addEventListener("input", debounce(() => {
+        BANK_UI.kw = kwEl.value;
+        BANK_UI.page = 1;
+        rerenderList(false);
+      }, 180));
+    }
+
+    pageEl.addEventListener("click", (e) => {
+      const stChip = e.target.closest("[data-bk-st]");
+      if (stChip) {
+        BANK_UI.status = stChip.dataset.bkSt;
+        BANK_UI.page = 1;
+        syncSelects();
+        rerenderList(false);
+        return;
+      }
+      const srcChip = e.target.closest("[data-bk-src]");
+      if (srcChip) {
+        BANK_UI.src = srcChip.dataset.bkSrc;
+        BANK_UI.page = 1;
+        BANK_UI.randomIds = null;
+        syncSelects();
+        rerenderList(false);
+        return;
+      }
+      if (e.target.closest("#bkRandBtn")) {
+        if (BANK_UI.randomIds) {
+          BANK_UI.randomIds = null;
+          toast("已恢复顺序列表");
+        } else {
+          const pool = filterBank().slice();
+          for (let i = pool.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+          }
+          BANK_UI.randomIds = pool.slice(0, 20).map(x => x.id);
+          toast("已从当前筛选结果中随机抽取 " + BANK_UI.randomIds.length + " 题");
+        }
+        BANK_UI.page = 1;
+        rerenderList(false);
+        return;
+      }
+      if (e.target.closest("#bkAllAnsBtn")) {
+        BANK_UI.showAllAns = !BANK_UI.showAllAns;
+        rerenderList(false);
+        return;
+      }
+      if (e.target.closest("#bkResetBtn")) {
+        BANK_UI.src = "all"; BANK_UI.ch = "all"; BANK_UI.type = "all"; BANK_UI.status = "all";
+        BANK_UI.kw = ""; BANK_UI.page = 1; BANK_UI.randomIds = null; BANK_UI.showAllAns = false;
+        syncSelects();
+        rerenderList(false);
+        return;
+      }
+      const pgBtn = e.target.closest("[data-bk-page]");
+      if (pgBtn && !pgBtn.disabled) {
+        BANK_UI.page = Number(pgBtn.dataset.bkPage) || 1;
+        rerenderList(true);
+        return;
+      }
+      const card = e.target.closest(".bank-card");
+      if (!card) return;
+      const bid = card.dataset.bid;
+      const item = BANK_MAP[bid];
+      if (!item) return;
+
+      // 选择题/判断题点选作答
+      const optBtn = e.target.closest("[data-bk-opt]");
+      if (optBtn) {
+        const k = optBtn.dataset.bkOpt;
+        BANK_UI.picked[bid] = k;
+        const ok = k === item.ans;
+        if (!ok) {
+          S.qbank[bid] = "weak";
+          addWrong({ sid: bid, ch: item.ch, chName: chName(item.ch), q: item.q, opts: item.opts, ans: item.ans, mine: k, kp: item.kp || item.group, exp: item.exp || item.ans });
+          save();
+          refreshBankTopStats(root);
+          toast("答错了，已标记「没掌握」并加入错题本");
+        } else {
+          markDay(); save();
+        }
+        const idx = Array.from(card.parentNode.children).indexOf(card);
+        const start = (BANK_UI.page - 1) * BANK_UI.perPage;
+        const tmp = document.createElement("div");
+        tmp.innerHTML = renderBankCard(item, start + idx);
+        const nextCard = tmp.firstElementChild;
+        card.replaceWith(nextCard);
+        renderMath(nextCard);
+        return;
+      }
+
+      // 显隐答案
+      const tog = e.target.closest(".bk-toggle-ans");
+      if (tog) {
+        const box = $(".bk-ans-box", card);
+        const on = box.classList.toggle("show");
+        tog.textContent = on ? "🙈 隐藏答案" : "👁 显示答案";
+        if (on) renderMath(box);
+        return;
+      }
+
+      // 标记已掌握 / 没掌握
+      const mk = e.target.closest("[data-bk-mark]");
+      if (mk) {
+        const target = mk.dataset.bkMark;
+        const cur = bankStatus(bid);
+        if (cur === target) {
+          delete S.qbank[bid];
+          toast("已取消标记");
+        } else {
+          S.qbank[bid] = target;
+          markDay();
+          if (target === "weak") {
+            addWrong({ sid: bid, ch: item.ch, chName: chName(item.ch), q: item.q, opts: item.opts, ans: item.ans, mine: "", kp: item.kp || item.group, exp: item.exp || item.ans });
+            toast("已标记「没掌握」并同步至错题本");
+          } else {
+            toast("✓ 已标记为「已掌握」");
+          }
+        }
+        save();
+        refreshBankTopStats(root);
+        // 如果当前正按掌握状态筛选，刷新列表；否则仅就地更新卡片状态
+        if (BANK_UI.status !== "all") {
+          rerenderList(false);
+        } else {
+          const idx = Array.from(card.parentNode.children).indexOf(card);
+          const start = (BANK_UI.page - 1) * BANK_UI.perPage;
+          const tmp = document.createElement("div");
+          tmp.innerHTML = renderBankCard(item, start + idx);
+          const nextCard = tmp.firstElementChild;
+          card.replaceWith(nextCard);
+          renderMath(nextCard);
+        }
+      }
+    });
+  }
+
   /* ================= 搜索 ================= */
   let PAL_IDX = null;
   function buildIndex() {
     const idx = [];
+    idx.push({ t: "全量题库（" + ALL_BANK.length + "题：真题+566实验+教材习题）", s: "支持按试卷/章节/题型/掌握状态筛选", h: "#/bank", k: "题库", keys: "题库 566 课堂实验 习题答案 刷题 未掌握 已掌握" });
     (SYL.chapters || []).forEach(ch => {
       (ch.sections || []).forEach(s => {
         idx.push({ t: s.title, s: "第 " + ch.no + " 章 · " + ch.short, h: "#/ch/" + ch.id + "/" + s.id, k: "小节", keys: (s.title + " " + (s.kp || []).join(" ") + " " + ch.title).toLowerCase() });
@@ -1082,6 +1569,7 @@
     } else if (parts[0] === "cheat") { html = viewCheat(parts[1]); narrow = true; }
     else if (parts[0] === "lab") { html = viewLab(parts[1]); }
     else if (parts[0] === "exam") { html = parts[1] ? viewExamRun(parts[1]) : viewExamList(); }
+    else if (parts[0] === "bank") { html = viewBank(); }
     else if (parts[0] === "wrong") { html = viewWrong(); narrow = true; }
     else if (parts[0] === "settings") { html = viewSettings(); narrow = true; }
     else html = viewDash();
@@ -1105,6 +1593,7 @@
       const host = $("#labHost");
       if (host && window.Lab) window.Lab.render(parts[1] || "list", host);
     }
+    if (parts[0] === "bank") bindBankView(view);
     if (parts[0] === "exam" && parts[1] && EXAM_RUN && !EXAM_RUN.submitted) startClock();
     else clearInterval(clockTimer);
 
