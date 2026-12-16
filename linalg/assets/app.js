@@ -578,7 +578,8 @@
   var currentNav = 'dash';
   var lastLab = 'rref';
   var examView = { tab: 'practice', ch: 'all', kind: 'all', paper: 'all' };
-  var qbankView = { cat: 'all', ch: 'all', type: 'all', q: '', page: 1, pageSize: 20, openAll: true };
+  var qbankView = { cat: 'all', ch: 'all', type: 'all', q: '', page: 1, pageSize: 20, showAll: false };
+  var qbankRevealed = {};
   var openRubrics = {};
   var searchIndex = null, searchOpen = false, searchActive = -1, searchItems = [];
 
@@ -1708,15 +1709,27 @@
     });
     return rows;
   }
+  function qbankMarkOf(qid) {
+    var rec = state && state.quizLog ? state.quizLog['qb:' + qid] : null;
+    return rec && rec.status ? rec.status : '';
+  }
   function qbankItemHTML(g, it, st) {
     var type = it.type || 'other';
     var ch = it.chapter || 'mixed';
-    var html = '<article class="panel qb-item" id="qb-' + esc(it.id) + '">' +
+    var mk = qbankMarkOf(it.id);
+    var revealed = !!st.showAll || !!qbankRevealed[it.id];
+    var qid = esc(it.id);
+    var html = '<article class="panel qb-item' + (mk === 'know' ? ' marked-know' : (mk === 'unknown' ? ' marked-unknown' : '')) + '" id="qb-' + qid + '">' +
       '<div class="qb-item-head">' +
         '<span class="qb-badge type">' + esc(QB_TYPE_LABEL[type] || type) + '</span>' +
         '<span class="qb-badge ch">' + esc(QB_CH_LABEL[ch] || ch) + '</span>' +
         '<span class="qb-no">' + esc(it.no || '') + '</span>' +
         (Number(it.points) > 0 ? '<span class="qb-points">' + esc(String(it.points)) + ' 分</span>' : '') +
+        '<div class="qb-mark" role="group" aria-label="标记本题会不会">' +
+          '<span class="qb-mark-label">这题我会：</span>' +
+          '<button type="button" class="qb-mark-btn know' + (mk === 'know' ? ' active' : '') + '" data-act="qbank-mark" data-qid="' + qid + '" data-mark="know" aria-pressed="' + (mk === 'know' ? 'true' : 'false') + '">✓ 会</button>' +
+          '<button type="button" class="qb-mark-btn unknown' + (mk === 'unknown' ? ' active' : '') + '" data-act="qbank-mark" data-qid="' + qid + '" data-mark="unknown" aria-pressed="' + (mk === 'unknown' ? 'true' : 'false') + '">✗ 不会</button>' +
+        '</div>' +
       '</div>' +
       '<div class="qb-stem rich">' + richStr(it.stem || '') + '</div>';
     if (Array.isArray(it.options) && it.options.length) {
@@ -1724,13 +1737,16 @@
         return '<li><span class="qb-opt-key">' + String.fromCharCode(65 + i) + '.</span><span>' + inlineRich(op || '') + '</span></li>';
       }).join('') + '</ul>';
     }
+    html += '<div class="qb-reveal-wrap">' +
+      '<button type="button" class="btn small qb-reveal-btn" data-act="qbank-reveal" data-qid="' + qid + '" aria-expanded="' + (revealed ? 'true' : 'false') + '">' + (revealed ? '🙈 隐藏答案与解析' : '👀 查看答案与解析') + '</button>' +
+      '<div class="qb-reveal"' + (revealed ? '' : ' hidden') + '>';
     if (it.answer != null && String(it.answer).trim() !== '') {
       html += '<div class="qb-answer"><span class="qb-answer-label">答案</span>' + inlineRich(it.answer) + '</div>';
     }
-    html += '<details class="qb-explain"' + (st.openAll ? ' open' : '') + '>' +
+    html += '<details class="qb-explain" open>' +
       '<summary>📖 解析</summary>' +
       '<div class="qb-explain-body rich">' + richStr(it.explain || '暂无解析') + '</div>' +
-    '</details></article>';
+    '</details></div></div></article>';
     return html;
   }
   function qbankPagerHTML(page, totalPages, total) {
@@ -1797,7 +1813,7 @@
     var html = '<div class="qbank-page"><div class="container">' +
       '<section class="panel qb-hero">' +
         '<h1 class="qb-title">📚 线性代数全量题库</h1>' +
-        '<p class="qb-sub">把本校期末试卷、12 次作业和配套练习题全部收进一个题库：每题都配<strong>答案 + 详细解析</strong>，支持按来源、章节、题型筛选与关键词搜索，零基础也能一步步看懂。</p>' +
+        '<p class="qb-sub">把本校期末试卷、12 次作业和配套练习题全部收进一个题库：每题都配<strong>答案 + 详细解析</strong>（默认隐藏，点开再看），还能标记「会 / 不会」记录掌握情况，支持按来源、章节、题型筛选与关键词搜索。</p>' +
         '<div class="qb-chips">' +
           '<span class="qb-chip">📄 共 <b>' + total + '</b> 题</span>' +
           '<span class="qb-chip">📝 期末真题 <b>' + catCounts.exam + '</b> 题</span>' +
@@ -1817,14 +1833,14 @@
             '<option value="all"' + (qbankView.type === 'all' ? ' selected' : '') + '>全部题型</option>' +
             ['single', 'judge', 'fill', 'calc', 'proof', 'other'].map(function (id) { return '<option value="' + id + '"' + (qbankView.type === id ? ' selected' : '') + '>' + esc(QB_TYPE_LABEL[id]) + '</option>'; }).join('') +
           '</select>' +
-          '<button type="button" class="btn small qb-toggle-all" data-act="qbank-toggle-all">' + (qbankView.openAll ? '收起全部解析' : '展开全部解析') + '</button>' +
+          '<button type="button" class="btn small qb-toggle-all" data-act="qbank-toggle-all">' + (qbankView.showAll ? '🙈 全部隐藏答案' : '👀 全部显示答案') + '</button>' +
         '</div>' +
         '<div class="qb-cats" role="tablist" aria-label="按来源筛选">' +
           catOrder.map(function (cat) {
             return '<button type="button" class="qb-cat-btn' + (qbankView.cat === cat ? ' active' : '') + '" data-act="qbank-cat" data-cat="' + cat + '" role="tab" aria-selected="' + (qbankView.cat === cat) + '">' + esc(QB_CAT_LABEL[cat]) + ' <span class="cnt">' + (catCounts[cat] || 0) + '</span></button>';
           }).join('') +
         '</div>' +
-        '<div class="qb-meta-row"><span id="qbCount">当前匹配 <b>' + rows.length + '</b> / ' + total + ' 题</span><span>每页 20 题 · 点击解析展开分步过程 · 支持离线搜索</span></div>' +
+        '<div class="qb-meta-row"><span id="qbCount">当前匹配 <b>' + rows.length + '</b> / ' + total + ' 题</span><span>每页 20 题 · 答案默认隐藏 · 可标记「会 / 不会」· 支持离线搜索</span></div>' +
       '</div>' +
       '<div id="qbResults">' + qbankListHTML(rows, qbankView) + '</div>' +
       '<div class="qb-note">📌 题库说明：期末试卷按原卷题号全量整理；12 次作业按对应教材习题号整理；练习题按原卷题型与题号整理。原卷扫描被裁切或官方答案印错的题目已在解析中注明，未猜补缺失数据。</div>' +
@@ -2302,6 +2318,7 @@
         if (qbankView.cat === qc) return;
         qbankView.cat = qc;
         qbankView.page = 1;
+        qbankView.showAll = false;
         handleRoute({ keepScroll: true });
         break;
       }
@@ -2309,13 +2326,48 @@
         var qp = Number(t.getAttribute('data-page'));
         if (!qp || qp === qbankView.page) return;
         qbankView.page = qp;
+        qbankView.showAll = false;
         qbankRefreshList(true);
         break;
       }
+      case 'qbank-reveal': {
+        var rqid = t.getAttribute('data-qid') || '';
+        var rcard = t.closest('.qb-item');
+        var rbox = rcard ? rcard.querySelector('.qb-reveal') : null;
+        if (!rbox) return;
+        var rshow = rbox.hidden;
+        rbox.hidden = !rshow;
+        qbankRevealed[rqid] = rshow;
+        t.textContent = rshow ? '🙈 隐藏答案与解析' : '👀 查看答案与解析';
+        t.setAttribute('aria-expanded', rshow ? 'true' : 'false');
+        break;
+      }
+      case 'qbank-mark': {
+        var mqid = t.getAttribute('data-qid') || '';
+        var mmark = t.getAttribute('data-mark') === 'know' ? 'know' : 'unknown';
+        var mrec = state.quizLog['qb:' + mqid];
+        if (mrec && mrec.status === mmark) delete state.quizLog['qb:' + mqid];
+        else state.quizLog['qb:' + mqid] = { status: mmark, ok: mmark === 'know', updatedAt: Date.now() };
+        saveState();
+        var mnow = qbankMarkOf(mqid);
+        var mcard = t.closest('.qb-item');
+        if (mcard) {
+          mcard.classList.toggle('marked-know', mnow === 'know');
+          mcard.classList.toggle('marked-unknown', mnow === 'unknown');
+          $$('.qb-mark-btn', mcard).forEach(function (b) {
+            var on = b.getAttribute('data-mark') === mnow;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+        }
+        toast(mnow === 'know' ? '✅ 已标记为「会」' : (mnow === 'unknown' ? '📌 已标记为「不会」，记得点开解析弄懂它' : '已取消本题标记'), mnow === 'know' ? 'ok' : (mnow === 'unknown' ? 'warn' : ''));
+        break;
+      }
       case 'qbank-toggle-all': {
-        qbankView.openAll = !qbankView.openAll;
-        $$('.qb-explain', viewEl).forEach(function (d) { d.open = qbankView.openAll; });
-        t.textContent = qbankView.openAll ? '收起全部解析' : '展开全部解析';
+        qbankView.showAll = !qbankView.showAll;
+        qbankRevealed = {};
+        qbankRefreshList(false);
+        t.textContent = qbankView.showAll ? '🙈 全部隐藏答案' : '👀 全部显示答案';
         break;
       }
       default:
@@ -2333,8 +2385,8 @@
     if (t.id === 'examFilterCh') { examView.ch = t.value; examView.tab = 'practice'; handleRoute({ keepScroll: true }); return; }
     if (t.id === 'examFilterKind') { examView.kind = t.value; examView.tab = 'practice'; handleRoute({ keepScroll: true }); return; }
     if (t.id === 'examFilterPaper') { examView.paper = t.value; examView.tab = 'practice'; handleRoute({ keepScroll: true }); return; }
-    if (t.id === 'qbFilterCh') { qbankView.ch = t.value; qbankView.page = 1; handleRoute({ keepScroll: true }); return; }
-    if (t.id === 'qbFilterType') { qbankView.type = t.value; qbankView.page = 1; handleRoute({ keepScroll: true }); return; }
+    if (t.id === 'qbFilterCh') { qbankView.ch = t.value; qbankView.page = 1; qbankView.showAll = false; handleRoute({ keepScroll: true }); return; }
+    if (t.id === 'qbFilterType') { qbankView.type = t.value; qbankView.page = 1; qbankView.showAll = false; handleRoute({ keepScroll: true }); return; }
   }
 
   function handleViewInput(ev) {
@@ -2342,7 +2394,7 @@
     if (!t) return;
     if (t.id === 'noteInput') onNoteInput(t);
     else if (t.id === 'cheatSearch') filterTriggers(t.value);
-    else if (t.id === 'qbSearch') { qbankView.q = t.value; qbankView.page = 1; qbankRefreshList(false); }
+    else if (t.id === 'qbSearch') { qbankView.q = t.value; qbankView.page = 1; qbankView.showAll = false; qbankRefreshList(false); }
   }
   function handleViewFocusOut(ev) {
     var t = ev.target;

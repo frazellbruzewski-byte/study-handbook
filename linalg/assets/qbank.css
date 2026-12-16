@@ -226,6 +226,56 @@
 .qbank-page .qb-badge.ch { background: var(--panel2); color: var(--ink2); border: 1px solid var(--line); }
 .qbank-page .qb-no { font-weight: 700; color: var(--ink2); }
 .qbank-page .qb-points { color: var(--ink3); }
+.qbank-page .qb-mark {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.qbank-page .qb-mark-label { font-size: 11.5px; color: var(--ink3); }
+.qbank-page .qb-mark-btn {
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  color: var(--ink3);
+  border-radius: 8px;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: all 0.18s var(--ease);
+}
+.qbank-page .qb-mark-btn:hover { border-color: var(--brand); color: var(--brand-ink); }
+.qbank-page .qb-mark-btn.know.active {
+  background: var(--ok-soft);
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 55%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ok) 14%, transparent);
+}
+.qbank-page .qb-mark-btn.unknown.active {
+  background: var(--err-soft);
+  color: var(--err);
+  border-color: color-mix(in srgb, var(--err) 55%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--err) 14%, transparent);
+}
+.qbank-page .qb-item.marked-know {
+  border-color: color-mix(in srgb, var(--ok) 38%, var(--line));
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--ok) 72%, transparent), var(--shadow-sm);
+}
+.qbank-page .qb-item.marked-unknown {
+  border-color: color-mix(in srgb, var(--err) 36%, var(--line));
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--err) 66%, transparent), var(--shadow-sm);
+}
+.qbank-page .qb-reveal-wrap { margin-top: 12px; }
+.qbank-page .qb-reveal-btn {
+  color: var(--brand-ink);
+  border-color: color-mix(in srgb, var(--brand) 30%, var(--line));
+  background: var(--brand-soft);
+}
+.qbank-page .qb-reveal-btn:hover { background: var(--brand); color: #fff; border-color: transparent; }
+.qbank-page .qb-reveal { margin-top: 10px; }
+.qbank-page .qb-reveal[hidden] { display: none; }
 .qbank-page .qb-stem {
   color: var(--ink);
   font-size: 15px;
@@ -377,6 +427,7 @@
   .qbank-page .qb-select { flex: 1 1 calc(50% - 4px); min-width: 0; height: 38px; }
   .qbank-page .qb-toggle-all { margin-left: 0; width: 100%; }
   .qbank-page .qb-item { padding: 15px 14px 13px; }
+  .qbank-page .qb-mark { width: 100%; margin-left: 0; }
   .qbank-page .qb-opts { grid-template-columns: 1fr; }
   .qbank-page .qb-stem { font-size: 14.5px; }
   .qbank-page .qb-explain-body { padding: 11px 11px; font-size: 13.5px; }
