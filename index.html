@@ -169,10 +169,10 @@ body{
     <a class="card" href="./linalg/index.html">
       <div class="card-top">
         <div class="ico v">A</div>
-        <span class="badge">6 章 59 节 · 含同步</span>
+        <span class="badge">7 章 31 节 · 4 大实验室 · 含同步</span>
       </div>
-      <h3>线性代数 · 零基础通关手册</h3>
-      <p>全 6 章概念解析 + 5 大必考大题 SOP + 3 个交互可视化实验室 + 真题模拟 + GitHub Gist 跨设备同步。</p>
+      <h3>线性代数 · 零基础期末速通手册</h3>
+      <p>31 节人话直觉 + 保姆级 SOP + 30 道本校真题/作业母题 + 4 个交互实验室（行变换消元 / 行列式展开 / 特征值几何 / 二次型五步）+ 考前 2 小时速查与云同步。</p>
       <div class="card-foot">
         <span id="stat-linalg">本地进度：未开始</span>
         <span class="go">进入学习 →</span>
@@ -269,7 +269,8 @@ body{
   var la = safeJSON('linalg.handbook.v1');
   if(la && la.sections){
     var m = Object.keys(la.sections).filter(function(k){ return la.sections[k] && la.sections[k].status === 'mastered'; }).length;
-    if(m > 0) document.getElementById('stat-linalg').textContent = '已掌握 ' + m + ' / 59 节';
+    var laTotal = Number(la.totalSections) || 31;
+    document.getElementById('stat-linalg').textContent = '已掌握 ' + m + ' / ' + laTotal + ' 节';
   }
   var ds = safeJSON('ds-handbook-v1');
   if(ds && ds.sec && typeof ds.sec === 'object'){

@@ -10,7 +10,7 @@
 
 | 学科 / 模块 | 在线直达 | 核心内容与亮点 |
 | :--- | :--- | :--- |
-| **线性代数** | [进入学习 →](https://frazellbruzewski-byte.github.io/study-handbook/linalg/) | 全 6 章 59 节精讲、5 大必考大题 SOP、3 个交互可视化实验室、往年真题模拟、艾宾浩斯错题本 |
+| **线性代数** | [进入学习 →](https://frazellbruzewski-byte.github.io/study-handbook/linalg/) | 7 章 31 节零基础精讲（人话直觉 + 保姆级 SOP + 踩坑清单 + 3/7 天打卡）、30 道本校真题与作业母题、4 个交互实验室（行变换消元 / 行列式展开 / 特征值几何 / 二次型五步）、36 题演练与考前 2 小时速查表、艾宾浩斯错题本 |
 | **概率论与数理统计** | [进入学习 →](https://frazellbruzewski-byte.github.io/study-handbook/prob/) | 前七章 27 节精讲、8 大常用分布与区间估计选型速查表、3 个概率统计交互实验室、往年真题模拟 |
 | **数据结构（C语言版）** | [进入学习 →](https://frazellbruzewski-byte.github.io/study-handbook/ds/) | 第 0 章 C 语言指针前置营 + 严蔚敏全 8 章精讲、4 个数据结构动画实验室、5 套往年真题、离线内置 KaTeX |
 | **操作系统** | [进入学习 →](https://frazellbruzewski-byte.github.io/study-handbook/os/) | 进程调度、同步死锁、内存管理、文件系统全覆盖，附带考情与刷题演练 |
