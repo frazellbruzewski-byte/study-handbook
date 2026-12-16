@@ -329,9 +329,12 @@
       + "全书共 " + ov.total + " 个小节，已掌握 " + ov.done + " 节。</p>";
     h += '<div class="hero-row">'
       + (nextSec ? '<a class="btn pri" href="#/ch/' + nextSec.ch + "/" + nextSec.id + '">继续学习 →</a>' : "")
-      + '<a class="btn" href="#/lab/sort">打开实验室</a>'
-      + '<a class="btn" href="#/cheat/algo">考前速查</a>'
+      + '<a class="btn" href="#/lab/sort">可视化实验室</a>'
+      + '<a class="btn" href="#/cheat/algo">考前速背卡片</a>'
       + '<a class="btn" href="#/exam">真题模拟</a></div>';
+    h += '<div class="hero-meta"><span>📊 基于 5 套历年期末真题（179 题 / 500 分）全量统计整理</span>'
+      + '<span>🧪 7 大核心算法交互实验室</span>'
+      + '<span>⌨️ 13 套必背 C 模板（支持挖空默写）</span></div>';
     h += "</section>";
 
     h += '<div class="kpis">'
@@ -481,10 +484,13 @@
 
   /* ================= 视图：实验室 ================= */
   const LABS = [
-    { id: "list", t: "单链表指针", d: "头插 / 尾插 / 插入 / 删除 / 逆置 + 错误顺序对照" },
+    { id: "list", t: "单链表指针", d: "头插 / 尾插 / 插入 / 删除 / 逆置 + 错误断链对照" },
     { id: "linear", t: "栈 · 队列 · 表达式", d: "顺序栈 / 循环队列 / 中缀转后缀" },
-    { id: "tree", t: "二叉树 · 哈夫曼", d: "四种遍历动画 + 哈夫曼树与 WPL" },
-    { id: "sort", t: "排序步进", d: "插入 / 冒泡 / 快排 / 堆排，逐趟对照大题答案" }
+    { id: "kmp", t: "串 · KMP 算法", d: "1 起始 next / nextval 推导 + 主串不回退匹配步进" },
+    { id: "tree", t: "二叉树 · 哈夫曼 · AVL", d: "四种遍历 + 哈夫曼树与 WPL + 先序中序还原 + AVL 四种旋转" },
+    { id: "graph", t: "图 · Dijkstra & 遍历", d: "Dijkstra 单源最短路径松弛表 + BFS / DFS 遍历步进" },
+    { id: "search", t: "查找 · 折半查找", d: "low / mid / high 区间缩减 + 真题比较序列验证" },
+    { id: "sort", t: "排序步进", d: "插入 / 冒泡 / 选择 / 快排 / 堆排，逐趟对照大题答案" }
   ];
   function viewLab(id) {
     const lab = LABS.find(l => l.id === id) || LABS[0];
@@ -546,7 +552,7 @@
         h += '<div class="eq-h"><span class="no">' + it.no + "</span><span>" + esc(it.q).replace(/\n/g, "<br>") + '</span><span class="eq-src">' + esc(chName(it.tag)) + "</span></div>";
         const done = EXAM_RUN.submitted;
         const mine = EXAM_RUN.answers[key];
-        const max = sec.per || it.score || 1;
+        const max = it.score != null ? it.score : (sec.per != null ? sec.per : 1);
         if (sec.type === "choice") {
           h += '<div class="q-opts" style="padding:0">';
           it.opts.forEach((o, oi) => {
@@ -666,7 +672,7 @@
     p.sections.forEach((sec, si) => {
       sec.items.forEach(it => {
         const key = si + "-" + it.no;
-        const max = sec.per || it.score || 1;
+        const max = it.score != null ? it.score : (sec.per != null ? sec.per : 1);
         if (!r.byCh[it.tag]) r.byCh[it.tag] = { got: 0, max: 0 };
         r.byCh[it.tag].max += max;
         if (sec.type === "choice" || sec.type === "judge") {
@@ -809,7 +815,10 @@
       });
     });
     (CHEAT ? CHEAT.pages : []).forEach(p => {
-      idx.push({ t: p.title, s: "速查页", h: "#/cheat/" + p.id, k: "速查", keys: (p.title + " 排序 查找 复杂度 稳定性 模板 代码").toLowerCase() });
+      idx.push({ t: p.title, s: "速背卡片", h: "#/cheat/" + p.id, k: "速查", keys: (p.title + " 排序 查找 复杂度 稳定性 模板 代码 手算 速记 ASL").toLowerCase() });
+    });
+    LABS.forEach(l => {
+      idx.push({ t: l.t, s: "可视化实验室", h: "#/lab/" + l.id, k: "实验", keys: (l.t + " " + l.d + " 可视化 动画 演示").toLowerCase() });
     });
     (EXAMS ? EXAMS.papers : []).forEach(p => {
       idx.push({ t: p.name, s: p.ready ? "可模拟" : "速览", h: "#/exam/" + p.id, k: "真题", keys: (p.name + " 真题 试卷 " + (p.short)).toLowerCase() });

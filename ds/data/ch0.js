@@ -1,863 +1,778 @@
 /* ============================================================
-   data/ch0.js — 第 0 章 C 语言指针与结构体前置通关营
+   data/ch0.js — 第 0 章 C 语言速通（指针、结构体与动态内存）
+   由 scripts/ds-build/build-chapters.py 自动生成，请勿手改
    ============================================================ */
 window.DS_DATA = window.DS_DATA || {};
 window.DS_DATA.sections = Object.assign(window.DS_DATA.sections || {}, {
-
-  /* ==================== 0.1 内存地址与指针直觉 ==================== */
+  /* ==================== s0-1 变量、数组与函数基础 ==================== */
   "s0-1": {
     codes: {
-      c1: {
-        name: "addr.c", hl: [3, 4, 5], src: String.raw`#include <stdio.h>
+      c1: { name: "s0_1_code1.c", src: String.raw`#include <stdio.h>      // 引入标准输入输出库：printf/scanf 需要它
+
+int main(void) {        // 主函数：程序从 main 开始执行，返回 int
+    int a = 10;         // 定义一个整型变量 a，里面放 10
+    int b = 3;          // 定义一个整型变量 b，里面放 3
+    printf("%d + %d = %d\n", a, b, a + b); // %d 是整数占位符
+    return 0;           // 返回 0 表示程序正常结束
+}` },
+      c2: { name: "s0_1_code2.c", src: String.raw`int n = 5, sum = 0;
+
+for (int i = 1; i <= n; i++) {   // i 从 1 数到 n，共循环 n 次
+    sum = sum + i;               // 累加
+}
+
+int i = 1;
+while (i <= n) {                 // 条件成立就继续，共循环 n 次
+    sum += i;
+    i++;                         // 千万别忘更新循环变量，否则死循环
+}` },
+      c3: { name: "s0_1_code3.c", src: String.raw`#include <stdio.h>
+
 int main(void) {
-    int a = 10;              /* 在内存里开一个 4 字节的格子，起名叫 a，放进 10 */
-    int *p = &a;             /* 再开一个 8 字节的格子叫 p，里面放的是 a 的门牌号 */
-    printf("a 的值      = %d\n", a);         /* 10        —— 柜子里的东西 */
-    printf("a 的地址    = %p\n", (void *)&a); /* 0x7ffd…  —— 柜子的门牌号 */
-    printf("p 的值      = %p\n", (void *)p);  /* 同上，p 里存的就是这个号 */
-    printf("p 自己的地址= %p\n", (void *)&p); /* 另一个号：p 这个柜子也有门牌 */
-    printf("*p 的值     = %d\n", *p);        /* 10        —— 按号取物 */
-    *p = 99;                                  /* 按号开柜，把里面的东西换成 99 */
-    printf("a 现在变成  = %d\n", a);         /* 99 —— a 和 *p 是同一个柜子！ */
+    int a[5] = {10, 20, 30, 40, 50}; // 定义 5 个 int 的数组并初始化
+    for (int i = 0; i < 5; i++) {    // 合法下标：0 ~ 4
+        printf("a[%d] = %d\n", i, a[i]);
+    }
+    // a[5] = 100;                   // 错误！越界访问，结果不可预料
     return 0;
-}`
-      },
-      c2: {
-        name: "ptr_type.c", hl: [2, 3], src: String.raw`int a = 0x12345678;
-int  *pi = &a;             /* 指向 int：解引用读 4 个字节 */
-char *pc = (char *)&a;     /* 指向 char：解引用只读 1 个字节 */
+}` },
+      c4: { name: "add.c", src: String.raw`#include <stdio.h>
 
-printf("%d\n", *pi);   /* 305419896（完整 4 字节） */
-printf("%d\n", *pc);   /* 120（0x78，只读到最低那 1 个字节） */
-/* 结论：指针的"类型"决定了 *(解引用) 时要读几个字节、以及 p+1 走多远 */`
-      },
-      c3: {
-        name: "step.c", hl: [3, 4], src: String.raw`int  a[3] = {1, 2, 3};
-int *p = a;                       /* 数组名就是首元素地址 */
-printf("%p\n", (void *)p);        /* 假设 0x1000 */
-printf("%p\n", (void *)(p + 1));  /* 0x1004 —— 加了 sizeof(int)=4，不是加 1 */
-char *q = (char *)p;
-printf("%p\n", (void *)(q + 1));  /* 0x1001 —— char 步长才是 1 */`
-      }
+int add(int x, int y) {   // 形参 x、y：函数内部的局部变量
+    return x + y;         // 返回和
+}
+
+int main(void) {
+    int s = add(3, 5);    // 实参 3、5：调用时把值复制给 x、y
+    printf("%d\n", s);    // 输出 8
+    return 0;
+}` }
     },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>🔥</i>这一章不直接考，但每道链表题都在考它</h3>
-  <div class="prose">
-    <p>第 0 章在卷面上<b>没有独立分值</b>，但它决定了三件事：</p>
-    <ul>
-      <li><b>填空题</b>：5 套卷子里有 3 套考了「单链表插入/删除的语句」，那正是本章内容（2016-17 填空 2、2018-19 填空 2、2019-20 填空 2）。</li>
-      <li><b>算法大题</b>：15~20 分的单链表编程题，写不出 <code>p = p-&gt;next</code> 就一分没有。</li>
-      <li><b>第 5 章二叉树</b>：所有递归遍历都建立在「函数调用 = 压栈」这个直觉上。</li>
-    </ul>
-    <p class="small muted">所以这一章的正确心态是：<b>不求快，求「看得见」</b>。下面每一节都配内存格子图，请一定在纸上跟着画一遍。</p>
-  </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：内存就是一排带门牌号的储物柜</h3>
-  <div class="analogy">
-    <span class="em">🗄</span>
-    <div class="tx"><b>把内存想成游泳馆的储物柜。</b><br>
-    每个柜子有一个<b>门牌号</b>（地址，比如 0x7ffd1234），柜子里可以放东西（值）。<br>
-    · <b>变量</b> = 你给某个柜子起的<b>外号</b>（<code>int a</code> 就是「3 号柜」）<br>
-    · <code>&amp;a</code> = 查这个外号对应的<b>门牌号</b><br>
-    · <b>指针变量</b> = 一个<b>专门用来抄门牌号的小本子</b>（<code>int *p</code>）<br>
-    · <code>*p</code> = 翻本子、按号码去开那个柜子</div>
-  </div>
-  <div class="prose">
-    <p>关键的一句：<b>指针不是"特殊的东西"，它就是一个普通变量，只不过里面存的是地址而不是数字。</b></p>
-    <p>所以「指针占几个字节」有确定答案：<b>64 位系统上永远是 8 字节</b>（门牌号长度固定），
-    跟它指向 <code>int</code> 还是 <code>double</code> 无关。</p>
-  </div>
-</section>
-
-<section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：<code>*</code> 和 <code>&amp;</code> 各有两副面孔</h3>
-  <div class="prose">
-    <p>零基础最容易晕的地方，就是这两个符号在<b>不同位置</b>含义完全不同。请把这张表抄在笔记本第一页：</p>
-  </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>写法</th><th>出现位置</th><th>读作</th><th>含义</th></tr></thead>
-    <tbody>
-      <tr><td class="mono">int *p;</td><td>类型声明里</td><td>「p 是 int 指针」</td><td>声明一个能存 int 地址的变量</td></tr>
-      <tr><td class="mono">*p</td><td>表达式里</td><td>「p 指向的那个东西」</td><td><b>解引用</b>：按地址去取值（可读可写）</td></tr>
-      <tr><td class="mono">&amp;a</td><td>表达式里</td><td>「a 的地址」</td><td><b>取地址</b>：拿到门牌号</td></tr>
-      <tr><td class="mono">int &amp;r = a;</td><td>类型声明里（C++）</td><td>「r 是 a 的别名」</td><td><b>引用</b>：不是指针，是同一个柜子的第二个外号（0.3 节细讲）</td></tr>
-    </tbody>
-  </table></div>
-  <div class="formula">
-    <div class="lab">一句话记牢</div>
-    <p style="margin:6px 0;font-size:14.5px"><b>声明看右边，使用看左边。</b><br>
-    声明 <code>int *p</code> 里的 <code>*</code> 是「我是个指针」的标记；<br>
-    使用 <code>*p</code> 里的 <code>*</code> 才是「去那个地址取值」的动作。</p>
-  </div>
-  <div class="prose">
-    <h4>指针的步长：<code>p+1</code> 到底加了多少？</h4>
-    <p>答案：<b>加了 <code>sizeof(指针指向的类型)</code> 个字节</b>。<code>int *</code> 加 4，<code>char *</code> 加 1，<code>LNode *</code> 加一个结点的大小。</p>
-    <p>这就是为什么第 4 章 <code>A[i][j]</code> 的地址公式里总有一个「每个元素占几个存储单元」——本质都是步长。</p>
-  </div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：看到指针题，先画「三列格子图」</h3>
-  <div class="sop">
-    <div class="st"><b>画两列：</b>左边写「变量名」，右边写「值」。值这一列里，普通变量写数字，指针写箭头 + 目标变量名。</div>
-    <div class="st"><b>标地址：</b>在变量名上方随便编一个地址（如 0x100、0x104），指针的值就填那个地址。</div>
-    <div class="st"><b>执行一句、改一次图：</b><code>*p = 99</code> 就去 p 箭头指着的那个格子里改数字；<code>p = &amp;b</code> 就把 p 的箭头改指向 b。</div>
-    <div class="st"><b>对照检查：</b>题目问 <code>a</code> 的值，就看 a 那个格子里现在写着什么——不要凭感觉，看你的图。</div>
-  </div>
-  <div class="prose"><p class="small muted">这套图画熟了，第 2 章单链表的插入删除（箭头改指向）就是同一件事，只是格子之间有 <code>next</code> 相连。</p></div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：把「看不见的地址」打印出来</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">自己跑一遍，把输出抄下来。注意 <code>&amp;a</code> 与 <code>p</code> 打印出来<b>是同一个数</b>，而 <code>&amp;p</code> 是另一个数——这就是「p 也有自己的柜子」。</p></div>
-  <div class="code-slot" data-code="c2"></div>
-  <div class="prose"><p class="small">这段解释了<b>为什么指针必须区分类型</b>：类型决定了「一次读几个字节」。</p></div>
-  <div class="code-slot" data-code="c3"></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：<code>int *p;</code> 之后直接 <code>*p = 5;</code></b>
-  p 里是随机垃圾值（野指针），写进去可能直接让程序崩，也可能悄悄改坏别的变量。
-  <b>声明指针时要么给初值，要么置 NULL。</b></div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：把 <code>p</code> 和 <code>*p</code> 混着用。</b>
-  <code>printf("%d", p)</code> 打印的是地址（格式符该用 <code>%p</code>），<code>printf("%d", *p)</code> 才是值。
-  考试改错题最爱在这里埋雷。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：以为 <code>p+1</code> 是地址加 1。</b>
-  <code>int *p</code> 的 <code>p+1</code> 是加 4 个字节；这在数组、链表遍历里都对，但在「按字节拷贝」的题里必须强转 <code>char *</code>。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 下面程序输出什么？<code>int a=5,b=8; int *p=&amp;a,*q=&amp;b; *p=*q; printf("%d,%d",a,b);</code></summary>
-    <div class="ex-body">
-      <p><b>逐步走</b>：<code>*p = *q</code> 是「把 q 指向的<b>值</b>（8）赋给 p 指向的<b>格子</b>」，所以 a 变成 8。</p>
-      <p><b>答案</b>：8,8。注意 <code>*p=*q</code> <b>不会</b>让 p 改指向 b——那是 <code>p=q</code> 才做的事。</p>
-      <p class="small muted">对比记忆：<code>p=q</code> 改箭头，<code>*p=*q</code> 改值。这四个字符的差别，是无数人的第一道坎。</p>
-    </div>
-  </details>
-  <details class="ex"><summary>例 2 ｜ <code>int a[5]; int *p=a; printf("%d", (int)(&amp;a[3]-&amp;a[0]));</code> 输出？</summary>
-    <div class="ex-body">
-      <p>两个同类型指针相减，结果是<b>相隔的元素个数</b>，不是字节数。所以输出 <b>3</b>。</p>
-      <p>若写成 <code>(char*)&amp;a[3] - (char*)&amp;a[0]</code>，结果才是 12（3×4 字节）。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s0-1-q1" data-ans="C">
-    <div class="q-head"><span class="qn">1</span><span>在 64 位系统中，<code>sizeof(int *)</code> 的值是（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>4</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>取决于它指向什么类型</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>8</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>16</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>指针存的是地址，64 位系统地址长度固定 8 字节，与指向类型无关。<b>「类型」影响的是解引用读几个字节和步长，不影响指针自身大小。</b></div>
-  </div>
-</section>
-`
+    html: "<section class=\"mod\" data-k=\"freq\">\n  <h3 class=\"mt\"><i>🔥</i>第 0 章 考频雷达与本章导读</h3>\n  <div class=\"prose\">\n<div class=\"formula\"><p><b>本章定位</b>：给完全没学过 C 的同学补上数据结构课的“最小 C 语言工具箱”。课后代码题、链表题、栈/队列题，90% 用到的语法都在这一章：<b>变量与数组、函数传参、指针、结构体、动态内存、<code>typedef</code> 约定</b>。 <b>编译说明</b>：教材和课件里的顺序表、链表、栈、队列代码大量使用 <code>LinkList &amp;L</code> 这种 <b>C++ 引用</b> 写法（严蔚敏版“类 C 语言”风格），因此请把代码保存为 <code>.cpp</code> 文件，用 <code>g++ -o test test.cpp</code> 编译；如果只用纯 C 编译器（<code>.c</code> + <code>gcc</code>），把 <code>&amp;L</code> 改成 <code>*L</code> 即可，见 0.6 节。为遵守文档规范，本文代码块统一标注为 ```c。</p></div>\n  </div>\n</section>\n\n<section class=\"mod\" data-k=\"concept\">\n  <h3 class=\"mt\"><i>📐</i>0.1.1 一个能跑的最小程序</h3>\n  <div class=\"prose\">\n<p><b>直觉</b>：写程序就像给计算机写“菜谱”——先告诉它要准备哪些“食材”（变量），再按顺序写“步骤”（语句），最后把结果端出去（输出）。</p>\n<div class=\"code-slot\" data-code=\"c1\"></div>\n<p>编译运行：</p>\n<pre class=\"diagram\" style=\"overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0\">g++ -o demo demo.cpp     // Windows 下生成 demo.exe\ndemo                     // 运行，输出：10 + 3 = 13</pre>\n<p><b>常用数据类型</b>（数据结构里最常见的是前三个）：</p>\n<div class=\"tb-wrap\"><table class=\"tb\"><thead><tr><th>类型</th><th>含义</th><th>例子</th><th>常见用途</th></tr></thead><tbody>\n<tr><td><code>int</code></td><td>整数</td><td><code>int n = 5;</code></td><td>下标、计数器、元素值</td></tr>\n<tr><td><code>float</code> / <code>double</code></td><td>实数</td><td><code>double x = 3.14;</code></td><td>多项式系数</td></tr>\n<tr><td><code>char</code></td><td>单个字符</td><td><code>char c = &#x27;A&#x27;;</code></td><td>括号、运算符、字符串字符</td></tr>\n<tr><td><code>void</code></td><td>无类型</td><td><code>void swap(...)</code></td><td>无返回值 / 通用指针</td></tr>\n</tbody></table></div>\n<div class=\"formula\"><p><b>提示</b>：C 语言里 <code>5 / 2</code> 的结果是 <code>2</code>（整数除法，小数部分直接丢掉）；要得到 <code>2.5</code>，至少有一个操作数写成 <code>5.0 / 2</code>。这是后面算“平均移动次数”时写公式容易忽略的小坑。</p></div>\n  </div>\n</section>\n\n<section class=\"mod\" data-k=\"concept\">\n  <h3 class=\"mt\"><i>📐</i>0.1.2 分支与循环</h3>\n  <div class=\"prose\">\n<p><b>直觉</b>：<code>if</code> 是“岔路口”，<code>for/while</code> 是“绕圈跑”。数据结构里几乎所有操作都靠循环遍历。</p>\n<div class=\"code-slot\" data-code=\"c2\"></div>\n<p><b>必记</b>：</p>\n<ul>\n<li><code>for (int i = 0; i &lt; n; i++)</code> 循环次数是 <b>n 次</b>（i 取值 0,1,...,n-1）；</li>\n<li><code>for (int i = 1; i &lt;= n; i++)</code> 循环次数也是 <b>n 次</b>（i 取值 1,2,...,n）；</li>\n<li>循环条件写成 <code>i &lt; n</code> 还是 <code>i &lt;= n</code>，差一次，数组下标越界往往就出在这里。</li>\n</ul>\n  </div>\n</section>\n\n<section class=\"mod\" data-k=\"concept\">\n  <h3 class=\"mt\"><i>📐</i>0.1.3 数组：一排连续编号的格子</h3>\n  <div class=\"prose\">\n<p><b>直觉</b>：数组就像教学楼里<b>连在一起的一排信箱</b>：信箱大小完全相同、排在一起，用编号 <code>a[0]</code>、<code>a[1]</code> 就能直接找到。</p>\n<div class=\"code-slot\" data-code=\"c3\"></div>\n<div class=\"tb-wrap\"><table class=\"tb\"><thead><tr><th>关键点</th><th>说明</th></tr></thead><tbody>\n<tr><td>下标从 0 开始</td><td>长度为 <code>n</code> 的数组，合法下标是 <code>0</code> 到 <code>n-1</code></td></tr>\n<tr><td>连续存储</td><td><code>a[0]</code> 与 <code>a[1]</code> 在内存里紧挨着，所以能用 <code>a[0]</code> 的地址 + 偏移量算出 <code>a[i]</code> 的地址</td></tr>\n<tr><td>数组名不是变量</td><td>数组名 <code>a</code> 在大多数表达式里会变成“首元素地址 <code>&amp;a[0]</code>”，不能写 <code>a = ...</code></td></tr>\n<tr><td>教材里的第 i 个元素</td><td>数据结构教材习惯把线性表元素编号为 <code>a_1...a_n</code>（从 1 开始），但存进 C 数组时是 <code>a[0]...a[n-1]</code>，<b>第 i 个元素对应 <code>a[i-1]</code></b></td></tr>\n</tbody></table></div>\n<div class=\"pit\"><span class=\"em\">⚠️</span><div class=\"tx\"><div class=\"pit\"><span class=\"em\">⚠️</span><div class=\"tx\"><b>⚠️ 易错坑</b>：顺序表插入/删除代码里，教材说“第 i 个元素”时 i 从 1 开始；但 C 数组下标从 0 开始。插入位置 <code>i</code> 合法范围 <code>1 ≤ i ≤ length+1</code>，对应数组下标 <code>i-1</code>；删除位置 <code>i</code> 合法范围 <code>1 ≤ i ≤ length</code>，对应下标 <code>i-1</code>。这一对“错位”是代码题最常见的扣分点。</div></div></div></div>\n  </div>\n</section>\n\n<section class=\"mod\" data-k=\"concept\">\n  <h3 class=\"mt\"><i>📐</i>0.1.4 函数：把一段操作打包</h3>\n  <div class=\"prose\">\n<p><b>直觉</b>：函数就是一个“加工机器”：放进去原料（实参），经过内部加工，吐出结果（返回值）或把原料改掉（通过指针/引用）。</p>\n<div class=\"code-slot\" data-code=\"c4\"></div>\n<ul>\n<li><b>形参</b>：函数定义括号里的变量，只在函数内部有效；</li>\n<li><b>实参</b>：调用函数时真正传进去的值/变量；</li>\n<li><b>返回值</b>：<code>return</code> 后面的结果；<code>void</code> 表示不返回。</li>\n</ul>\n<div class=\"pit\"><span class=\"em\">⚠️</span><div class=\"tx\"><div class=\"pit\"><span class=\"em\">⚠️</span><div class=\"tx\"><b>⚠️ 易错坑</b>：函数里定义的局部变量（包括形参）在函数返回后就被销毁。<b>想通过函数修改外面的变量，必须传地址（指针）或引用，不能只传值</b>，见下一节。</div></div></div></div>\n  </div>\n</section>"
   },
-
-  /* ==================== 0.2 struct / typedef / -> ==================== */
+  /* ==================== s0-2 函数传参：传值 vs 传指针 vs C++ 引用 ==================== */
   "s0-2": {
     codes: {
-      c1: {
-        name: "struct_basic.c", hl: [8, 9, 10], src: String.raw`struct student {        /* 定义一种"档案卡"的格式（此时还没分配内存） */
-    int  no;            /* 学号 */
-    char name[20];      /* 姓名 */
-    int  score;         /* 成绩 */
-};                      /* ← 这个分号千万不能少，考试改错常考 */
+      c1: { name: "swap_val.c", src: String.raw`#include <stdio.h>
+
+// ① 传值：a、b 是实参的副本，交换副本不影响 main 里的 x、y
+void swap_val(int a, int b) {
+    int t = a;
+    a = b;
+    b = t;
+}
+
+// ② 传指针：a、b 保存 x、y 的地址，通过 *a、*b 修改原变量
+void swap_ptr(int *a, int *b) {
+    int t = *a;    // *a 表示“a 所指地址里的值”
+    *a = *b;
+    *b = t;
+}
+
+// ③ 传引用（C++ 特有）：&a 表示 a 是实参的别名，函数内改 a 就是改实参
+void swap_ref(int &a, int &b) {
+    int t = a;
+    a = b;
+    b = t;
+}
 
 int main(void) {
-    struct student s;                 /* 现在才真正开出一张卡 */
-    s.no = 1001;                      /* 用变量访问成员：点号 . */
-    struct student *p = &s;           /* p 指向这张卡 */
-    p->score = 90;                    /* 用指针访问成员：箭头 -> */
-    printf("%d %d\n", s.score, (*p).score);  /* 90 90，两种写法完全等价 */
+    int x = 1, y = 2;
+
+    swap_val(x, y);            // 传值：x=1, y=2（没变）
+    printf("传值后:   x=%d, y=%d\n", x, y);
+
+    swap_ptr(&x, &y);          // 传指针：取地址符 & 把 x、y 的地址传进去
+    printf("传指针后: x=%d, y=%d\n", x, y);
+
+    swap_ref(x, y);            // 传引用：直接写变量名
+    printf("传引用后: x=%d, y=%d\n", x, y);
     return 0;
-}`
-      },
-      c2: {
-        name: "typedef_lnode.c", hl: [4, 9], src: String.raw`/* 教材/考试的标准写法，一字不差地背下来 */
-typedef struct LNode {
-    ElemType      data;      /* 数据域 */
-    struct LNode *next;      /* 指针域：指向"和自己同类型"的结点 */
-} LNode, *LinkList;
+}` },
+      c2: { name: "setfirst.c", src: String.raw`#include <stdio.h>
 
-/* 这一句同时干了三件事： */
-/* ① 定义了一个结构体类型 struct LNode */
-/* ② 给它起别名 LNode      → 以后写 LNode 就等于 struct LNode */
-/* ③ 给"指针类型"起别名 LinkList → LinkList 等价于 LNode * */
+void setFirst(int a[], int n) { // 这里的 a[] 实际等价于 int *a
+    if (n > 0) a[0] = 99;       // 通过地址修改了原数组的第 0 个元素
+}
 
-/* 于是下面两种写法完全等价： */
-LNode    *p;   /* 明说：p 是结点指针 */
-LinkList  p;   /* 同义：LinkList 本身就是"结点指针"这个类型 */`
-      },
-      c3: {
-        name: "self_ref.c", hl: [3], src: String.raw`/* 为什么 next 前面必须写 struct LNode * 而不能写 LNode * ？ */
-typedef struct LNode {
-    int data;
-    struct LNode *next;   /* ✔ 正确：此时 LNode 这个别名还没生效 */
-    /* LNode *next; */    /* ✘ 错误：编译器还不知道 LNode 是什么 */
-} LNode, *LinkList;
-/* 这是"先有鸡还是先有蛋"的经典问题：结构体内部只能用 struct 标签自引用 */`
-      }
+int main(void) {
+    int arr[3] = {1, 2, 3};
+    setFirst(arr, 3);           // 数组名 arr 等价于 &arr[0]
+    printf("%d\n", arr[0]);     // 输出 99
+    return 0;
+}` }
     },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>🔥</i>考频雷达：算法大题的 2 分「白送分」</h3>
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>0.2.1 用“交换两个数”一次讲透三种传参</h3>
   <div class="prose">
-    <p>评分标准里，算法设计题的第 ② 步固定是「<b>给出单链表结点的数据类型定义</b>」，值 <b>2 分</b>：</p>
-    <ul>
-      <li>2019-20 / 2020-21：算法题 15 分 = 思想 3 + <b>结构体 2</b> + 代码 8 + 复杂度 2</li>
-      <li>2018-19：算法题 20 分，结构体定义含在代码 12 分里</li>
-    </ul>
-    <p>也就是说：<b>只要你能默写出那 4 行 <code>typedef</code>，开场就先拿 2 分</b>，哪怕后面的代码写不出来。</p>
-  </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：结构体是「一张档案卡」</h3>
-  <div class="analogy">
-    <span class="em">🗂</span>
-    <div class="tx"><b>数组是「一排同样的抽屉」，结构体是「一张多栏表格」。</b><br>
-    学生档案卡上有：学号、姓名、成绩——<b>类型不同，但属于同一个人</b>。<br>
-    链表结点也一样：<code>data</code>（数据）+ <code>next</code>（指向下一个结点的线）。
-    这张卡 + 那根线，就是链表的最小单位。</div>
-  </div>
-  <div class="prose">
-    <p>而 <code>struct LNode</code> 里的 <code>next</code> 是个<b>指向自己的指针</b>——就像档案卡背面写着「下一张卡在哪个抽屉」。
-    <b>卡片靠这个号码串成一条链，这就是链表。</b></p>
+<p><b>直觉</b>：</p>
+<ul>
+<li><b>传值</b>：把变量复印一份送进去，函数改的是复印件，原件不动；</li>
+<li><b>传指针</b>：把变量的“门牌号”送进去，函数顺着门牌号找到原件并修改；</li>
+<li><b>传引用</b>：给变量起个“小名/别名”，操作小名就是操作本人（C++ 特有）。</li>
+</ul>
+<div class="code-slot" data-code="c1"></div>
+<p>输出：</p>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">传值后:   x=1, y=2
+传指针后: x=2, y=1
+传引用后: x=1, y=2</pre>
+<p><b>逐步拆解 <code>swap_ptr(&amp;x, &amp;y)</code></b>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>步骤</th><th><code>a</code> 里存的是</th><th><code>b</code> 里存的是</th><th><code>x</code></th><th><code>y</code></th><th>说明</th></tr></thead><tbody>
+<tr><td>调用前</td><td>—</td><td>—</td><td>1</td><td>2</td><td>原变量</td></tr>
+<tr><td>进入函数</td><td><code>&amp;x</code></td><td><code>&amp;y</code></td><td>1</td><td>2</td><td>指针变量 a、b 分别存 x、y 的地址</td></tr>
+<tr><td><code>t = *a;</code></td><td><code>&amp;x</code></td><td><code>&amp;y</code></td><td>1</td><td>2</td><td><code>t=1</code></td></tr>
+<tr><td><code>*a = *b;</code></td><td><code>&amp;x</code></td><td><code>&amp;y</code></td><td>2</td><td>2</td><td>顺地址改 x</td></tr>
+<tr><td><code>*b = t;</code></td><td><code>&amp;x</code></td><td><code>&amp;y</code></td><td>2</td><td>1</td><td>顺地址改 y</td></tr>
+</tbody></table></div>
+<p><b>三种方式对比总表</b>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>写法</th><th>函数原型示例</th><th>调用写法</th><th>能否修改实参本身</th><th>本质</th><th>数据结构中的例子</th></tr></thead><tbody>
+<tr><td>传值</td><td><code>void f(int x)</code></td><td><code>f(a);</code></td><td>不能</td><td>复制一份副本</td><td><code>int ListLength(LinkList L)</code> 只读表长</td></tr>
+<tr><td>传指针</td><td><code>void f(int *p)</code></td><td><code>f(&amp;a);</code></td><td>能（通过 <code>*p</code>）</td><td>传地址</td><td>纯 C 写法：<code>void InitList(SqList *L)</code>，调用 <code>InitList(&amp;L)</code></td></tr>
+<tr><td>传引用</td><td><code>void f(int &amp;x)</code></td><td><code>f(a);</code></td><td>能（直接改 <code>x</code>）</td><td>给实参起别名</td><td>教材写法：<code>void InitList(SqList &amp;L)</code>，调用 <code>InitList(L)</code></td></tr>
+</tbody></table></div>
   </div>
 </section>
 
 <section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：<code>.</code> 与 <code>-&gt;</code> 的唯一区别</h3>
-  <div class="formula">
-    <div class="lab">访问成员的两种写法</div>
-    <p style="margin:6px 0;font-size:14.5px">
-    <b>变量.成员</b>　　<code>s.data</code>　　（左边是<b>结构体变量</b>）<br>
-    <b>指针-&gt;成员</b>　<code>p-&gt;data</code>　　（左边是<b>结构体指针</b>）<br>
-    等价关系：<code>p-&gt;data</code> ≡ <code>(*p).data</code>
-    </p>
-    <div class="note">记忆：<b>点号前面是"东西"，箭头前面是"地址"。</b><code>p-&gt;data</code> 读作「p 指向的那个结点的 data」。</div>
-  </div>
+  <h3 class="mt"><i>📐</i>0.2.2 数组名作参数</h3>
   <div class="prose">
-    <h4>把 <code>typedef struct LNode {...} LNode, *LinkList;</code> 拆开看</h4>
-    <p>这句声明是全书出现频率最高的一行，也是最多人「会抄不会讲」的一行。它等价于下面三段：</p>
+<p><b>直觉</b>：数组太大，传参时不会整份复制，而是只传“首地址”。所以函数里改数组元素，外面的数组也会变。</p>
+<div class="code-slot" data-code="c2"></div>
+<div class="formula"><p><b>提示</b>：<code>void f(int a[])</code>、<code>void f(int a[10])</code>、<code>void f(int *a)</code> 在形参表里本质相同，都是指针；所以函数内部<b>不能再靠 <code>sizeof(a)</code> 求数组长度</b>，必须额外传一个长度参数 <code>n</code>。</p></div>
   </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>等价拆解</th><th>含义</th></tr></thead>
-    <tbody>
-      <tr><td class="mono">struct LNode { ElemType data; struct LNode *next; };</td><td>定义结构体类型，正式名字叫 <code>struct LNode</code></td></tr>
-      <tr><td class="mono">typedef struct LNode LNode;</td><td>给类型起短名：以后 <code>LNode</code> = <code>struct LNode</code></td></tr>
-      <tr><td class="mono">typedef struct LNode *LinkList;</td><td>给「指向该结构体的指针」起名：<code>LinkList</code> = <code>LNode *</code></td></tr>
-    </tbody>
-  </table></div>
-  <div class="mnemonic"><b>一句话：</b><code>LNode</code> 是<b>结点</b>，<code>LinkList</code> 是<b>结点指针</b>——<code>LNode *p</code> 与 <code>LinkList p</code> 是同一种东西</div>
 </section>
 
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：默写那 4 行（考前闭眼写 10 遍）</h3>
-  <div class="sop">
-    <div class="st">写 <code>typedef struct LNode {</code> —— <b>LNode 这个名字先出现一次，作为标签</b>。</div>
-    <div class="st">写 <code>ElemType data;</code>（教材用 ElemType / int 都对，题目说整数就写 <code>int</code>）。</div>
-    <div class="st">写 <code>struct LNode *next;</code> —— 注意<b>必须带 struct</b>，这是唯一会扣分的细节。</div>
-    <div class="st">写 <code>} LNode, *LinkList;</code> —— <b>花括号后面这个分号不能漏</b>，漏了编译器会报一串莫名其妙的错。</div>
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>0.2.3 常见传参题型速判</h3>
+  <div class="prose">
+<div class="tb-wrap"><table class="tb"><thead><tr><th>题眼：函数想做什么</th><th>参数该怎么传</th><th>例子</th></tr></thead><tbody>
+<tr><td>只想读值、不改实参</td><td>传值</td><td><code>int GetLength(SqList L)</code></td></tr>
+<tr><td>要修改实参变量的值（如交换、求值带回）</td><td>传指针或引用</td><td><code>Status ListDelete(SqList &amp;L, int i, ElemType &amp;e)</code></td></tr>
+<tr><td>要修改结构体里的成员，但不换掉结构体本身</td><td>传结构体指针/引用均可</td><td><code>L.length++</code></td></tr>
+<tr><td>要<b>给头指针本身重新赋值</b>（初始化、销毁、建表）</td><td>传 <code>LinkList &amp;L</code> 或 <code>LinkList *L</code></td><td><code>void InitList(LinkList &amp;L)</code></td></tr>
+<tr><td>只遍历、不修改头指针</td><td>直接传 <code>LinkList L</code></td><td><code>int ListLength(LinkList L)</code></td></tr>
+</tbody></table></div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：<code>Status ListDelete(SqList &amp;L, int i, ElemType &amp;e)</code> 中，<code>&amp;L</code> 是因为函数要改 <code>L.length</code> 等成员（虽然只传 <code>SqList *L</code> 也能改成员），<code>&amp;e</code> 是因为要把删除的元素“带回”调用者。如果写成 <code>ElemType e</code>（传值），函数里 <code>e = ...</code> 改的是副本，主函数拿不到被删元素。</div></div></div></div>
+  </div>
+</section>`
+  },
+  /* ==================== s0-3 指针：内存的“门牌号” ==================== */
+  "s0-3": {
+    codes: {
+      c1: { name: "s0_3_code1.c", src: String.raw`#include <stdio.h>
+
+int main(void) {
+    int x = 42;
+    int *p = &x;            // p 保存 x 的地址
+
+    printf("x 的值   = %d\n", x);      // 42
+    printf("x 的地址 = %p\n", &x);     // 例如 000000...（每次运行可能不同）
+    printf("p 里存的 = %p\n", p);      // 和 &x 相同
+    printf("*p 的值  = %d\n", *p);     // 42，顺着地址找到 x
+
+    *p = 100;                           // 通过指针修改 x
+    printf("修改后 x = %d\n", x);      // 100
+    return 0;
+}` },
+      c2: { name: "s0_3_code2.c", src: String.raw`int *p = NULL;          // 好习惯：指针暂时不用就置空
+if (p != NULL) {        // 使用前先判空
+    printf("%d\n", *p); // 只有非空才解引用
+}` },
+      c3: { name: "s0_3_code3.c", src: String.raw`#include <stdio.h>
+
+int main(void) {
+    int a[5] = {10, 20, 30, 40, 50};
+    int *p = a;             // 数组名 a 等价于 &a[0]
+
+    printf("%d\n", *p);     // 10：a[0]
+    printf("%d\n", *(p+1)); // 20：a[1]
+    printf("%d\n", *(p+2)); // 30：a[2]
+
+    p++;                    // p 现在指向 a[1]
+    printf("%d\n", *p);     // 20
+    printf("%d\n", p - a);  // 1：当前 p 相对 a 的偏移（相隔 1 个 int 元素）
+
+    for (int *q = a; q < a + 5; q++) { // 用指针遍历数组
+        printf("%d ", *q);             // 10 20 30 40 50
+    }
+    printf("\n");
+    return 0;
+}` },
+      c4: { name: "initlist_c.c", src: String.raw`#include <stdio.h>
+#include <stdlib.h>
+
+typedef int ElemType;
+
+typedef struct LNode {
+    ElemType data;
+    struct LNode *next;
+} LNode, *LinkList;
+
+// 纯 C 写法：通过二级指针给调用者的头指针 L 赋值
+int InitList_C(LinkList *L) {          // L 是“指向 LinkList 的指针”
+    *L = (LinkList)malloc(sizeof(LNode)); // 新头结点地址写回调用者的 L
+    if (*L == NULL) return 0;
+    (*L)->next = NULL;                 // 注意 *L 要先加括号，-> 优先级高于 *
+    return 1;
+}
+
+int main(void) {
+    LinkList L = NULL;
+    InitList_C(&L);                   // 传头指针变量的地址
+    printf("L 是否非空: %d\n", L != NULL); // 1
+    free(L);
+    L = NULL;
+    return 0;
+}` }
+    },
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>0.3.1 指针是什么</h3>
+  <div class="prose">
+<p><b>直觉</b>：内存就像一条长街，每个字节都有一个门牌号（地址）。<b>指针变量</b>就是一张纸条，上面写着某个变量的门牌号。拿到纸条，就能找到那户人家。</p>
+<ul>
+<li><code>&amp;x</code>：取变量 <code>x</code> 的地址（“x 家住哪”）；</li>
+<li><code>*p</code>：取指针 <code>p</code> 所指向地址里存放的值（“按纸条找到那家，看里面是谁”）；</li>
+<li><code>int *p</code>：声明 <code>p</code> 是一个“指向 int 的指针变量”。</li>
+</ul>
+<div class="code-slot" data-code="c1"></div>
+<p><b>两个符号不要混</b>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>写法</th><th>出现位置</th><th>含义</th></tr></thead><tbody>
+<tr><td><code>int *p;</code></td><td>声明语句</td><td><code>*</code> 是类型的一部分：<code>p</code> 是指针变量</td></tr>
+<tr><td><code>*p</code></td><td>执行语句/表达式</td><td><code>*</code> 是解引用运算符：取 <code>p</code> 指向的值</td></tr>
+<tr><td><code>&amp;x</code></td><td>表达式</td><td>取地址运算符：得到 <code>x</code> 的地址</td></tr>
+<tr><td><code>int &amp;r = x;</code></td><td>C++ 声明</td><td><code>&amp;</code> 是引用声明符：<code>r</code> 是 <code>x</code> 的别名，不是指针</td></tr>
+</tbody></table></div>
+<p><b>空指针 <code>NULL</code></b>：指针暂时不指向任何变量时，让它等于 <code>NULL</code>（本质是 0 地址）。<b>绝对不能对 <code>NULL</code> 做 <code>*p</code> 或 <code>p-&gt;data</code></b>，否则程序崩溃（段错误/空指针访问）。</p>
+<div class="code-slot" data-code="c2"></div>
+  </div>
+</section>
+
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>0.3.2 指针运算与指针与数组</h3>
+  <div class="prose">
+<p><b>直觉</b>：指针加 1，不是地址数字加 1，而是“跳到下一个同类型元素”。<code>int</code> 占 4 个字节，所以 <code>int *p</code> 的 <code>p+1</code> 地址值通常加 4。</p>
+<div class="code-slot" data-code="c3"></div>
+<p><b>指针与数组的等价关系</b>（必须背熟）：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>写法</th><th>等价写法</th><th>含义</th></tr></thead><tbody>
+<tr><td><code>a[i]</code></td><td><code>*(a + i)</code></td><td>数组第 i 个元素</td></tr>
+<tr><td><code>&amp;a[i]</code></td><td><code>a + i</code></td><td>第 i 个元素的地址</td></tr>
+<tr><td><code>*(p + i)</code></td><td><code>p[i]</code></td><td>指针 p 后第 i 个元素（p 可当数组用）</td></tr>
+<tr><td><code>p++</code></td><td><code>p = p + 1</code></td><td>指针后移一个元素（不是加 1 字节）</td></tr>
+</tbody></table></div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：<code>int *p; int a[5]; p = &amp;a[0];</code> 可以，<code>p = &amp;a;</code> 类型是 <code>int (*)[5]</code>（指向整个数组的指针），赋值会报警告/错误。另外 <code>*(p+1)</code> 不是“取 p 的下一个字节”，而是下一个 <code>int</code> 元素。</div></div></div></div>
+  </div>
+</section>
+
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>0.3.3 指针的指针（二级指针）</h3>
+  <div class="prose">
+<p><b>直觉</b>：指针变量自己也有地址。如果函数要<b>修改一个指针变量本身</b>（比如让外面的 <code>L</code> 指向新分配的头结点），就需要把“指针变量的地址”传进去，这就是二级指针 <code>int **pp</code>。</p>
+<div class="code-slot" data-code="c4"></div>
+<p><b>拆解 <code>LinkList *L</code> 的两层<code>*</code></b>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>表达式</th><th>类型</th><th>含义</th></tr></thead><tbody>
+<tr><td><code>L</code></td><td><code>LinkList *</code>（即 <code>LNode **</code>）</td><td>指向“头指针变量”的指针</td></tr>
+<tr><td><code>*L</code></td><td><code>LinkList</code>（即 <code>LNode *</code>）</td><td>调用者真正的头指针</td></tr>
+<tr><td><code>(*L)-&gt;data</code></td><td><code>ElemType</code></td><td>头结点（或首元结点）的数据</td></tr>
+<tr><td><code>*(*L)</code></td><td><code>LNode</code></td><td>头结点本身</td></tr>
+</tbody></table></div>
+<div class="formula"><p><b>提示</b>：优先记 <code>(*L)-&gt;next</code> 必须加括号；如果写成 <code>*L-&gt;next</code>，因为 <code>-&gt;</code> 优先级更高，实际含义是 <code>*(L-&gt;next)</code>，直接编译报错或逻辑错。</p></div>
+  </div>
+</section>
+
+<section class="mod" data-k="pit">
+  <h3 class="mt"><i>⚠️</i>0.3.4 指针常见错误速查</h3>
+  <div class="prose">
+<div class="tb-wrap"><table class="tb"><thead><tr><th>错误写法/现象</th><th>后果</th><th>正确做法</th></tr></thead><tbody>
+<tr><td>指针未初始化就使用 <code>int *p; *p = 5;</code></td><td>野指针，写坏未知内存/崩溃</td><td>定义时初始化 <code>int *p = NULL;</code> 或指向合法变量</td></tr>
+<tr><td>对 <code>NULL</code> 解引用 <code>p-&gt;next</code></td><td>空指针访问崩溃</td><td>先判 <code>if (p != NULL)</code> 或 <code>while (p)</code></td></tr>
+<tr><td><code>free(p);</code> 后继续访问 <code>p-&gt;data</code></td><td>悬空指针/释放后使用</td><td><code>free(p); p = NULL;</code></td></tr>
+<tr><td>同一个地址 <code>free</code> 两次</td><td>程序崩溃</td><td>释放后置 <code>NULL</code>，只释放 <code>malloc/new</code> 出来的内存</td></tr>
+<tr><td>返回局部变量地址 <code>int *f(){ int x; return &amp;x; }</code></td><td>悬空指针</td><td>返回 <code>malloc/new</code> 分配的地址或传进来的指针</td></tr>
+<tr><td><code>p</code> 和 <code>q</code> 两个指针指向同一块内存，只 <code>free</code> 一个</td><td>另一个变悬空</td><td>理清所有权，置空所有别名</td></tr>
+</tbody></table></div>
+  </div>
+</section>`
+  },
+  /* ==================== s0-4 结构体与 typedef ==================== */
+  "s0-4": {
+    codes: {
+      c1: { name: "s0_4_code1.c", src: String.raw`#include <stdio.h>
+#include <string.h>
+
+struct Student {
+    int id;             // 学号
+    char name[20];      // 姓名
+    float score;        // 成绩
+};
+
+int main(void) {
+    struct Student s;            // 定义一个结构体变量
+    s.id = 1001;
+    strcpy(s.name, "小明");      // 字符数组不能直接 = "小明"，要用 strcpy
+    s.score = 92.5f;
+    printf("%d %s %.1f\n", s.id, s.name, s.score);
+
+    struct Student *p = &s;      // 指向结构体变量的指针
+    printf("%d %s %.1f\n", p->id, p->name, p->score); // 指针用 ->
+    return 0;
+}` },
+      c2: { name: "lnode.c", src: String.raw`typedef int ElemType;   // 给 int 起个别名 ElemType：以后元素类型想改就改这一处
+
+typedef struct LNode {  // 单链表结点类型
+    ElemType data;      // 数据域
+    struct LNode *next; // 指针域：指向同类型的下一个结点
+} LNode, *LinkList;     // 两个别名：LNode = 结点变量类型；LinkList = 结点指针类型` },
+      c3: { name: "s0_4_code3.c", src: String.raw`LNode node;            // 一个结点变量
+LNode *p = &node;      // 指向结点的指针
+LinkList L = NULL;     // 头指针（本身就是一个 LNode* 指针变量）` },
+      c4: { name: "lnode.c", src: String.raw`typedef struct LNode {
+    ElemType data;
+    struct LNode *next;
+} LNode, *LinkList;` }
+    },
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>0.4.1 <code>struct</code> 定义与访问</h3>
+  <div class="prose">
+<p><b>直觉</b>：数组只能装“同一种类型”的一排数据；而链表结点要同时装“数据 <code>data</code>”和“指向下一个结点的指针 <code>next</code>”，类型不同，于是用<b>结构体</b>——一个档案袋，袋子上分格，每格装不同东西。</p>
+<div class="code-slot" data-code="c1"></div>
+<p><b><code>.</code> 和 <code>-&gt;</code> 的区别（死记）</b>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>表达式</th><th>左边是什么</th><th>什么时候用</th><th>例子</th></tr></thead><tbody>
+<tr><td><code>s.id</code></td><td>结构体<b>变量本身</b></td><td>普通结构体变量</td><td><code>LNode s; s.data = 10;</code></td></tr>
+<tr><td><code>p-&gt;id</code></td><td>结构体<b>指针</b></td><td>指针指向结构体</td><td><code>LNode *p; p-&gt;data = 10;</code></td></tr>
+<tr><td><code>(*p).id</code></td><td>先解引用再取成员</td><td>等价于 <code>p-&gt;id</code></td><td><code>(*p).data = 10;</code></td></tr>
+</tbody></table></div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：<code>p.id</code>（p 是指针时）或 <code>s-&gt;id</code>（s 是变量时）都是错的；<code>*p.id</code> 也是错的，因为 <code>.</code> 优先级高于 <code>*</code>，必须写 <code>(*p).id</code>。记住口诀：<b>变量用点，指针用箭头</b>。</div></div></div></div>
+  </div>
+</section>
+
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>0.4.2 <code>typedef</code> 给类型起外号</h3>
+  <div class="prose">
+<p><b>直觉</b>：<code>typedef</code> 就像给类型发“简称”，以后写代码更短、更清楚。数据结构教材几乎每个结构体都配 <code>typedef</code>，请务必看懂下面这组最经典的写法：</p>
+<div class="code-slot" data-code="c2"></div>
+<p><b>逐词拆解</b>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>名字</th><th>本质</th><th>通常怎么用</th></tr></thead><tbody>
+<tr><td><code>struct LNode</code></td><td>结构体类型本名（未用 typedef 时）</td><td>定义结构体内部自引用指针时只能写 <code>struct LNode *next</code></td></tr>
+<tr><td><code>LNode</code></td><td><code>struct LNode</code> 的别名（<b>结构体变量类型</b>）</td><td><code>LNode s;</code> 定义一个结点变量；<code>sizeof(LNode)</code></td></tr>
+<tr><td><code>LinkList</code></td><td><code>LNode *</code> 的别名（<b>指针类型</b>）</td><td><code>LinkList L;</code> 等价于 <code>LNode *L;</code>，定义头指针</td></tr>
+<tr><td><code>ElemType</code></td><td><code>int</code> 的别名</td><td><code>ElemType e;</code> 元素类型，换类型只改一行</td></tr>
+</tbody></table></div>
+<p><b>为什么结构体里面必须写 <code>struct LNode *next</code> 而不能写 <code>LNode *next</code>？</b> 因为此时 <code>typedef</code> 的别名 <code>LNode</code> 还没生效（要到分号/右花括号之后才生效），结构体内部只能使用本名 <code>struct LNode</code>。另外，结构体不能直接包含自己类型的变量（大小无穷递归），只能包含<b>指向自己类型的指针</b>。</p>
+<p><b>声明结构体变量与指针的三种常见写法</b>：</p>
+<div class="code-slot" data-code="c3"></div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：<code>LinkList L;</code> 定义的是<b>指针变量</b>，不是结点；写 <code>L.data</code> 编译错误，必须写 <code>L-&gt;data</code>。<code>LNode *p = new LNode;</code> 才真正分配出一个结点。</div></div></div></div>
+  </div>
+</section>
+
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>0.4.3 自引用结构与“链表”长什么样</h3>
+  <div class="prose">
+<div class="code-slot" data-code="c4"></div>
+<p>在内存里，<code>next</code> 保存下一个结点的地址，最后一个结点的 <code>next</code> 为 <code>NULL</code>（教材常画成 <code>∧</code> 表示“接地”）。带<b>头结点</b>的单链表逻辑图：</p>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">L（头指针） → [头结点：data 不用] → [a1] → [a2] → [a3] → ∧
+                    ↑ 头结点            ↑ 首元结点</pre>
+<ul>
+<li><b>头指针</b> <code>L</code>：指向链表第一个结点（通常是头结点）的指针，只要链表存在它就一直存在；</li>
+<li><b>头结点</b>：头指针指向的那个“不存有效元素（或存附加信息）”的结点，方便统一首元结点的插入/删除；</li>
+<li><b>首元结点</b>：真正存第一个数据元素 <code>a1</code> 的结点，即 <code>L-&gt;next</code>。</li>
+</ul>
+  </div>
+</section>`
+  },
+  /* ==================== s0-5 动态内存管理：malloc / calloc / realloc / free ==================== */
+  "s0-5": {
+    codes: {
+      c1: { name: "s0_5_code1.c", src: String.raw`#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    // 1. malloc：申请 3 个 int，内容不保证是 0
+    int n = 3;
+    int *a = (int *)malloc(n * sizeof(int));
+    if (a == NULL) {                 // 必须判空
+        printf("内存分配失败\n");
+        return 1;
+    }
+    for (int i = 0; i < n; i++) a[i] = i + 1; // 赋值为 1 2 3
+
+    // 2. calloc：申请 4 个 int，并自动全部初始化为 0
+    int *b = (int *)calloc(4, sizeof(int));
+    if (b == NULL) { free(a); return 1; }
+    for (int i = 0; i < 4; i++) printf("%d ", b[i]); // 0 0 0 0
+    printf("\n");
+    free(b);
+    b = NULL;
+
+    // 3. realloc：把 a 从 3 个 int 扩到 6 个 int
+    int newN = 6;
+    int *tmp = (int *)realloc(a, newN * sizeof(int)); // 先接临时指针！
+    if (tmp == NULL) {               // 扩容失败：旧内存 a 仍可用
+        free(a);
+        return 1;
+    }
+    a = tmp;                         // 成功后再更新 a
+    for (int i = n; i < newN; i++) a[i] = i + 1; // 新增的 4 5 6
+    for (int i = 0; i < newN; i++) printf("%d ", a[i]); // 1 2 3 4 5 6
+    printf("\n");
+
+    // 4. free：用完后归还，指针置空防悬空
+    free(a);
+    a = NULL;
+    return 0;
+}` },
+      c2: { name: "s0_5_code2.c", src: String.raw`// ❌ 错误：只改了指针，没有释放被删结点
+p->next = p->next->next;
+
+// ✅ 正确：先保存要删的结点 q，摘链后再释放
+LinkList q = p->next;  // ① q 记住待删结点
+p->next = q->next;     // ② 前驱绕过 q
+delete q;              // ③ 释放 q 占用的内存（或 free(q)）` },
+      c3: { name: "destroylist_wrong.c", src: String.raw`// ❌ 错误：销毁链表只释放了头结点
+void DestroyList_Wrong(LinkList &L) { delete L; L = NULL; }
+
+// ✅ 正确：顺着 next 逐个释放所有结点
+void DestroyList(LinkList &L) {
+    while (L != NULL) {
+        LinkList p = L;     // 记住当前结点
+        L = L->next;        // 先走到下一个
+        delete p;           // 再释放当前结点
+    }
+}` }
+    },
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>0.5.1 为什么需要动态内存</h3>
+  <div class="prose">
+<p><b>直觉</b>：</p>
+<ul>
+<li>普通局部变量和定长数组 <code>int a[100];</code> 在<b>栈</b>上分配，编译时就确定了大小，函数结束自动回收；</li>
+<li>但我们事先不知道链表有多少个结点、顺序表要扩到多大，就需要在程序运行时向系统“按需申请”一块<b>堆</b>内存，用完再“归还”。</li>
+</ul>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>对比项</th><th>栈内存（局部变量/数组）</th><th>堆内存（<code>malloc/new</code>）</th></tr></thead><tbody>
+<tr><td>分配时机</td><td>编译时确定大小，函数进入自动分配</td><td>运行时由程序主动申请</td></tr>
+<tr><td>大小</td><td>固定（如 <code>int a[100]</code>）</td><td>任意，可按需增长</td></tr>
+<tr><td>生命周期</td><td>离开作用域自动销毁</td><td>直到 <code>free/delete</code> 才释放（或程序结束）</td></tr>
+<tr><td>数据结构用途</td><td>小规模临时数组</td><td>链表结点、动态顺序表 <code>elem</code></td></tr>
+</tbody></table></div>
+  </div>
+</section>
+
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>0.5.2 四个函数一次讲清</h3>
+  <div class="prose">
+<p>需要 <code>#include &lt;stdlib.h&gt;</code>。</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>函数</th><th>原型（简写）</th><th>作用</th><th>是否初始化</th><th>配套释放</th></tr></thead><tbody>
+<tr><td><code>malloc</code></td><td><code>void *malloc(size_t size)</code></td><td>申请 <code>size</code> <b>字节</b>的连续内存，返回首地址；失败返回 <code>NULL</code></td><td>不初始化，内容随机</td><td><code>free</code></td></tr>
+<tr><td><code>calloc</code></td><td><code>void *calloc(size_t n, size_t size)</code></td><td>申请 <code>n</code> 个、每个 <code>size</code> 字节的连续内存</td><td><b>全部清 0</b></td><td><code>free</code></td></tr>
+<tr><td><code>realloc</code></td><td><code>void *realloc(void *ptr, size_t newSize)</code></td><td>把 <code>ptr</code> 指向的内存块调整为 <code>newSize</code> 字节，可能搬迁并复制旧数据</td><td>新增部分不保证初始化</td><td><code>free</code>（最终只用最终指针）</td></tr>
+<tr><td><code>free</code></td><td><code>void free(void *ptr)</code></td><td>归还 <code>ptr</code> 指向的堆内存</td><td>—</td><td>只能 <code>free</code> 动态分配的指针，不能 <code>free</code> 栈上变量地址</td></tr>
+</tbody></table></div>
+<p><b>关键细节</b>：</p>
+<ol>
+<li><code>malloc</code> 的参数是<b>字节数</b>，通常写 <code>n * sizeof(类型)</code>，别漏 <code>sizeof</code>；</li>
+<li>返回值是 <code>void *</code>，C++ 中必须强制类型转换，如 <code>(int *)malloc(n * sizeof(int))</code>；</li>
+<li><b>每次分配后必须判空</b>：<code>if (p == NULL) return OVERFLOW;</code>；</li>
+<li><code>realloc</code> 若失败返回 <code>NULL</code>，但<b>原来的旧内存块仍然有效</b>，所以不能直接写 <code>p = realloc(p, ...)</code> 把原指针弄丢，要用临时指针 <code>q = realloc(p, ...)</code>；成功后再 <code>p = q</code>；</li>
+<li><code>free(p)</code> 后 <code>p</code> 变成悬空指针，建议立即 <code>p = NULL;</code>；不要重复 <code>free</code>；不要 <code>free</code> 栈上变量地址。</li>
+</ol>
   </div>
 </section>
 
 <section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：从「档案卡」到「链表结点」</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">先用普通结构体建立直觉：<code>s.score</code> 与 <code>p-&gt;score</code> 改的是<b>同一张卡</b>。</p></div>
-  <div class="code-slot" data-code="c2"></div>
-  <div class="prose"><p class="small"><b>这就是考试要默写的那 4 行</b>（黄色高亮）。注意第 9 行的 <code>*LinkList</code> 前面的星号——它在给「指针类型」起名。</p></div>
-  <div class="code-slot" data-code="c3"></div>
-</section>
+  <h3 class="mt"><i>⌨️</i>0.5.3 代码模板：<code>malloc</code> / <code>calloc</code> / <code>realloc</code> / <code>free</code></h3>
+  <div class="prose">
+<div class="code-slot" data-code="c1"></div>
+<p><b><code>realloc</code> 扩容时内存里发生了什么</b>（顺序表动态扩容会用到）：</p>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">扩容前：
+a ──→ [1][2][3]                  （原块，容量 3）
 
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：typedef 之后还画蛇添足写 <code>struct</code>。</b>
-  既然 <code>LNode</code> 已经是类型名，就写 <code>LNode *p;</code>；如果没 typedef，就<b>必须</b>写 <code>struct LNode</code>。
-  两者不能混着来——<code>LNode</code> 前面再加 <code>struct</code> 会报「未定义的类型」。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：对结构体变量用箭头。</b>
-  <code>s-&gt;data</code>（s 是变量）会编译报错；<code>p.data</code>（p 是指针）也会报错。记住：<b>左值是指针用箭头，是实体用点</b>。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：以为 <code>LNode</code> 和 <code>LinkList</code> 可以互换。</b>
-  <code>LNode L;</code> 会真的开出一整个结点（约 16 字节）；<code>LinkList L;</code> 只开 8 字节的指针。<b>一个是卡，一个是卡的号码。</b></div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 判断：<code>typedef struct { int data; } Node;</code> 之后可以直接写 <code>struct Node n;</code> 吗？</summary>
-    <div class="ex-body">
-      <p><b>不能。</b>这种写法叫「匿名结构体 + typedef」，它<b>只有别名 <code>Node</code>，没有标签 <code>Node</code></b>。
-      所以只能写 <code>Node n;</code>。</p>
-      <p class="small muted">对比：<code>typedef struct LNode {...} LNode;</code> 既有标签又有别名，两种写法都行。考试里按教材写法（带标签）最保险。</p>
-    </div>
-  </details>
-  <details class="ex"><summary>例 2 ｜ 已知 <code>LNode *p</code>，下列哪个<b>不能</b>表示 p 所指结点的 data？<br>A. <code>p-&gt;data</code>　B. <code>(*p).data</code>　C. <code>*p.data</code>　D. <code>(*(&amp;(*p))).data</code></summary>
-    <div class="ex-body">
-      <p><b>答案 C</b>。因为 <code>.</code> 的优先级高于 <code>*</code>，<code>*p.data</code> 被解释成 <code>*(p.data)</code>——而 p 是指针，没有成员，
-      直接编译错误。<b>这也是 C 语言要发明 <code>-&gt;</code> 这个符号的原因。</b></p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s0-2-q1" data-ans="B">
-    <div class="q-head"><span class="qn">1</span><span>在 <code>typedef struct LNode { int data; struct LNode *next; } LNode, *LinkList;</code> 之后，下列说法<b>错误</b>的是（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span><code>LNode *p;</code> 与 <code>LinkList p;</code> 等价</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span><code>LinkList *p;</code> 表示 p 是一个结点</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span><code>LNode a[10];</code> 是合法的</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span><code>struct LNode *q;</code> 也是合法的</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b><code>LinkList</code> 本身就是 <code>LNode *</code>，所以 <code>LinkList *p</code> 是 <code>LNode **p</code>（二级指针，指向"结点指针"），<b>不是结点</b>。B 错误。</div>
+realloc(a, 6 * sizeof(int)) 时系统可能：
+① 原块后面正好有空位 → 原地扩展：[1][2][3][4][5][6]
+② 原块后面不够 → 另找一块更大的新内存，把旧的 [1][2][3] 复制过去，再释放旧块：
+   a（更新后）──→ [1][2][3][ ][ ][ ]   （新块，容量 6）
+   旧块被系统回收；若失败则 a 仍指向旧块</pre>
+<p><b>C++ 的 <code>new/delete</code>（课件也常用）</b>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>C 风格</th><th>C++ 风格</th><th>说明</th></tr></thead><tbody>
+<tr><td><code>LNode *p = (LNode *)malloc(sizeof(LNode));</code></td><td><code>LNode *p = new LNode;</code></td><td>申请一个结点</td></tr>
+<tr><td><code>int *a = (int *)malloc(n * sizeof(int));</code></td><td><code>int *a = new int[n];</code></td><td>申请数组</td></tr>
+<tr><td><code>free(p);</code></td><td><code>delete p;</code></td><td>释放单个对象</td></tr>
+<tr><td><code>free(a);</code></td><td><code>delete[] a;</code></td><td>释放数组（<code>new[]</code> 必须配 <code>delete[]</code>）</td></tr>
+</tbody></table></div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：<code>malloc/free</code> 和 <code>new/delete</code> <b>不要混用</b>（<code>new</code> 出来的用 <code>free</code> 释放、<code>malloc</code> 出来的用 <code>delete</code> 释放都是未定义行为）；<code>new int[5]</code> 要用 <code>delete[]</code> 而不是 <code>delete</code>。</div></div></div></div>
   </div>
 </section>
-`
+
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>0.5.4 内存泄漏、野指针、悬空指针</h3>
+  <div class="prose">
+<p><b>直觉比喻</b>：</p>
+<ul>
+<li><b>内存泄漏</b>：借了储物柜（<code>malloc/new</code>）却忘了退（<code>free/delete</code>），柜子一直被占着，程序运行久了内存耗尽；</li>
+<li><b>野指针</b>：纸条上写着乱码地址（未初始化指针），顺着找过去可能踩到别人家；</li>
+<li><b>悬空指针</b>：柜子已经退了，纸条上还写着那个柜号（<code>free/delete</code> 后没置空），再用就出事。</li>
+</ul>
+<p><b>链表里最常见的泄漏场景</b>：</p>
+<div class="code-slot" data-code="c2"></div>
+<div class="code-slot" data-code="c3"></div>
+  </div>
+</section>
+
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>0.5.5 链表里 <code>L-&gt;next</code> 的空指针判断</h3>
+  <div class="prose">
+<p><b>直觉</b>：只要可能走到表尾（<code>NULL</code>），访问 <code>p-&gt;data</code> 或 <code>p-&gt;next</code> 前就必须问一句“<code>p</code> 是不是空”。这是链表代码题的第一大崩溃来源，也是阅卷最爱看的边界处理。</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>场景</th><th>写法</th><th>为什么</th></tr></thead><tbody>
+<tr><td>遍历所有结点</td><td><code>while (p != NULL) { ... p = p-&gt;next; }</code></td><td>到 <code>NULL</code> 停，不能写 <code>while(p-&gt;next)</code> 否则最后一个结点处理不到/空表崩溃</td></tr>
+<tr><td>删除 <code>p</code> 的后继</td><td><code>while (p-&gt;next != NULL &amp;&amp; p-&gt;next-&gt;data != e)</code></td><td>既要 <code>p-&gt;next</code> 存在才比较 <code>p-&gt;next-&gt;data</code>，否则空指针</td></tr>
+<tr><td>取第 i 个结点</td><td><code>while (p &amp;&amp; j &lt; i) { p = p-&gt;next; ++j; } if (!p || j &gt; i) return ERROR;</code></td><td>表长不足时 <code>p</code> 会变成 <code>NULL</code>，必须判 <code>!p</code></td></tr>
+<tr><td>找中间结点快慢指针</td><td><code>while (fast != NULL &amp;&amp; fast-&gt;next != NULL)</code></td><td><code>fast-&gt;next-&gt;next</code> 前必须保证 <code>fast-&gt;next</code> 非空，顺序不能反</td></tr>
+<tr><td>删除第 i 个结点</td><td><code>while (p-&gt;next &amp;&amp; j &lt; i - 1) ...; if (!p-&gt;next) return ERROR;</code></td><td>第 i 个结点不存在时，<code>p</code> 停在最后一个结点，<code>p-&gt;next == NULL</code></td></tr>
+</tbody></table></div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：<code>while (p-&gt;next != NULL)</code> 在<b>空表</b>时若 <code>p == NULL</code> 会直接崩溃；必须先保证 <code>p</code> 非空，或写成 <code>while (p != NULL &amp;&amp; p-&gt;next != NULL)</code>。另外 C 语言 <code>&amp;&amp;</code> 是短路求值，<b>把可能为空的判断写在前面</b>，例如 <code>p &amp;&amp; p-&gt;data == e</code>，顺序反过来就可能先解引用空指针。</div></div></div></div>
+  </div>
+</section>`
   },
-
-  /* ==================== 0.3 值传递 / 指针 / 引用 ==================== */
-  "s0-3": {
+  /* ==================== s0-6 为什么链表题总要写 LinkList &L 或 LinkList *L ==================== */
+  "s0-6": {
     codes: {
-      c1: {
-        name: "swap_value.c", hl: [3, 4, 5], src: String.raw`void swap(int x, int y)   /* 值传递：x、y 是 a、b 的"复印件" */
-{
-    int t = x;            /* ★改的是复印件 */
-    x = y;
-    y = t;
-}                         /* 函数一结束，复印件被销毁，a、b 纹丝不动 */
-
-int main(void) {
-    int a = 1, b = 2;
-    swap(a, b);
-    printf("%d %d\n", a, b);   /* 输出 1 2 —— 交换失败！ */
-}`
-      },
-      c2: {
-        name: "swap_ptr.c", hl: [3, 4, 5], src: String.raw`void swap(int *x, int *y)  /* 指针传递：x 收到的是 a 的地址 */
-{
-    int t = *x;            /* ★按地址去 a 的格子里取 1 */
-    *x = *y;               /* ★把 b 的值写进 a 的格子 */
-    *y = t;                /* ★把 1 写进 b 的格子 */
-}
-/* 关键：函数里改的不是 x、y 本身，而是它们"指向的格子" */
-
-int main(void) {
-    int a = 1, b = 2;
-    swap(&a, &b);          /* 传地址 */
-    printf("%d %d\n", a, b);   /* 输出 2 1 —— 成功 */
-}`
-      },
-      c3: {
-        name: "swap_ref.cpp", hl: [1, 3], src: String.raw`void swap(int &x, int &y)  /* 引用传递（C++）：x 就是 a 的"别名" */
-{
-    int t = x;   /* 这里的 x 不是复印件，就是 a 本人 */
-    x = y;
-    y = t;
-}
-/* 调用时和值传递写法一样：swap(a, b); 不用写 & */
-
-/* 教材里到处出现的 InitList(LinkList &L) 就是这种写法。
-   纯 C 没有引用，等价写法是二级指针：
-   void InitList(LinkList *L) { *L = (LNode*)malloc(sizeof(LNode)); (*L)->next = NULL; }
-   调用：InitList(&L); */`
-      },
-      c4: {
-        name: "initlist.c", hl: [3, 12], src: String.raw`/* ===== 版本 A：教材写法（C++ 引用）===== */
-void InitList(LinkList &L)          /* ★L 是实参的别名 */
-{
-    L = (LNode *)malloc(sizeof(LNode));  /* ★改的是"实参本身"：让它指向新头结点 */
-    if (L == NULL) return;               /* 申请失败保护 */
-    L->next = NULL;                      /* 头结点的 next 置空 = 空表 */
-}
-
-/* ===== 版本 B：如果不加 & ，会发生什么？===== */
-void InitList_WRONG(LinkList L)     /* 值传递：L 只是实参的复印件 */
-{
-    L = (LNode *)malloc(sizeof(LNode));  /* 只改了复印件 */
+      c1: { name: "initlist_wrong.c", src: String.raw`// ❌ 错误：传值，L 是副本
+void InitList_Wrong(LinkList L) {
+    L = new LNode;      // 只让局部副本指向新结点
     L->next = NULL;
-}   /* 函数返回后，实参仍然是 NULL —— 白干 */
+}
 
-/* ===== 版本 C：纯 C 的二级指针写法 ===== */
-void InitList_C(LinkList *L)
-{
-    *L = (LNode *)malloc(sizeof(LNode));
+int main() {
+    LinkList L = NULL;
+    InitList_Wrong(L);  // 调用后 main 的 L 仍然是 NULL！
+    // L->next = NULL;  // 崩溃：空指针访问
+    return 0;
+}` },
+      c2: { name: "initlist_ref.c", src: String.raw`// ✅ 写法 A：C++ 引用（教材/课件最常用）—— 形参 L 就是实参 L 的别名
+void InitList_Ref(LinkList &L) {
+    L = new LNode;      // 直接修改调用者的头指针
+    L->next = NULL;
+}
+
+// ✅ 写法 B：指针的指针（纯 C 可用）—— 传头指针变量的地址
+void InitList_Ptr(LinkList *L) {
+    *L = (LinkList)malloc(sizeof(LNode)); // 写回调用者的头指针
     if (*L == NULL) return;
     (*L)->next = NULL;
 }
-/* 调用：InitList_C(&L); */`
-      }
-    },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>🔥</i>考频雷达：全书最贵的一节</h3>
-  <div class="prose">
-    <p>这一节不直接出题，但它决定了你能不能<b>看懂教材上的每一段链表代码</b>，也决定了算法大题能不能写对。</p>
-    <ul>
-      <li>教材里满屏的 <code>InitList(LinkList &amp;L)</code>、<code>CreateList_H(LinkList &amp;L, ...)</code>——那个 <code>&amp;</code> 让无数人卡住。</li>
-      <li>历年算法大题的标准答案里，函数头都是 <code>void DeleteEqualNode(LinkList head, int n)</code> 这种<b>不带 &amp;</b> 的写法，为什么？</li>
-      <li>填空题「删除 p 的后继 s」答案是 <code>p-&gt;next = s-&gt;next</code>——为什么这样就能改到链？</li>
-    </ul>
-    <p class="small muted">看懂本节，上面三个问题的答案都是同一句话：<b>你改的是「指针指向的格子」还是「指针本身」？</b></p>
-  </div>
-</section>
 
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：复印件 / 门牌号 / 别名</h3>
-  <div class="analogy">
-    <span class="em">📄</span>
-    <div class="tx"><b>你要我帮你改一份文件，有三种给法：</b><br>
-    ① <b>值传递</b>：你把文件<b>复印</b>一份给我。我在复印件上怎么改，你的原件都不变。<br>
-    ② <b>指针传递</b>：你把<b>门牌号</b>给我。我拿着号去你家，直接在原件上改——改得动。<br>
-    ③ <b>引用传递</b>：你直接说「<b>我家就是你家</b>」。我写的每个字都落在你原件上，连"按门牌号找"这一步都省了。</div>
-  </div>
+int main() {
+    LinkList L1 = NULL, L2 = NULL;
+    InitList_Ref(L1);   // 直接传变量
+    InitList_Ptr(&L2);  // 传变量地址
+    return 0;
+}` }
+    },
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>0.6.1 问题的根源：改“头指针本身”还是改“头结点里的 next”</h3>
   <div class="prose">
-    <p>对应到 C 语言：函数调用时，<b>实参的值被复制一份给形参</b>——这是铁律，永远如此。</p>
-    <p>所以「指针传递能改到实参」并没有破坏铁律，而是：<b>被复制的那个值是地址，而地址指向的东西没被复制。</b>
-    你在函数里通过这个地址改的，是真正的原件。</p>
+<p><b>直觉</b>：</p>
+<ul>
+<li>如果函数只是沿着链表走、修改已有结点的 <code>next</code> 或 <code>data</code>，那么传 <code>LinkList L</code>（指针值）就够了，因为结点本身在堆上，大家通过地址都能改到它；</li>
+<li>但如果函数要<b>让调用者的头指针 <code>L</code> 指向一个新结点</b>（初始化空表、头插法建表、销毁后置空、逆置时可能换头），就必须让函数能修改“调用者那个指针变量 L 本身”。传值 <code>LinkList L</code> 只是复制了指针，函数里 <code>L = 新头结点</code> 只改了副本，调用者的 <code>L</code> 还是 <code>NULL</code> —— 这就是 Bug。</li>
+</ul>
+<p><b>错误示范与逐步追踪</b>：</p>
+<div class="code-slot" data-code="c1"></div>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>步骤</th><th>main 的 <code>L</code></th><th>函数形参 <code>L</code>（副本）</th><th>堆上新结点</th></tr></thead><tbody>
+<tr><td>调用前</td><td><code>NULL</code></td><td>—</td><td>—</td></tr>
+<tr><td>进入函数</td><td><code>NULL</code></td><td><code>NULL</code></td><td>—</td></tr>
+<tr><td><code>L = new LNode;</code></td><td><code>NULL</code>（没变）</td><td>指向新结点</td><td>已分配，但只有副本知道地址</td></tr>
+<tr><td>返回后</td><td><code>NULL</code></td><td>销毁</td><td>地址丢失 → <b>内存泄漏</b></td></tr>
+</tbody></table></div>
+<p><b>两种正确改法</b>：</p>
+<div class="code-slot" data-code="c2"></div>
   </div>
 </section>
 
 <section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：一句话判断「能不能改到实参」</h3>
-  <div class="formula">
-    <div class="lab">黄金判据</div>
-    <p style="margin:6px 0;font-size:15px"><b>看函数体里改的是 <code>L</code> 还是 <code>*L</code> / <code>L-&gt;x</code>。</b></p>
-    <p style="margin:6px 0;font-size:13.8px">
-    · 改 <code>L-&gt;next</code>、<code>p-&gt;data</code> → 改的是<b>别人家的东西</b>，传值就够（<code>LinkList L</code> 即可）<br>
-    · 改 <code>L</code> 本身（如 <code>L = malloc(...)</code>） → 改的是<b>指针自己</b>，必须 <code>LinkList &amp;L</code>（C++）或 <code>LinkList *L</code>（纯 C）</p>
-    <div class="note">教材为什么给所有链表函数都加 <code>&amp;</code>？因为<b>加了一劳永逸</b>——不管改不改指针本身都能用。这是工程习惯，不是语法必需。</div>
+  <h3 class="mt"><i>📐</i>0.6.2 什么时候用 <code>LinkList &amp;L</code>，什么时候用 <code>LinkList L</code></h3>
+  <div class="prose">
+<div class="tb-wrap"><table class="tb"><thead><tr><th>函数作用</th><th>是否改变调用者头指针 <code>L</code></th><th>推荐参数</th><th>例子</th></tr></thead><tbody>
+<tr><td>初始化空表</td><td>是（<code>L</code> 指向新头结点）</td><td><code>LinkList &amp;L</code></td><td><code>Status InitList(LinkList &amp;L)</code></td></tr>
+<tr><td>销毁链表</td><td>是（<code>L</code> 最终变 <code>NULL</code>）</td><td><code>LinkList &amp;L</code></td><td><code>void DestroyList(LinkList &amp;L)</code></td></tr>
+<tr><td>清空链表（保留头结点）</td><td>否（只改 <code>L-&gt;next</code>）</td><td><code>LinkList &amp;L</code> 或 <code>LinkList L</code> 都可</td><td><code>void ClearList(LinkList &amp;L)</code></td></tr>
+<tr><td>头插法/尾插法建表</td><td>是（初始化头结点）</td><td><code>LinkList &amp;L</code></td><td><code>void CreateList_F(LinkList &amp;L, int n)</code></td></tr>
+<tr><td>按位置插入/删除（带头结点）</td><td>否（改前驱的 <code>next</code>）</td><td><code>LinkList L</code> 即可（教材常写 <code>&amp;L</code>）</td><td><code>Status ListInsert(LinkList L, int i, ElemType e)</code> 或 <code>&amp;L</code></td></tr>
+<tr><td>求表长/取值/查找/遍历</td><td>否</td><td><code>LinkList L</code></td><td><code>int ListLength(LinkList L)</code></td></tr>
+<tr><td>不带头结点、在表头插入/删除</td><td>是（头指针可能变）</td><td><code>LinkList &amp;L</code> 或 <code>LinkList *L</code></td><td>链栈 <code>Push(LinkStack &amp;S, ...)</code></td></tr>
+</tbody></table></div>
+<div class="formula"><p><b>提示</b>：教材里哪怕不修改头指针也常写 <code>LinkList &amp;L</code>，这是因为习惯统一且无副作用；但<b>初始化、建表、销毁</b>这几个函数如果漏写 <code>&amp;</code>（或 <code>*</code>）一定是错的。 <b>纯 C 改法对照</b>：把代码里所有 <code>SqList &amp;L</code>、<code>LinkList &amp;L</code>、<code>ElemType &amp;e</code> 分别改成 <code>SqList *L</code>、<code>LinkList *L</code>、<code>ElemType *e</code>，函数体里 <code>L.xxx</code> 改 <code>L-&gt;xxx</code>、<code>L-&gt;next</code> 改 <code>(*L)-&gt;next</code>、<code>e = ...</code> 改 <code>*e = ...</code>，调用处加 <code>&amp;</code>。</p></div>
   </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>写法</th><th>形参是什么</th><th>能否改变实参指向</th><th>典型场景</th></tr></thead>
-    <tbody>
-      <tr><td class="mono">void f(LinkList L)</td><td>指针的<b>副本</b></td><td class="badge-no">不能</td><td>只遍历、只改结点内容（如 <code>L-&gt;next</code>）</td></tr>
-      <tr><td class="mono">void f(LinkList &amp;L)</td><td>实参的<b>别名</b>（C++）</td><td class="badge-ok">能</td><td>初始化、头插建表、销毁、逆置（可能要换头）</td></tr>
-      <tr><td class="mono">void f(LinkList *L)</td><td>指向指针的<b>指针</b>（纯 C）</td><td class="badge-ok">能（写 <code>*L</code>）</td><td>同上，纯 C 环境</td></tr>
-      <tr><td class="mono">void f(LNode n)</td><td>整个结点的<b>副本</b></td><td class="badge-no">不能</td><td>几乎不用（结构体拷贝代价大）</td></tr>
-    </tbody>
-  </table></div>
-</section>
+</section>`
+  },
+  /* ==================== s0-7 Status / ElemType / OK / ERROR 约定 ==================== */
+  "s0-7": {
+    codes: {
+      c1: { name: "s0_7_code1.c", src: String.raw`#include <stdio.h>
+#include <stdlib.h>
 
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：三步判断函数能不能生效</h3>
-  <div class="sop">
-    <div class="st"><b>找函数头：</b>形参有没有 <code>&amp;</code>、有没有 <code>*</code>？没有 → 形参全是副本。</div>
-    <div class="st"><b>看赋值目标：</b>函数体里对形参写的赋值语句，左边是 <code>L</code> 还是 <code>L-&gt;…</code> 还是 <code>*L</code>？</div>
-    <div class="st"><b>下结论：</b>左边是 <code>L</code>（光杆）→ 实参不变；左边带 <code>-&gt;</code> 或 <code>*</code> → 实参指向的内容变了。</div>
+// 1. 函数结果状态代码
+#define OK 1            // 操作成功
+#define ERROR 0         // 操作失败（如位置不合法、表空）
+#define OVERFLOW -2     // 内存分配失败（溢出）
+
+// 2. Status 是函数返回类型，值取上面的状态码
+typedef int Status;
+
+// 3. 数据元素类型约定为 ElemType，具体是什么由使用者自己定义
+typedef int ElemType;   // 本课程默认用 int 当元素类型；也可改成 char/float/结构体` },
+      c2: { name: "getelem.c", src: String.raw`// 取顺序表第 i 个元素：返回值表示成功与否，元素值通过引用参数 e 带回
+// （SqList 结构体定义见第 2 章 2.2.2 节：含 elem、length、listsize 三个成员）
+Status GetElem(SqList L, int i, ElemType &e) {
+    if (i < 1 || i > L.length) return ERROR; // 位置不合法
+    e = L.elem[i - 1];                        // 第 i 个元素在数组下标 i-1
+    return OK;
+}` }
+    },
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>0.7.1 教材“类 C 语言”固定开头</h3>
+  <div class="prose">
+<p>严蔚敏版教材用一组统一约定描述算法，读代码/写代码前先把下面这段“模板”看懂：</p>
+<div class="code-slot" data-code="c1"></div>
+<p><b>用法约定</b>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>约定</th><th>含义</th><th>例子</th></tr></thead><tbody>
+<tr><td><code>Status</code></td><td>函数返回值表示“成功/失败”，不直接返回数据</td><td><code>Status ListInsert(SqList &amp;L, int i, ElemType e)</code></td></tr>
+<tr><td><code>ElemType &amp;e</code>（或 <code>ElemType *e</code>）</td><td>需要“带回”的数据通过引用/指针参数传出</td><td><code>Status GetElem(SqList L, int i, ElemType &amp;e)</code></td></tr>
+<tr><td><code>OK</code></td><td>操作成功，返回 1</td><td><code>return OK;</code></td></tr>
+<tr><td><code>ERROR</code></td><td>操作失败，返回 0</td><td><code>if (i &lt; 1 || i &gt; L.length) return ERROR;</code></td></tr>
+<tr><td><code>OVERFLOW</code></td><td>申请内存失败</td><td><code>if (!L.elem) return OVERFLOW;</code></td></tr>
+<tr><td><code>bool</code>/<code>int</code></td><td>布尔类操作直接返回真/假</td><td><code>bool StackEmpty(SqStack S)</code></td></tr>
+</tbody></table></div>
+<p><b>典型函数长什么样</b>：</p>
+<div class="code-slot" data-code="c2"></div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：</div></div>
+<ol>
+<li><code>Status</code> 函数的返回值不要拿来当元素值用；元素值通过 <code>ElemType &amp;e</code> 带回；</li>
+<li><code>OVERFLOW</code> 是负数 <code>-2</code>，在 <code>if (InitList(L) != OK)</code> 这种判断里要写清楚，别用 <code>if (!InitList(L))</code> 混着判断（<code>ERROR==0</code>、<code>OVERFLOW==-2</code> 都不是 <code>OK</code>）；</li>
+<li>数组下标从 0 开始，教材位置从 1 开始：<code>elem[i-1]</code> 千万别写成 <code>elem[i]</code>；</li>
+<li>考试写算法题时，开头可以把 <code>#define</code>、<code>typedef struct</code> 一起写上，结构分更稳。</li>
+</ol></div></div>
   </div>
-  <div class="prose"><p class="small muted">用这个 SOP 去看教材任何一段链表代码，30 秒就能判断它到底改了什么。这也是「改错题」的通用解法。</p></div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：三个 swap 与三个 InitList</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">① 值传递：<b>交换失败</b>。这就是先修教程【案例 8】要解决的那个问题。</p></div>
-  <div class="code-slot" data-code="c2"></div>
-  <div class="prose"><p class="small">② 指针传递：<b>成功</b>。注意函数里写的是 <code>*x</code> 而不是 <code>x</code>——这一个星号是全节的灵魂。</p></div>
-  <div class="code-slot" data-code="c3"></div>
-  <div class="prose"><p class="small">③ 引用传递：调用处不写 <code>&amp;</code>，函数里也不写 <code>*</code>，因为 <code>x</code> 就是 <code>a</code>。</p></div>
-  <div class="code-slot" data-code="c4"></div>
-  <div class="prose"><p class="small">④ 三个 InitList 摆在一起，你就能一眼看出：<b>只有带 <code>&amp;</code> 或 <code>*</code> 的版本才真的把 L 指向了新结点。</b></p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：以为「传了指针就一定改得动」。</b>
-  <code>void f(LinkList L) { L = (LNode*)malloc(...); }</code> —— 传的确实是指针，但改的是<b>指针自己（副本）</b>，实参照样是 NULL。
-  <b>「传指针」和「改指针指向的东西」是两件事。</b></div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：在纯 C 里照抄教材的 <code>&amp;L</code>。</b>
-  <code>&amp;</code> 是 C++ 语法，<code>.c</code> 文件里编译不过（MSVC 会报「此处需要类型说明符」之类）。
-  <b>纯 C 请改用 <code>LinkList *L</code> + <code>*L</code>，调用时写 <code>InitList(&amp;L)</code>。</b></div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：二级指针少写一个星号。</b>
-  <code>void InitList(LinkList *L) { L = malloc(...); }</code> —— 少写的这个 <code>*</code> 让整段失效。
-  口诀：<b>二级指针，赋值要带星</b>（<code>*L = …</code>，成员访问写 <code>(*L)-&gt;next</code>）。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 教材写 <code>void ListInsert(LinkList &amp;L, int i, ElemType e)</code>，这里的 <code>&amp;</code> 是必需的吗？</summary>
-    <div class="ex-body">
-      <p><b>不是必需的</b>，但也没错。因为 <code>ListInsert</code> 只改 <code>L-&gt;next</code> 这类成员，不改 <code>L</code> 本身，
-      所以写成 <code>LinkList L</code> 完全一样能工作。</p>
-      <p>而 <code>InitList(LinkList &amp;L)</code> 里的 <code>&amp;</code> <b>是必需的</b>——因为它要执行 <code>L = malloc(...)</code>，把实参本身指出去。</p>
-      <p class="small muted">考试答题建议：按教材统一写 <code>&amp;</code>，既不会错，也和评分标准一致；但你要<b>心里清楚</b>哪些是必需的。</p>
-    </div>
-  </details>
-  <details class="ex"><summary>例 2 ｜ 下面函数调用后，主函数里的 L 是什么？<br><code>void f(LinkList L){ L = (LNode*)malloc(sizeof(LNode)); L-&gt;data = 1; }</code></summary>
-    <div class="ex-body">
-      <p><b>L 仍然是原来的值（可能是 NULL）</b>，并且<b>内存泄漏</b>了——新申请的结点没有任何人记得它的地址。</p>
-      <p>这是最典型的「值传递 + 改指针本身」错误。改法：<code>void f(LinkList &amp;L)</code>。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s0-3-q1" data-ans="A">
-    <div class="q-head"><span class="qn">1</span><span>已知 <code>void Del(LinkList L, int x)</code> 内部执行 <code>L-&gt;next = L-&gt;next-&gt;next;</code>（删除首元结点），调用后主函数中的链表（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>首元结点确实被删除，因为改的是 L 指向的结点</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>不变，因为 L 是值传递</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>编译错误，必须写成 LinkList &amp;L</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>整个链表丢失</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>形参 L 是副本，但副本和实参<b>指向同一个头结点</b>。改 <code>L-&gt;next</code> 改的是那个头结点的成员，所以实参看到的链确实变了。这正是「改别人家的东西，传值就够」。</div>
+</section>`
+  },
+  /* ==================== s0-8 本章题眼、考前 3 分钟速记与自测 ==================== */
+  "s0-8": {
+    codes: {
+      c1: { name: "f.c", src: String.raw`void f(int a, int b) { int t = a; a = b; b = t; }
+int main() { int x = 1, y = 2; f(x, y); return 0; }` },
+      c2: { name: "s0_8_code2.c", src: String.raw`int a[4] = {5, 6, 7, 8};
+int *p = a + 1;
+printf("%d %d", *p, *(p + 2));` },
+      c3: { name: "initlist.c", src: String.raw`void InitList(LinkList L) {
+    L = new LNode;
+    L->next = NULL;
+}` },
+      c4: { name: "s0_8_code4.c", src: String.raw`int *a = (int *)calloc(3, sizeof(int)); // 假设分配成功
+a[1] = 5;
+printf("%d %d %d\n", a[0], a[1], a[2]);
+free(a);
+a = NULL;` },
+      c5: { name: "s0_8_code5.c", src: String.raw`s->next = ____①____;
+____②____ = s;` },
+      c6: { name: "s0_8_code6.c", src: String.raw`LinkList q = ____③____;
+p->next = ____④____;
+delete q;` }
+    },
+    html: String.raw`<section class="mod" data-k="freq">
+  <h3 class="mt"><i>🔥</i>0.8 本章题眼对照表</h3>
+  <div class="prose">
+<div class="tb-wrap"><table class="tb"><thead><tr><th>看到题眼/代码写法</th><th>立刻想到</th><th>关键结论</th></tr></thead><tbody>
+<tr><td>函数要交换两个变量 / 带回结果</td><td>传指针 <code>int *</code> 或引用 <code>int &amp;</code></td><td>传值改不了实参</td></tr>
+<tr><td>函数里写 <code>L = new LNode</code> 且要影响主函数</td><td>参数必须 <code>LinkList &amp;L</code> 或 <code>LinkList *L</code></td><td>否则只改副本，还内存泄漏</td></tr>
+<tr><td><code>p-&gt;data</code> 和 <code>p.data</code> 怎么选</td><td>指针用 <code>-&gt;</code>，变量用 <code>.</code></td><td><code>(*p).data</code> 等价 <code>p-&gt;data</code></td></tr>
+<tr><td><code>typedef struct LNode {...} LNode, *LinkList;</code></td><td><code>LNode</code> 是结点类型，<code>LinkList</code> 是结点指针类型</td><td>结构体内部自引用写 <code>struct LNode *next</code></td></tr>
+<tr><td>运行时才知道要多大空间</td><td><code>malloc/calloc/realloc</code> + <code>free</code></td><td>判空、<code>realloc</code> 用临时指针、<code>free</code> 后置空</td></tr>
+<tr><td>删除结点/销毁链表</td><td>先保存再摘链再释放</td><td>只改指针不 <code>free</code> 会内存泄漏</td></tr>
+<tr><td>遍历链表</td><td><code>while (p != NULL)</code></td><td>访问 <code>p-&gt;next-&gt;data</code> 前先保证 <code>p-&gt;next != NULL</code></td></tr>
+<tr><td>返回值 <code>OK/ERROR</code>，元素通过 <code>ElemType &amp;e</code> 带回</td><td>教材 <code>Status</code> 约定</td><td><code>elem[i-1]</code> 对应第 i 个元素</td></tr>
+</tbody></table></div>
   </div>
 </section>
 
 <section class="mod" data-k="ref">
-  <h3 class="mt"><i>🔗</i>关联往年真题</h3>
-  <a class="examref" href="#/exam/2018_2019"><span class="yr">2018-19</span><span class="qt">填空 2：把 s 插入 p 之后的语句（考的就是「改 next 指针」）</span><span class="ar">→</span></a>
-  <a class="examref" href="#/exam/2019_2020"><span class="yr">2019-20</span><span class="qt">填空 2：删除 p 的后继 s 的语句</span><span class="ar">→</span></a>
-  <a class="examref" href="#/exam/2020_2021"><span class="yr">2020-21</span><span class="qt">算法题第 2 问：写出结点类型定义（2 分）</span><span class="ar">→</span></a>
-</section>
-`
-  },
-
-  /* ==================== 0.4 malloc / free / 野指针 ==================== */
-  "s0-4": {
-    codes: {
-      c1: {
-        name: "malloc_node.c", hl: [3, 4], src: String.raw`#include <stdlib.h>   /* malloc、free 都在这里 */
-
-LNode *s = (LNode *)malloc(sizeof(LNode));
-/*  ↑            ↑        ↑
-    强转类型      申请      要几个字节：一个结点的大小
-    malloc 返回 void*，必须强转成你要的指针类型 */
-
-if (s == NULL) {          /* ★申请可能失败（内存不足），必须判空 */
-    printf("内存申请失败\n");
-    return;
-}
-s->data = 12;             /* 现在这块内存归你了，可以放心用 */
-s->next = NULL;           /* ★新结点的 next 一定要手动置空 */
-/* ……使用…… */
-free(s);                  /* ★不用了要还给系统 */
-s = NULL;                 /* ★释放后置空，防止变成野指针 */`
-      },
-      c2: {
-        name: "broken_chain.c", hl: [4, 5, 6], src: String.raw`/* 场景：在 p 之后插入 s，但顺序写反了 */
-s->next = p->next;   /* ✔ 正确顺序：先让 s 接住后半段 */
-p->next = s;         /* ✔ 再让 p 指向 s */
-
-/* ❌ 错误顺序演示 */
-p->next = s;         /* ★第 1 句：p 原来的后继地址被覆盖，后半段从此失联 */
-s->next = p->next;   /* ★第 2 句：p->next 现在就是 s，于是 s->next = s —— 自环！ */
-/* 结果：链表在 p 处断成两截，后半段内存再也无法访问 = 内存泄漏 + 断链 */`
-      },
-      c3: {
-        name: "leak.c", hl: [2, 3, 4], src: String.raw`/* 销毁整条链表：头结点也要 free，且不能先 free 再取 next */
-void DestroyList(LinkList L)
-{
-    LNode *p = L;
-    while (p != NULL) {
-        LNode *q = p->next;   /* ★先记住下一个 */
-        free(p);              /* 再释放当前 */
-        p = q;                /* 最后前进 */
-    }
-}
-/* 反例：free(p); p = p->next;  —— p 已释放，再读 p->next 是"使用已释放内存" */`
-      }
-    },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>🔥</i>考频雷达：官方答案里的两个 bug 就出在这里</h3>
+  <h3 class="mt"><i>🎯</i>0.9 🎯 考前 3 分钟速记</h3>
   <div class="prose">
-    <p>2019-20 与 2020-21 算法题的官方参考答案，有两处典型的堆内存错误（<b>本书会在对应处用红字标出</b>）：</p>
-    <ul>
-      <li><code>t = new int[n+1];</code> 之后写 <code>for(i=0;i&lt;n;i++) *(t+i)=0;</code>——申请了 n+1 个，只清了 n 个。</li>
-      <li>删除分支里先 <code>delete p;</code> 紧接着又访问 <code>p</code>——典型的「使用已释放内存」。</li>
-    </ul>
-    <p class="small muted">你要做的是：<b>按官方答案的踩分点拿分，但按正确写法写代码。</b>本节教你分清这两者的边界。</p>
+<ol>
+<li><b>数组下标从 0 开始</b>，教材“第 i 个元素”对应 <code>a[i-1]</code>。</li>
+<li><b>传值改不了实参；传指针 <code>int *p</code> 用 <code>*p</code> 改；C++ 引用 <code>int &amp;r</code> 直接改</b>。</li>
+<li><code>&amp;x</code> 取地址，<code>*p</code> 取 p 所指的值；<code>p+1</code> 跳一个<b>元素类型</b>的大小。</li>
+<li>结构体：<b>变量用 <code>.</code>，指针用 <code>-&gt;</code></b>；<code>(*p).data</code> 等价 <code>p-&gt;data</code>。</li>
+<li><code>typedef struct LNode { ElemType data; struct LNode *next; } LNode, *LinkList;</code>：<code>LinkList</code> 是指针类型。</li>
+<li><code>malloc(n*sizeof(T))</code> 不初始化；<code>calloc(n,sizeof(T))</code> 全清 0；<code>realloc(p,newSize)</code> 扩容可能搬家并有复制；用完 <code>free</code> 并置 <code>NULL</code>。</li>
+<li>每次动态分配后<b>判空</b>；<code>realloc</code> 用临时指针接返回值，防止失败丢原指针。</li>
+<li>删除结点三步：<code>q = p-&gt;next; p-&gt;next = q-&gt;next; free/delete q;</code>。</li>
+<li>遍历链表/访问 <code>p-&gt;next</code> 前先判空：<code>while (p)</code>、<code>while (p &amp;&amp; p-&gt;next)</code>、<code>if (p &amp;&amp; p-&gt;data == e)</code>。</li>
+<li>要修改调用者的头指针 <code>L</code> 本身：参数写 <code>LinkList &amp;L</code>（C++）或 <code>LinkList *L</code>（纯 C，调用传 <code>&amp;L</code>，内部用 <code>(*L)-&gt;next</code>）。</li>
+<li>教材约定：<code>#define OK 1 / ERROR 0 / OVERFLOW -2</code>，<code>typedef int Status;</code>，<code>typedef int ElemType;</code>；元素通过 <code>ElemType &amp;e</code> 带回，成功返回 <code>OK</code>。</li>
+</ol>
   </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：栈是「自动储物柜」，堆是「自己租的仓库」</h3>
-  <div class="analogy">
-    <span class="em">🏬</span>
-    <div class="tx"><b>栈区（stack）</b>像游泳馆的<b>临时储物柜</b>：进场自动分配，散场自动收回。局部变量、函数参数都住这。
-    特点是<b>快、小、自动</b>，但一出函数就没了。<br><br>
-    <b>堆区（heap）</b>像你在外面<b>租的仓库</b>：要用 <code>malloc</code> 去租，用 <code>free</code> 去退。
-    <b>你不退租，它就一直占着</b>（内存泄漏）；退了租还留着钥匙去开门，就是<b>野指针</b>。</div>
-  </div>
-  <div class="prose">
-    <p>为什么链表必须用堆？因为链表要在<b>运行时</b>动态增加结点，而栈上的变量作用域一结束就销毁了。
-    <b>用 <code>malloc</code> 申请的结点，只要你不再 <code>free</code>，它就一直在——这才让「链」能跨函数存活。</b></p>
-  </div>
-</section>
-
-<section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：五个必须分清的名词</h3>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>名词</th><th>是什么</th><th>后果</th></tr></thead>
-    <tbody>
-      <tr><td><b>空指针 NULL</b></td><td>明确「不指向任何地方」的指针，值为 0</td><td>安全，可以判断 <code>if (p == NULL)</code></td></tr>
-      <tr><td><b>野指针</b></td><td>未初始化、或 free 后未置空的指针，值是垃圾</td><td><b>崩溃 / 悄悄改坏别的变量</b>，最难查的 bug</td></tr>
-      <tr><td><b>悬空指针</b></td><td>指向已 <code>free</code> 掉的内存的指针</td><td>读写它属于「使用已释放内存」，行为未定义</td></tr>
-      <tr><td><b>内存泄漏</b></td><td>申请了但永远没人 <code>free</code></td><td>程序越跑越占内存，长跑必崩</td></tr>
-      <tr><td><b>断链</b></td><td>改 <code>next</code> 的顺序错了，后半段无人指向</td><td>链表逻辑上"丢了"结点，且泄漏</td></tr>
-    </tbody>
-  </table></div>
-  <div class="formula">
-    <div class="lab">malloc 与 new 的对照（教材混用两种，别慌）</div>
-    <p style="margin:6px 0;font-size:13.8px">
-    <code>LNode *s = (LNode*)malloc(sizeof(LNode));</code>　　← 纯 C<br>
-    <code>LNode *s = new LNode;</code>　　　　　　　　　　← C++（教材也这么写）<br>
-    <code>free(s);</code>　← 配 malloc　　｜　　<code>delete s;</code>　← 配 new
-    </p>
-    <div class="note">两者<b>不能混用</b>：<code>malloc</code> 配 <code>delete</code>、<code>new</code> 配 <code>free</code> 都是未定义行为。考试里写哪种都行，<b>只要前后配对</b>。</div>
-  </div>
-  <div class="mnemonic"><b>五步口诀：</b>申请 → 判空 → 使用 → 释放 → 置空</div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：这段代码会不会出事？</h3>
-  <div class="sop">
-    <div class="st"><b>找 malloc：</b>每一处 <code>malloc</code> 有没有判 <code>NULL</code>？</div>
-    <div class="st"><b>找 free：</b>每一个 <code>free</code> 之后，指针有没有置 <code>NULL</code>？之后还有没有再用它？</div>
-    <div class="st"><b>找配对：</b>申请了几块内存，释放了几块？链表的每个结点都释放了吗（包括头结点）？</div>
-    <div class="st"><b>找断链：</b>凡是出现 <code>p-&gt;next = ?</code> 的地方，问一句「原来的 <code>p-&gt;next</code> 还有别人记着吗」？</div>
-  </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：正确地造一个结点、正确地弄断一条链</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">这 10 行是「造结点」的标准动作，五步一个都不能少。</p></div>
-  <div class="code-slot" data-code="c2"></div>
-  <div class="prose"><p class="small">这就是<b>断链</b>的全过程。第 2 句 <code>s-&gt;next = p-&gt;next</code> 里的 <code>p-&gt;next</code> 已经变成 s 自己了。
-  去「可视化实验室 → 单链表 → ❌ 错误顺序演示」亲眼看一遍，比读十遍文字管用。</p></div>
-  <div class="code-slot" data-code="c3"></div>
-  <div class="prose"><p class="small">销毁链表也有顺序：<b>先记下一个，再释放当前</b>。顺序反了就是标准的使用已释放内存。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：<code>malloc(sizeof(LNode*))</code>。</b>
-  这是「一个指针的大小」（8 字节），不是「一个结点的大小」（通常 16 字节）。<b>少了那个星号才是对的。</b>
-  记法：<code>sizeof(类型)</code>，你要的是一整个结点的空间，所以写 <code>sizeof(LNode)</code>。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：free 之后继续用。</b>
-  <code>free(p); printf("%d", p-&gt;data);</code> —— 释放的是那块内存，p 这个变量还在，但它指向的东西已经不属于你了。
-  <b>free 之后只做一件事：置 NULL。</b></div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：只 free 了首元结点，忘了头结点。</b>
-  带头结点的链表有 n+1 个结点，要 free n+1 次。考试不考这个细节，但写代码时漏了就是泄漏。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 4：把 <code>p = NULL</code> 当成「删除了结点」。</b>
-  那只是把这个<b>指针变量</b>清空，结点还老老实实躺在堆里，谁也找不到它了——纯泄漏。</div></div>
 </section>
 
 <section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 下面这段代码有几处问题？<br><code>LNode *p = malloc(sizeof(LNode*)); p-&gt;data = 1; free(p); p-&gt;next = NULL;</code></summary>
-    <div class="ex-body">
-      <p><b>三处</b>：</p>
-      <ul>
-        <li><code>sizeof(LNode*)</code> 只申请了 8 字节（应为 <code>sizeof(LNode)</code>），写 <code>p-&gt;data</code> 就越界了。</li>
-        <li>没有判 <code>p == NULL</code>。</li>
-        <li><code>free(p)</code> 之后又写 <code>p-&gt;next</code>，使用已释放内存。</li>
-      </ul>
-    </div>
-  </details>
-  <details class="ex"><summary>例 2 ｜ 为什么销毁链表时不能写 <code>free(p); p = p-&gt;next;</code>？</summary>
-    <div class="ex-body">
-      <p>因为 <code>free(p)</code> 之后，<code>p-&gt;next</code> 所读的那块内存<b>已经归还给系统</b>，内容可能已被改写（甚至被别的程序占用）。
-      你读到的可能是垃圾地址，下一轮循环就会崩。</p>
-      <p><b>正确</b>：<code>q = p-&gt;next; free(p); p = q;</code>——先把"下一步"抄在手上，再退租。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s0-4-q1" data-ans="B">
-    <div class="q-head"><span class="qn">1</span><span>在 p 所指结点之后插入 s 所指结点，正确的语句顺序是（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span><code>p-&gt;next = s; s-&gt;next = p-&gt;next;</code></span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span><code>s-&gt;next = p-&gt;next; p-&gt;next = s;</code></span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span><code>s-&gt;next = p; p-&gt;next = s;</code></span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span><code>p-&gt;next = s-&gt;next; s-&gt;next = p;</code></span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>A 先改 p-&gt;next，导致后半段丢失且 s-&gt;next 指向自己；C 把 s 插到了 p 前面；D 逻辑完全反了。
-    <b>这是 2018-19 填空 2 的原题，答案就是 B。</b></div>
+  <h3 class="mt"><i>🧪</i>0.10 🧪 自测题（8 题，附答案与简解）</h3>
+  <div class="quiz" data-q="s0-8-q1" data-ans="B">
+  <div class="q-head"><span class="qn">1</span><span>【选择】下列函数调用后，<code>main</code> 中 <code>x</code>、<code>y</code> 的值能否被交换？</span></div>
+<div style="padding:0 15px 6px"><div class="code-slot" data-code="c1"></div></div>
+  <div class="q-opts">
+    <button class="q-opt" data-k="A"><span class="k">A</span><span>能，<code>x=2, y=1</code></span></button>
+    <button class="q-opt" data-k="B"><span class="k">B</span><span>不能，<code>x=1, y=2</code></span></button>
+    <button class="q-opt" data-k="C"><span class="k">C</span><span>编译错误</span></button>
+    <button class="q-opt" data-k="D"><span class="k">D</span><span>不确定</span></button>
   </div>
-</section>
-`
-  },
-
-  /* ==================== 0.5 数组与指针、递归调用栈 ==================== */
-  "s0-5": {
-    codes: {
-      c1: {
-        name: "array_ptr.c", hl: [3, 6], src: String.raw`int a[5] = {10, 20, 30, 40, 50};
-int *p = a;            /* 数组名 = 首元素地址 = &a[0] */
-
-printf("%d\n", a[2]);      /* 30 */
-printf("%d\n", *(a + 2));  /* 30 —— 完全等价！a[i] 本质就是 *(a+i) */
-printf("%d\n", *(p + 2));  /* 30 */
-printf("%d\n", p[2]);      /* 30 —— 指针也能用下标写法 */
-
-/* 注意：p 是变量可以 p++；a 是"常量指针"，a++ 编译不过 */
-p++;                       /* ✔ p 现在指向 a[1] */
-/* a++; */                 /* ✘ 数组名不能被赋值 */`
-      },
-      c2: {
-        name: "sizeof_trap.c", hl: [4, 9], src: String.raw`void f(int arr[])      /* 形参写成数组，实际退化成 int * */
-{
-    printf("%d\n", (int)sizeof(arr));   /* ★输出 8（指针大小），不是 20！ */
-}
-
-int main(void) {
-    int a[5] = {1,2,3,4,5};
-    printf("%d\n", (int)sizeof(a));         /* 20 = 5 × 4，这才对 */
-    f(a);
-    int n = sizeof(a) / sizeof(a[0]);       /* ★求长度必须在"数组还在"的地方算 */
-    printf("%d\n", n);                      /* 5 */
-}`
-      },
-      c3: {
-        name: "recursion.c", hl: [3, 4, 5], src: String.raw`/* 递归三要素：① 出口 ② 规模缩小 ③ 用子问题的解组装答案 */
-int fact(int n)
-{
-    if (n <= 1) return 1;        /* ★① 出口：必须有，否则无限递归→栈溢出 */
-    return n * fact(n - 1);      /* ★② 规模从 n 缩到 n-1  ③ 用 n × 子结果 */
-}
-
-/* 每一层调用都在"系统栈"上压一帧：保存参数 n、返回地址、局部变量 */
-/* fact(5) 的栈：fact(5) → fact(4) → fact(3) → fact(2) → fact(1) 共 5 帧 */
-/* 到出口后逐层"弹栈"返回：1 → 2 → 6 → 24 → 120 */`
-      },
-      c4: {
-        name: "recursion_array.c", hl: [4, 5], src: String.raw`/* 递归求数组最大值：把"整个数组"变成"首元素 vs 剩余部分" */
-int maxOf(int a[], int n)      /* n 表示考察前 n 个元素 */
-{
-    if (n == 1) return a[0];                 /* ★出口：只剩一个元素 */
-    int m = maxOf(a, n - 1);                 /* ★子问题：前 n-1 个的最大值 */
-    return a[n - 1] > m ? a[n - 1] : m;      /* ★组装：和最后一个比 */
-}
-/* 这个"把区间缩小一个"的思路，就是第 5 章二叉树递归遍历的雏形 */`
-      }
-    },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>🔥</i>为什么这一节要放在第 0 章最后？</h3>
-  <div class="prose">
-    <p>因为它是后面三大块的<b>公共地基</b>：</p>
-    <ul>
-      <li><b>第 4 章数组地址换算</b>：<code>A[i][j]</code> 的公式本质就是 <code>*(*(A+i)+j)</code> 的字节化。</li>
-      <li><b>第 5 章二叉树遍历</b>：三种遍历都是递归，看不懂「函数调用 = 压栈」就永远背不下来。</li>
-      <li><b>第 8 章快速排序</b>：<code>QuickSort(a, low, p-1)</code> 自己调自己两次，全靠递归直觉。</li>
-    </ul>
+  <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
+  <div class="q-exp"><b>解析：</b><b>B</b>。<code>swap_val</code> 传值，形参 <code>a、b</code> 是副本，交换副本不影响 <code>x、y</code>。</div>
+</div>
+<details class="ex"><summary>第 2 题（填空） ｜ 阅读代码，输出结果是 <code>______</code>。</summary>
+  <div class="ex-body">
+<div class="code-slot" data-code="c2"></div>
+<p><b>参考答案与解析：</b></p><p><b><code>6 8</code></b>。<code>p = a + 1</code> 指向 <code>a[1]=6</code>；<code>p+2 = a+3</code> 指向 <code>a[3]=8</code>。</p>
   </div>
-</section>
+</details>
+<div class="quiz" data-q="s0-8-q2" data-ans="D">
+  <div class="q-head"><span class="qn">3</span><span>【选择】已知 <code>LinkList L;</code>（<code>typedef struct LNode {...} LNode, *LinkList;</code>），下列写法正确的是（ ）。</span></div>
 
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：数组是「连号储物柜」</h3>
-  <div class="analogy">
-    <span class="em">🔢</span>
-    <div class="tx"><b>数组 = 一整排连号的柜子。</b>知道第一个的门牌号（首地址），又知道每个柜子多宽（类型大小），
-    就能算出任何一个的门牌号：<b>第 i 个 = 首地址 + i × 柜宽</b>。<br><br>
-    所以 <code>a[i]</code> 和 <code>*(a+i)</code> 是<b>同一件事的两种写法</b>——不是"差不多"，是完全等价。
-    这也解释了为什么数组下标从 0 开始：从 0 开始，<code>a[0]</code> 就是首地址本身，公式最干净。</div>
+  <div class="q-opts">
+    <button class="q-opt" data-k="A"><span class="k">A</span><span><code>L.data = 1;</code></span></button>
+    <button class="q-opt" data-k="B"><span class="k">B</span><span><code>L-&gt;data = 1;</code></span></button>
+    <button class="q-opt" data-k="C"><span class="k">C</span><span><code>L.next = NULL;</code></span></button>
+    <button class="q-opt" data-k="D"><span class="k">D</span><span><code>L = new LNode; L-&gt;next = NULL;</code></span></button>
   </div>
-  <div class="prose">
-    <h4>递归：函数自己调用自己，靠「栈」记住回家路</h4>
-    <p>每次调用都往系统栈上压一帧（参数、局部变量、返回地址）。递归到出口后，逐层弹栈返回。
-    <b>「递归 = 用栈实现的循环」</b>——这句话在第 3 章会被正式证明。</p>
+  <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
+  <div class="q-exp"><b>解析：</b><b>D</b>。<code>LinkList</code> 是 <code>LNode *</code> 指针类型：不能用 <code>.</code> 访问成员，必须用 <code>-&gt;</code>；A/B/C 均错（B 中 <code>L</code> 未指向合法结点就解引用）。</div>
+</div>
+<details class="ex"><summary>第 4 题（改错） ｜ 下面 <code>InitList</code> 想建立一个带头结点的空链表，但调用后 <code>main</code> 的 <code>L</code> 仍是 <code>NULL</code>，请指出原因并给出两种改法。</summary>
+  <div class="ex-body">
+<div class="code-slot" data-code="c3"></div>
+<p><b>参考答案与解析：</b></p><p>原因：<code>InitList(LinkList L)</code> 是<b>传值</b>，形参 <code>L</code> 只是实参的副本；函数内 <code>L = new LNode;</code> 只改了副本，调用者的 <code>L</code> 仍为 <code>NULL</code>，并且新结点地址丢失造成内存泄漏。 改法 ①（C++ 引用）：<code>void InitList(LinkList &amp;L) { L = new LNode; L-&gt;next = NULL; }</code> 改法 ②（纯 C 二级指针）：<code>void InitList(LinkList *L) { *L = (LinkList)malloc(sizeof(LNode)); if (*L) (*L)-&gt;next = NULL; }</code>，调用 <code>InitList(&amp;L);</code>。</p>
   </div>
-</section>
-
-<section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念</h3>
-  <div class="formula">
-    <div class="lab">数组与指针的三条铁律</div>
-    <p style="margin:6px 0;font-size:14px">
-    ① <code>a[i]</code> ≡ <code>*(a + i)</code> ≡ <code>*(p + i)</code> ≡ <code>p[i]</code><br>
-    ② <code>a</code> 是「指向首元素的常量指针」，<code>a++</code> 非法；<code>p</code> 是变量，<code>p++</code> 合法<br>
-    ③ 二维：<code>a[i][j]</code> ≡ <code>*(*(a + i) + j)</code>，地址 = 基址 + (i × 列数 + j) × 元素大小
-    </p>
+</details>
+<details class="ex"><summary>第 5 题（填空） ｜ 执行下列代码后输出 <code>______</code>。</summary>
+  <div class="ex-body">
+<div class="code-slot" data-code="c4"></div>
+<p><b>参考答案与解析：</b></p><p><b><code>0 5 0</code></b>。<code>calloc</code> 会把申请到的 3 个 <code>int</code> 全部初始化为 0，再给 <code>a[1]</code> 赋 5。</p>
   </div>
-  <div class="formula">
-    <div class="lab">递归三要素（缺一不可）</div>
-    <p style="margin:6px 0;font-size:14px">
-    <b>① 出口</b>（边界条件）：什么时候不再递归，直接返回<br>
-    <b>② 缩小</b>：每次调用，问题规模必须变小（n → n-1 或 n/2）<br>
-    <b>③ 组装</b>：用子问题的结果拼出当前问题的答案
-    </p>
-    <div class="note">考试里写递归，<b>先写出口再写递归体</b>。忘记出口 = 栈溢出 = 0 分。</div>
+</details>
+<details class="ex"><summary>第 6 题（简答） ｜ <code>malloc</code> 和 <code>calloc</code> 的区别是什么？为什么 <code>realloc</code> 不能写成 <code>a = realloc(a, newSize);</code>？</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p><code>malloc</code> 只申请内存、不初始化，内容是随机的；<code>calloc</code> 申请 <code>n*size</code> 字节并<b>全部初始化为 0</b>。<code>realloc</code> 失败时返回 <code>NULL</code>，但原来的内存块不会被释放、旧指针仍有效；若直接写 <code>a = realloc(a, ...)</code>，一旦失败就把原来唯一指向旧内存的指针弄丢了（旧块无法再访问，造成内存泄漏），因此应先用临时指针 <code>int *tmp = realloc(a, ...); if (tmp) a = tmp;</code>。</p>
   </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>递归式</th><th>典型算法</th><th>复杂度</th></tr></thead>
-    <tbody>
-      <tr><td class="mono">T(n)=T(n-1)+O(1)</td><td>阶乘、求链表长度、单支树遍历</td><td>$O(n)$，栈深 $O(n)$</td></tr>
-      <tr><td class="mono">T(n)=T(n/2)+O(1)</td><td>二分查找</td><td>$O(\log n)$</td></tr>
-      <tr><td class="mono">T(n)=2T(n/2)+O(n)</td><td>归并排序、快排（平均）</td><td>$O(n\log n)$</td></tr>
-      <tr><td class="mono">T(n)=2T(n/2)+O(1)</td><td>二叉树遍历</td><td>$O(n)$</td></tr>
-    </tbody>
-  </table></div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：写一个递归函数</h3>
-  <div class="sop">
-    <div class="st"><b>说人话描述一遍：</b>「求 n 的阶乘 = n × 求 n-1 的阶乘」。说不出来就别写代码。</div>
-    <div class="st"><b>写出口：</b>规模最小的时候（n=1、树为空、区间只剩 1 个）答案是什么？直接 return。</div>
-    <div class="st"><b>写递归调用：</b>把「规模更小的同类问题」交给函数自己。</div>
-    <div class="st"><b>写组装：</b>用上一步的结果算出本层答案（乘、加、取大、拼接……）。</div>
-    <div class="st"><b>验算：</b>代入 n=1、n=2 手跑一遍，能对上就基本没错。</div>
+</details>
+<details class="ex"><summary>第 7 题（判断） ｜ （1）<code>free(p);</code> 之后继续访问 <code>p-&gt;data</code> 是安全的。（2）<code>int *p;</code> 定义后未初始化，<code>*p = 3;</code> 会写坏未知内存。（3）链表删除结点时直接写 <code>p-&gt;next = p-&gt;next-&gt;next;</code> 一定没有内存泄漏。（4）<code>while (p &amp;&amp; p-&gt;next != NULL)</code> 中的 <code>p &amp;&amp;</code> 不能省略，因为空表时 <code>p</code> 可能是 <code>NULL</code>。</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p>（1）<b>错</b>，<code>free</code> 后 <code>p</code> 是悬空指针，继续访问是未定义行为；（2）<b>对</b>，未初始化指针是野指针；（3）<b>错</b>，只改指针不保存/释放被跳过的结点，会内存泄漏；（4）<b>对</b>，空表时 <code>L-&gt;next</code> 为 <code>NULL</code>，若没有 <code>p &amp;&amp;</code>（这里 <code>p = L</code> 时 <code>p</code> 非空也要注意遍历中 <code>p</code> 可能为空），<code>p-&gt;next</code> 前必须保证 <code>p</code> 非空。</p>
   </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：数组的四种等价写法 + 两段递归</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">四种写法打印出同一个 30。记住这条，第 4 章的地址公式你就不会觉得是"背公式"了。</p></div>
-  <div class="code-slot" data-code="c2"></div>
-  <div class="prose"><p class="small">这个坑非常常见：<b>数组作为参数传进函数后就退化成指针</b>，<code>sizeof</code> 立刻失效。
-  所以求长度必须在数组还在的地方算，然后把长度当参数传进去。</p></div>
-  <div class="code-slot" data-code="c3"></div>
-  <div class="prose"><p class="small">递归的标准骨架。<b>把调用栈画出来</b>（一列往下压、再一列往上弹），比盯着代码看有效得多。</p></div>
-  <div class="code-slot" data-code="c4"></div>
-  <div class="prose"><p class="small">「首元素 + 剩余部分」这个拆分方式，就是二叉树「根 + 左子树 + 右子树」的前身。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：在函数里用 <code>sizeof(arr)/sizeof(arr[0])</code> 求长度。</b>
-  形参 <code>int arr[]</code> 已退化为指针，结果是 <b>8/4 = 2</b>，不是真实长度。<b>长度必须由调用方传进来。</b></div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：递归忘记写出口，或出口条件写错。</b>
-  <code>if (n == 1)</code> 遇上 <code>n = 0</code> 就永远到不了出口。写 <code>if (n &lt;= 1)</code> 更稳。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：以为递归一定比循环慢。</b>
-  递归的额外代价是<b>栈空间</b>（每层一帧）和函数调用开销。<b>时间复杂度往往相同，空间复杂度多出 $O(\text{递归深度})$</b>——
-  这正是算法大题「空间复杂度」那一问的得分点。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 已知 <code>int a[3][4]</code>，求 <code>a[2][3]</code> 相对首地址的字节偏移（每个 int 占 4 字节）</summary>
-    <div class="ex-body">
-      <p>行优先存储：先放完第 0 行的 4 个，再放第 1 行的 4 个……</p>
-      <p>偏移 = <code>(2 × 4 + 3) × 4 = 11 × 4 = 44</code> 字节。</p>
-      <p class="small muted">若按列优先，公式变成 <code>(j × 行数 + i) × 大小</code>。2016-17 单选 4 考的就是列优先，那题的数组是 <code>A[0..5,0..6]</code>、每元素 5 字节，答案 1205。</p>
-    </div>
-  </details>
-  <details class="ex"><summary>例 2 ｜ <code>int f(int n){ return n &lt;= 1 ? 1 : n * f(n-1); }</code>，调用 <code>f(4)</code> 时，栈上最多同时存在几层调用？</summary>
-    <div class="ex-body">
-      <p><b>4 层</b>（f(4) → f(3) → f(2) → f(1)）。到 f(1) 触发出口，然后逐层返回。</p>
-      <p>所以这个递归的<b>空间复杂度是 $O(n)$</b>——不是 $O(1)$。这一点在算法题的复杂度分析里经常被扣分。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s0-5-q1" data-ans="D">
-    <div class="q-head"><span class="qn">1</span><span>若有 <code>int a[10]; int *p = a;</code>，则下列<b>非法</b>的是（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span><code>p = p + 1;</code></span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span><code>p[3] = 5;</code></span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span><code>*(a + 2) = 7;</code></span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span><code>a = p + 1;</code></span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>数组名 <code>a</code> 是常量指针（地址常量），不能被赋值。其余三种都是合法操作。</div>
+</details>
+<details class="ex"><summary>第 8 题（代码填空） ｜ 补全代码，在带头结点单链表 <code>L</code> 的结点 <code>p</code> 之后插入新结点 <code>s</code>（<code>s</code> 已分配并赋值）：</summary>
+  <div class="ex-body">
+<div class="code-slot" data-code="c5"></div>
+<p>以及删除 <code>p</code> 的直接后继结点（保存到 <code>q</code> 并释放）：</p>
+<div class="code-slot" data-code="c6"></div>
+<p><b>参考答案与解析：</b></p><p>① <code>p-&gt;next</code>；② <code>p-&gt;next</code>；③ <code>p-&gt;next</code>；④ <code>q-&gt;next</code>。注意先让新结点接上后继，再让 <code>p</code> 指向新结点，两条语句顺序不可颠倒。</p>
   </div>
-</section>
-`
+</details>
+</section>`
   }
-
 });

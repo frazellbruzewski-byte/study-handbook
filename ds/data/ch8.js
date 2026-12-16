@@ -1,1292 +1,671 @@
 /* ============================================================
    data/ch8.js — 第 8 章 排序
+   由 scripts/ds-build/build-chapters.py 自动生成，请勿手改
    ============================================================ */
 window.DS_DATA = window.DS_DATA || {};
 window.DS_DATA.sections = Object.assign(window.DS_DATA.sections || {}, {
-
-  /* ==================== 8.1 概念与稳定性 ==================== */
+  /* ==================== s8-1 排序的基本概念与题眼对照 ==================== */
   "s8-1": {
     codes: {
-      c1: {
-        name: "stable.c", hl: [4, 5], src: String.raw`/* 稳定性：关键字相同的两个元素，排序后相对次序【不变】 = 稳定 */
-/* 例：按成绩排序，A(90) 在 B(90) 前面；排序后 A 仍在 B 前面 → 稳定 */
-
-/* 为什么重要？多关键字排序时：先按"姓名"排，再按"成绩"排。
-   若第二轮排序是稳定的，则同分的人仍保持姓名的字典序 —— 这是"基数排序"的基础 */
-
-/* 稳定的排序：直接插入、折半插入、冒泡、归并、基数
-   不稳定的排序：希尔、快速、简单选择、堆
-   记忆口诀：【快 些（希） 选 堆】不稳定                       */
-
-/* 判断稳定性的通用方法：想一个"会不会把相同的元素跨过去"的场景
-   例：冒泡只交换相邻的 a[j] > a[j+1]，相等时不换 → 稳定
-       简单选择要把最小值"跨过"中间一堆元素换到前面 → 相等元素次序可能变 → 不稳定 */`
-      }
+      c1: { name: "s8_1_code1.c", src: String.raw`#define MAXSIZE 20
+typedef int KeyType;                     // 以整型关键字为例
+typedef struct {                         // 每个记录的结构
+    KeyType key;                         // 关键字（排序比较的依据）
+    InfoType otherinfo;                  // 其他数据项
+} RedType;
+typedef struct {
+    RedType r[MAXSIZE + 1];              // r[0] 通常作哨兵或暂存单元，r[1..length] 存记录
+    int length;                          // 当前记录个数 n
+} SqList;` }
     },
-    html: String.raw`
+    html: String.raw`<section class="mod" data-k="freq">
+  <h3 class="mt"><i>🔥</i>第 8 章 考频雷达与本章导读</h3>
+  <div class="prose">
+<div class="formula"><p><b>本章怎么考</b>：选择/填空/判断必考“稳定性、时间复杂度、空间复杂度、适用场景、哪种排序每趟确定一个元素最终位置、给定初始序列的一趟结果”；综合应用题几乎必考“给一组 8~10 个关键字，写出直接插入/冒泡/简单选择/归并/基数排序的一趟或逐趟结果”，以及快速排序划分、堆排序建堆与调整。<b>排序过程必须亲手按趟写数组状态，不能只背结论。</b></p></div>
+  </div>
+</section>
+
 <section class="mod" data-k="freq">
-  <h3 class="mt"><i>🔥</i>考频雷达：2 套考过，1 分但必须记牢</h3>
+  <h3 class="mt"><i>🔥</i>8.1 排序的基本概念与题眼对照表</h3>
   <div class="prose">
-    <ul>
-      <li><b>2016-17 选 8</b>：下列排序算法中（　　）是稳定的 → <b>冒泡排序、归并排序</b></li>
-      <li><b>2018-19 判 10</b>：平均情况下冒泡与快排都是 $O(n^2)$（<b>错</b>，快排是 $O(n\log n)$）</li>
-      <li><b>2019-20 判 10 / 2020-21 判 10</b>：排序表中可能存在关键字相同的元素（<b>对</b>）</li>
-      <li><b>复习提纲点名</b>：「哪些是稳定的排序方法，哪些是不稳定的」</li>
-    </ul>
+<ul>
+<li><b>排序</b>：把一组杂乱无章的数据按关键字递增/递减排列。</li>
+<li><b>内部排序</b>：待排序记录全部在内存中；<b>外部排序</b>：记录一部分在内存、一部分在外存（数据量大，需要分批调入内存并写回外存）。</li>
+<li><b>衡量指标</b>：时间复杂度（比较次数 + 移动次数）、空间复杂度（辅助空间）、<b>稳定性</b>。</li>
+<li><b>稳定性定义</b>：若待排序列中有两个关键字相等的记录 A、B，排序前 A 在 B 前，排序后 A 仍排在 B 前，则该排序方法<b>稳定</b>；若可能颠倒则<b>不稳定</b>。稳定性与算法快慢无关（“稳定排序效率一定高”是错的）。<br>• <b>稳定</b>：直接插入、折半插入、冒泡、归并、基数。<br>• <b>不稳定</b>：<b>快排、希尔、简单选择、堆排序</b>（口诀：<b>「快希选堆不稳」</b>）。<br>• 记忆例：<code>[2, 2*, 1]</code> 做简单选择排序，第一趟把 1 与第一个 2 交换 → <code>[1, 2*, 2]</code>，两个 2 顺序反了，所以不稳定。</li>
+<li><b>顺序表存储定义</b>：教材用 <code>r[0]</code> 作哨兵/暂存单元，有效记录存在 <code>r[1..n]</code>。</li>
+</ul>
+<div class="code-slot" data-code="c1"></div>
+<ul>
+<li><b>“每趟能确定一个元素最终位置”的排序</b>：<b>冒泡排序</b>（每趟最大值沉到末尾）、<b>简单选择排序</b>（每趟最小值放到开头）、<b>堆排序</b>（每趟堆顶最大/最小放到末尾）、<b>快速排序</b>（每趟基准 pivot 落到最终位置）。<b>直接插入/折半插入/希尔/归并/基数不一定</b>每趟都能确定最终位置。</li>
+<li><b>初始序列有序（正序）</b>：直接插入最好 $O(n)$；冒泡带提前终止最好 $O(n)$（1 趟 $n-1$ 次比较、0 移动）；快排反而<b>最坏</b> $O(n^2)$（划分极不平衡，递归树单支）；堆排序、归并、简单选择与初始序列无关仍 $O(n\log n)$ / $O(n^2)$。</li>
+<li><b>初始序列逆序</b>：直接插入最坏 $O(n^2)$；冒泡最坏（必须 $n-1$ 趟）；快排也最坏/接近最坏；堆/归并不受影响。</li>
+<li><b>比较次数与初始排列无关</b>的排序：简单选择（固定 $n(n-1)/2$ 次比较）、折半插入（比较次数只与 $n$ 有关，但移动次数有关）、堆/归并（大 O 意义下比较次数稳定）；直接插入、冒泡、快排比较次数与初始排列关系很大。</li>
+<li><b>存储结构</b>：顺序存储适合所有排序；链表适合<b>直接插入、归并、基数</b>（不需大量随机访问）；<b>折半插入、希尔、快排、堆排不宜链表</b>（需要随机访问/下标跳跃）。</li>
+</ul>
   </div>
 </section>
 
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：同分的人要不要保持原顺序</h3>
-  <div class="analogy">
-    <span class="em">🏅</span>
-    <div class="tx"><b>运动会上，两个人都是 90 分。原本张三排在李四前面。</b><br>
-    排完序后：<br>
-    · <b>张三还在李四前面</b> → 这个排序<b>稳定</b>。<br>
-    · <b>顺序反了（李四跑前面去了）</b> → <b>不稳定</b>。<br><br>
-    为什么会反？因为有些排序会把远处的元素<b>一下子甩到前面来</b>（比如选择排序、快排的交换），
-    甩的过程中就"跨过"了同分的元素，顺序自然变了。</div>
-  </div>
+<section class="mod" data-k="freq">
+  <h3 class="mt"><i>🔥</i>8.1.1 题眼对照表</h3>
   <div class="prose">
-    <p><b>反过来</b>：只交换相邻元素的排序（插入、冒泡）几乎都是稳定的——<b>因为相等时不换就行</b>。</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>题眼/要求</th><th>秒选</th></tr></thead><tbody>
+<tr><td>要求稳定</td><td>归并排序、基数排序；小规模可用直接插入/冒泡</td></tr>
+<tr><td>内存紧张、空间 $O(1)$，且最坏也要 $O(n\log n)$</td><td><b>堆排序</b>（空间 $O(1)$）</td></tr>
+<tr><td>平均速度最快/分布随机不稳定</td><td><b>快速排序</b>（基于比较的内部排序平均性能最好）</td></tr>
+<tr><td>基本有序（接近有序）</td><td><b>直接插入排序</b>（$O(n)$）；带提前终止的冒泡也可</td></tr>
+<tr><td>$n$ 很小（如 $n&lt;10$）</td><td>直接插入排序（简单且常数小）</td></tr>
+<tr><td>关键字多、位数固定、不比较关键字</td><td><b>基数排序</b>（LSD，时间 $O(d(n+r))$）</td></tr>
+<tr><td>只需找前 $k$ 个最大/最小</td><td>堆排序最节省时间（建堆取 $k$ 次）</td></tr>
+<tr><td>要求最坏 $O(n\log n)$ 且稳定</td><td>归并排序（空间 $O(n)$）</td></tr>
+<tr><td>不能保证每趟至少将一个元素放到最终位置</td><td>希尔排序、直接插入、归并、基数（不选冒泡/选择/堆/快排）</td></tr>
+<tr><td>时间与初始序列无关</td><td>简单选择、折半插入（比较次数）、堆、归并</td></tr>
+<tr><td>平均时间分类</td><td>$O(n^2)$：插入/冒泡/选择；$O(n\log n)$：快排/堆/归并；$O(n^{1+\varepsilon})$：希尔；$O(n)$：基数</td></tr>
+</tbody></table></div>
   </div>
-</section>
-
-<section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：稳定性 + 内部/外部排序</h3>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>类别</th><th>含义</th><th>典型</th></tr></thead>
-    <tbody>
-      <tr><td><b>内部排序</b></td><td>数据全在内存里排</td><td>本章九种</td></tr>
-      <tr><td><b>外部排序</b></td><td>数据太大，要借助外存</td><td>多路归并（不在本章大纲）</td></tr>
-      <tr><td><b>稳定性</b></td><td>相等元素的相对次序不变</td><td>见下表</td></tr>
-    </tbody>
-  </table></div>
-  <div class="formula">
-    <div class="lab">稳定性一览（必背）</div>
-    <p style="margin:6px 0;font-size:14px">
-    <b>稳定</b>：直接插入、折半插入、冒泡、归并、基数<br>
-    <b>不稳定</b>：希尔、快速、简单选择、堆
-    </p>
-    <div class="note"><b>口诀：「快些选堆」不稳定</b>（快排、希尔、选择、堆）。其余全稳定——只要记住这四个例外。</div>
-  </div>
-  <div class="mnemonic"><b>一句话：</b>「<b>相邻交换的稳定，跨越交换的不稳定</b>」</div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：判断某个排序稳不稳定</h3>
-  <div class="sop">
-    <div class="st"><b>想一个"有两个相等元素"的数组</b>，比如 [2a, 2b, 1]。</div>
-    <div class="st"><b>按这个算法的规则手跑一遍</b>，看 2a 和 2b 的先后有没有变。</div>
-    <div class="st"><b>变了 → 不稳定；没变 → 稳定。</b></div>
-    <div class="st"><b>更快的判断：</b>只交换相邻元素 → 稳定；有"远距离交换/跳跃式移动" → 可能不稳定。</div>
-  </div>
-  <div class="prose"><p class="small muted">例：[2a, 2b, 1] 用简单选择排序：第 1 趟把 1 与 2a 交换 → [1, 2b, 2a] → <b>2a 跑到 2b 后面了，不稳定</b>。</p></div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：稳定性的判断思路</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">这段注释比代码重要：<b>"稳定"的关键在于比较时用不用 <code>&gt;</code> 还是 <code>&gt;=</code></b>。
-  写成 <code>if (a[j] &gt; key)</code> 才会稳定；写成 <code>&gt;=</code> 就把相等的元素也往后挪了，变不稳定。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：以为"折半插入不稳定"。</b>
-  它是<b>稳定</b>的——折半只是换了个"找位置"的方式，插入动作仍是从后往前挪、相等时不越过。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：以为"希尔排序是插入排序的改进，所以稳定"。</b>
-  <b>不稳定</b>——它按增量跳跃式分组，会跨越元素。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：把"平均复杂度"和"最坏复杂度"混了。</b>
-  快排平均 $O(n\log n)$、最坏 $O(n^2)$。2018-19 判断 10 就考这个。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 下列排序中，稳定的有哪几个？冒泡、快速、希尔、归并、堆、直接插入。</summary>
-    <div class="ex-body">
-      <p><b>冒泡、归并、直接插入</b>（三个稳定）；快速、希尔、堆（三个不稳定）。</p>
-      <p class="small muted">2016-17 单选 8 的选项就是把这些两两组合，答案选"冒泡排序，归并排序"。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s8-1-q1" data-ans="C">
-    <div class="q-head"><span class="qn">1</span><span>下列排序算法中，属于<b>不稳定</b>的是（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>直接插入排序</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>归并排序</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>快速排序</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>冒泡排序</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>不稳定的是「快、希、选、堆」四个。其余都稳定。</div>
-  </div>
-</section>
-`
+</section>`
   },
-
-  /* ==================== 8.2 直接插入 ==================== */
+  /* ==================== s8-2 插入类排序：直接插入、折半插入、希尔排序 ==================== */
   "s8-2": {
     codes: {
-      c1: {
-        name: "insert.c", hl: [5, 6], src: String.raw`/* 直接插入排序：把 a[i] 插入前面已排好的部分（像整理扑克牌） */
-void InsertSort(int a[], int n)
-{
-    for (int i = 1; i < n; i++) {          /* 从第 2 个元素开始 */
-        int key = a[i];                     /* ★取出当前要插的牌 */
-        int j = i - 1;
-        while (j >= 0 && a[j] > key) {      /* ★比 key 大的都往后挪（注意是 > 不是 >=） */
-            a[j + 1] = a[j];
-            j--;
+      c1: { name: "insertsort.c", src: String.raw`void InsertSort(SqList &L) {             // 对顺序表 L 做直接插入排序（1-based）
+    int i, j;
+    for (i = 2; i <= L.length; ++i) {     // ① 第 i 趟：把 r[i] 插入有序区 r[1..i-1]
+        if (L.r[i].key < L.r[i-1].key) {  // ② 若 r[i] 比前一个还小，才需要移动
+            L.r[0] = L.r[i];             // ③ 待插入记录暂存到 r[0]（哨兵/暂存）
+            L.r[i] = L.r[i-1];           // ④ r[i-1] 后移到 i
+            for (j = i-2; L.r[0].key < L.r[j].key; --j) // ⑤ 从 i-2 起向前找，比 key 大的后移
+                L.r[j+1] = L.r[j];       //    记录后移一位（不用判 j>=1，因为哨兵 r[0] 一定相等停下）
+            L.r[j+1] = L.r[0];           // ⑥ 把暂存的 key 插入到 j+1 位置
         }
-        a[j + 1] = key;                     /* ★插到空位上 */
+    }
+}` },
+      c2: { name: "binsertsort.c", src: String.raw`void BInsertSort(SqList &L) {            // 折半插入排序（1-based）
+    int i, j, low, high, mid;
+    for (i = 2; i <= L.length; ++i) {     // ① 依次插入 r[2..n]
+        L.r[0] = L.r[i];                 // ② 暂存待插记录到 r[0]
+        low = 1; high = i - 1;           // ③ 在有序区 r[1..i-1] 中折半找位置
+        while (low <= high) {            // ④ 闭区间非空
+            mid = (low + high) / 2;      //    取中点（向下取整）
+            if (L.r[0].key < L.r[mid].key) // ⑤ 待插记录较小：去左半区
+                high = mid - 1;
+            else                          // ⑥ 待插记录 >= 中点：去右半区（相等时放后面，保稳定）
+                low = mid + 1;
+        }
+        for (j = i - 1; j >= high + 1; --j) // ⑦ 插入位置为 high+1，其后元素统一后移
+            L.r[j+1] = L.r[j];
+        L.r[high+1] = L.r[0];            // ⑧ 放入正确位置
+    }
+}` },
+      c3: { name: "shellinsert.c", src: String.raw`void ShellInsert(SqList &L, int dk) {     // 对顺序表 L 做一趟增量为 dk 的希尔排序
+    int i, j;
+    for (i = dk + 1; i <= L.length; ++i) { // ① 从第 dk+1 个记录开始，依次插入各自子表
+        if (L.r[i].key < L.r[i-dk].key) {  // ② 同子表前一个记录比，若逆序才需调整
+            L.r[0] = L.r[i];               // ③ 暂存到 r[0]
+            for (j = i - dk; j > 0 && L.r[0].key < L.r[j].key; j -= dk)
+                L.r[j+dk] = L.r[j];        // ④ 子表中比它大的记录向后（隔 dk）移动
+            L.r[j+dk] = L.r[0];            // ⑤ 插入到该子表正确位置
+        }
     }
 }
-/* 最好 O(n)（已有序，每次只比 1 次）；最坏/平均 O(n²)；空间 O(1)；稳定 */`
-      }
-    },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>🔥</i>考频雷达：一趟结果 + 完整程序，考了 2 次</h3>
-  <div class="prose">
-    <ul>
-      <li><b>2019-20 综合 3（10 分）</b>：{29,18,25,47,58,10,51,12} 写直接插入第 1 趟结果</li>
-      <li><b>2019-20 填 10</b>：{11,12,13,8,9,23,4,5} 第一趟插入排序结果（<b>不变</b>）</li>
-      <li><b>2016-17 操作 5（10 分）</b>：写一个完整的排序程序（用插入/冒泡/选择都行）</li>
-    </ul>
-  </div>
-</section>
 
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：整理手里的扑克牌</h3>
-  <div class="analogy">
-    <span class="em">🃏</span>
-    <div class="tx"><b>你手里已经有一叠排好的牌，现在摸到一张新的。</b><br>
-    你会<b>从右往左看</b>：比它大的都往右挪一格，直到找到它该待的位置，插进去。<br><br>
-    <b>第 1 趟</b>只处理前两张牌（第 1 张本来就"有序"）；第 2 趟处理前三张……<br>
-    所以<b>第 1 趟之后，只有前 2 个元素是有序的，其余原封不动</b>——这就是期末"写第 1 趟结果"的答案特征。</div>
+void ShellSort(SqList &L, int dlta[], int t) { // dlta[0..t-1] 为增量序列，t 为趟数
+    for (int k = 0; k < t; ++k)            // ① 依次取每个增量
+        ShellInsert(L, dlta[k]);           // ② 做一趟增量为 dlta[k] 的希尔排序
+}` }
+    },
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>8.2.1 直接插入排序</h3>
+  <div class="prose">
+<p><b>直觉</b>：像打扑克摸牌，左手已有的牌是有序的，右手摸一张新牌，从右往左比，比它大的牌都往右挪一格，再把新牌插到空位。第 $i$ 趟把 <code>r[i]</code> 插入有序区 <code>r[1..i-1]</code>。</p>
+<p><b>代码模板</b>（下标约定：<code>L.r[1..n]</code> 存记录，<code>L.r[0]</code> 作暂存哨兵；共 $n-1$ 趟，从 $i=2$ 开始）：</p>
+<div class="code-slot" data-code="c1"></div>
+<p><b>8 元素逐趟结果表</b>（初始 <code>49, 38, 65, 97, 76, 13, 27, 49*</code>，<code>49*</code> 表示后一个同值 49）：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>趟</th><th>插入元素</th><th>有序区变化（完整数组）</th><th>说明</th></tr></thead><tbody>
+<tr><td>初态</td><td>—</td><td>49 38 65 97 76 13 27 49*</td><td>第 1 个 49 视作有序</td></tr>
+<tr><td>1</td><td>38</td><td><b>38 49</b> 65 97 76 13 27 49*</td><td>38&lt;49，49 后移，38 插到前面</td></tr>
+<tr><td>2</td><td>65</td><td>38 49 <b>65</b> 97 76 13 27 49*</td><td>65&gt;49，不移动</td></tr>
+<tr><td>3</td><td>97</td><td>38 49 65 <b>97</b> 76 13 27 49*</td><td>97&gt;65，不移动</td></tr>
+<tr><td>4</td><td>76</td><td>38 49 65 <b>76 97</b> 13 27 49*</td><td>97 后移，76 插在 97 前</td></tr>
+<tr><td>5</td><td>13</td><td><b>13</b> 38 49 65 76 97 27 49*</td><td>13 最小，前面全部后移</td></tr>
+<tr><td>6</td><td>27</td><td>13 <b>27</b> 38 49 65 76 97 49*</td><td>从右往左，27 插在 13 与 38 之间</td></tr>
+<tr><td>7</td><td>49*</td><td>13 27 38 49 <b>49</b>* 65 76 97</td><td>49* 插在所有 ≤49 的元素之后；<b>相等时用 <code>&lt;</code> 比较，稳定的体现</b></td></tr>
+</tbody></table></div>
+<p><b>性能</b>：</p>
+<ul>
+<li>最好（初始已正序）：每趟只比较 1 次、不移动，总比较 $n-1$ 次，时间 $O(n)$；</li>
+<li>最坏（初始逆序）：第 $i$ 趟比较 $i$ 次、移动 $i+1$ 次（含存入 <code>r[0]</code> 和最终插入），总比较/移动约 $\frac{n(n+1)}{2}$，时间 $O(n^2)$；平均约 $n^2/4$，$O(n^2)$；</li>
+<li>空间 $O(1)$（只用 <code>r[0]</code> 暂存）；<b>稳定</b>。</li>
+</ul>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：写逐趟结果时只写“有序区+无序区”的完整数组，别漏掉未处理的后半段；<code>r[0]</code> 不参与输出结果；相等时不能移动，否则不稳定。</div></div></div></div>
   </div>
 </section>
 
 <section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：复杂度与"最好情况"</h3>
-  <div class="formula">
-    <div class="lab">直接插入的三档复杂度</div>
-    <p style="margin:6px 0;font-size:14px">
-    <b>最好</b> $O(n)$：原表已有序，每个元素只比较 1 次、不移动<br>
-    <b>最坏</b> $O(n^2)$：原表逆序，每个元素都要比到最前面<br>
-    <b>平均</b> $O(n^2)$：约 $\frac{n^2}{4}$ 次比较与移动<br>
-    <b>空间</b> $O(1)$：只用一个 <code>key</code> 变量
-    </p>
-    <div class="note">为什么"已有序时最快"？因为 <code>while</code> 条件 <code>a[j] &gt; key</code> 第一次就不成立，直接插入。
-    <b>所以 2019-20 填空 10 那道题答案是"序列不变"。</b></div>
-  </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>趟数</th><th>处理范围</th><th>结果特征</th></tr></thead>
-    <tbody>
-      <tr><td>初始</td><td>a[0]</td><td>1 个元素天然有序</td></tr>
-      <tr><td><b>第 1 趟</b></td><td>a[0..1]</td><td><b>前 2 个有序</b>，其余不变</td></tr>
-      <tr><td>第 k 趟</td><td>a[0..k]</td><td>前 k+1 个有序</td></tr>
-      <tr><td>第 n−1 趟</td><td>全部</td><td>排序完成</td></tr>
-    </tbody>
-  </table></div>
-  <div class="mnemonic"><b>口诀：</b>「<b>第 1 趟只管前两个数</b>」—— 写"一趟结果"就看前两位</div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：写"第 1 趟"结果</h3>
-  <div class="sop">
-    <div class="st"><b>只看前 2 个数</b>（a[0]、a[1]）。</div>
-    <div class="st"><b>如果 a[0] &gt; a[1]，交换它们</b>；否则不动。</div>
-    <div class="st"><b>后面的数原样抄下来</b>（一个都不许动）。</div>
-  </div>
+  <h3 class="mt"><i>📐</i>8.2.2 折半插入排序</h3>
   <div class="prose">
-    <p><b>真题演算</b>：{29,18,25,47,58,10,51,12} 第 1 趟 → 29&gt;18 交换 → <b>{18,29,25,47,58,10,51,12}</b> ✔</p>
-    <p>再看 {11,12,13,8,9,23,4,5}：11&lt;12 不换 → <b>序列不变</b> ✔（这就是 2019-20 填空 10 的答案，很多人误以为要大动）</p>
+<p><b>直觉</b>：有序区已经排好，找插入位置时不用从右往左逐个比，而是用<b>折半查找</b>确定位置，然后统一把后面的元素后移。<b>只减少比较次数，不减少移动次数</b>（判断题：折半插入减少了元素移动次数 → 错）。</p>
+<p><b>代码模板</b>（下标约定：<code>L.r[1..n]</code>，<code>L.r[0]</code> 暂存待插记录）：</p>
+<div class="code-slot" data-code="c2"></div>
+<p><b>8 元素逐趟结果</b>：最终每趟数组状态与直接插入<b>完全相同</b>（见 8.2.1 表），只是查找位置的比较次数不同：对同一序列，各趟折半比较次数依次为 <code>1, 2, 2, 3, 2, 3, 3</code>（共 16 次）；而直接插入在最坏逆序时比较次数更多，但在<b>初始基本有序</b>时直接插入比较更少（甚至每趟 1 次），所以“有序时直接插入比折半插入比较次数少”。</p>
+<p><b>性能</b>：比较次数与初始排列无关，插入第 $i$ 个记录约 $\lfloor\log_2 i\rfloor+1$ 次，总比较 $O(n\log n)$ 次量级但移动次数仍与初始排列有关，最坏移动 $O(n^2)$，因此<b>时间复杂度仍为 $O(n^2)$</b>；空间 $O(1)$；<b>稳定</b>。</p>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：折半插入只优化“找位置”的比较次数，整体复杂度还是 $O(n^2)$；稳定（比较用 <code>&lt;</code> 时相等元素落到右半区，插在后面）。</div></div></div></div>
   </div>
 </section>
 
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：插入排序的四行核心</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">两处黄色行是考点：<b><code>a[j] &gt; key</code>（不是 ≥，保证稳定性）</b> 和 <b><code>a[j+1] = key</code></b>（插到空位）。
-  注意循环是<b>从后往前</b>挪，否则会覆盖。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：以为第 1 趟会把前 3 个排好。</b>
-  第 1 趟只把<b>第 2 个元素</b>插入前 1 个里，结果只是"前 2 个有序"。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：把比较写成 <code>a[j] &gt;= key</code>。</b>
-  相等也往后挪 → 相同元素的相对次序变了 → <b>破坏稳定性</b>。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：以为直接插入"越乱越慢、最好也是 O(n²)"。</b>
-  最好情况是 $O(n)$（已有序），<b>这是它在"基本有序"数据上优于快排的原因</b>。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ {5,2,4,6,1,3} 直接插入排序，写出前 3 趟的结果。</summary>
-    <div class="ex-body">
-      <p>初始：5 | 2,4,6,1,3</p>
-      <p>第 1 趟：2 插入 → <b>2,5</b>,4,6,1,3</p>
-      <p>第 2 趟：4 插入 → <b>2,4,5</b>,6,1,3</p>
-      <p>第 3 趟：6 插入 → <b>2,4,5,6</b>,1,3</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s8-2-q1" data-ans="B">
-    <div class="q-head"><span class="qn">1</span><span>对 {11,12,13,8,9,23,4,5} 进行第一趟直接插入排序，结果是（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>{8,9,11,12,13,23,4,5}</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>{11,12,13,8,9,23,4,5}（不变）</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>{11,8,12,13,9,23,4,5}</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>{4,5,8,9,11,12,13,23}</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>第 1 趟只把第 2 个元素 12 插入前 1 个元素 11 中，12&gt;11 不移动 ⇒ <b>序列不变</b>。
-    <b>2019-20 填空 10 原题。</b></div>
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>8.2.3 希尔排序（缩小增量排序）</h3>
+  <div class="prose">
+<p><b>直觉</b>：直接插入排序在“基本有序、$n$ 小”时很快。希尔排序先按大增量 $d_k$ 把相隔 $d_k$ 的记录分在一组做直接插入排序，让小元素大步往前跳、大元素大步往后跳；再缩小增量，最后 $d_k=1$ 时整体已基本有序，再做一次直接插入排序即可。</p>
+<p><b>规则</b>：</p>
+<ul>
+<li>增量序列 $d_1&gt;d_2&gt;\cdots&gt;d_t=1$，<b>最后一个增量必须为 1</b>，且各增量最好互质（无公因子）；</li>
+<li>每趟对每个“间隔 $d_k$”的子序列分别做直接插入排序；子序列不是连续分段，而是下标间隔 $d_k$ 的“跳跃分组”。</li>
+</ul>
+<p><b>8 元素逐趟结果</b>（初始 <code>49, 38, 65, 97, 76, 13, 27, 49*</code>，取增量 <code>4, 2, 1</code>）：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>趟</th><th>$d_k$</th><th>分组（下标从 1 开始）</th><th>组内排序后完整数组</th></tr></thead><tbody>
+<tr><td>初态</td><td>—</td><td>—</td><td>49 38 65 97 76 13 27 49*</td></tr>
+<tr><td>1</td><td>4</td><td>(1,5):49,76；(2,6):38,13；(3,7):65,27；(4,8):97,49*</td><td><b>49 13 27 49</b>* 76 38 65 97</td></tr>
+<tr><td>2</td><td>2</td><td>奇数组 (1,3,5,7)：<code>[49,27,76,65]→[27,49,65,76]</code>；偶数组 (2,4,6,8)：<code>[13,49*,38,97]→[13,38,49*,97]</code></td><td><b>27 13 49 38 65 49</b>* 76 97</td></tr>
+<tr><td>3</td><td>1</td><td>全体一个组 (1..8) 做直接插入排序</td><td><b>13 27 38 49 49</b>* 65 76 97</td></tr>
+</tbody></table></div>
+<div class="formula"><p>逐趟核对：</p>
+<ul>
+<li>第 1 趟 $d=4$：子序列 <code>[49,76]</code>、<code>[38,13]→[13,38]</code>、<code>[65,27]→[27,65]</code>、<code>[97,49*]→[49*,97]</code>，放回原位置得到 <code>49 13 27 49* 76 38 65 97</code>。</li>
+<li>第 2 趟 $d=2$：奇数下标子序列 <code>[49,27,76,65]→[27,49,65,76]</code>；偶数下标子序列取第 2 位=13、第 4 位=49*、第 6 位=38、第 8 位=97，排序得 <code>[13,38,49*,97]</code>；按原下标放回得 <code>27 13 49 38 65 49* 76 97</code>。</li>
+<li>第 3 趟 $d=1$：整体直接插入得 <code>13 27 38 49 49* 65 76 97</code>。</li>
+</ul>
+<p><b>注意</b>：希尔排序<b>不稳定</b>——上面第 2 趟后 49* 跑到了 49 前面（若用增量 5,3,1 也会在提前的趟中打乱相等元素顺序）。</p></div>
+<p><b>代码模板</b>（下标约定：<code>L.r[1..n]</code>，<code>r[0]</code> 暂存；每趟 <code>dk</code> 为增量）：</p>
+<div class="code-slot" data-code="c3"></div>
+<p><b>性能</b>：时间复杂度与增量序列有关，经验约 $O(n^{1.25})\sim O(n^{1.6})$，最坏 $O(n^2)$（依增量而定），优于直接插入的平均但达不到 $O(n\log n)$；空间 $O(1)$；<b>不稳定</b>；<b>不宜在链式存储结构上实现</b>（要按增量跳跃访问下标）。</p>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：分组是“下标相差 $d_k$”不是“连续 $d_k$ 个一组”；每趟得到的数组要按原下标放回；最后一个增量必须 1；希尔排序不稳定（相等元素可能被分到不同子序列而交换先后）。</div></div></div></div>
   </div>
-</section>
-`
+</section>`
   },
-
-  /* ==================== 8.3 折半插入与希尔 ==================== */
+  /* ==================== s8-3 交换类排序：冒泡排序与快速排序 ==================== */
   "s8-3": {
     codes: {
-      c1: {
-        name: "binsert.c", hl: [6, 7], src: String.raw`/* 折半插入：找位置用折半（比较次数降到 O(nlog n)），但移动次数不变 */
-void BInsertSort(int a[], int n)
-{
-    for (int i = 1; i < n; i++) {
-        int key = a[i], low = 0, high = i - 1;
-        while (low <= high) {                 /* ★折半找插入位置 */
-            int mid = (low + high) / 2;
-            if (a[mid] > key) high = mid - 1;
-            else low = mid + 1;               /* 注意：相等时往右走 → 保证稳定 */
-        }
-        for (int j = i - 1; j >= low; j--) a[j + 1] = a[j];  /* 移动次数不变 O(n²) */
-        a[low] = key;
-    }
-}`
-      },
-      c2: {
-        name: "shell.c", hl: [5, 6], src: String.raw`/* 希尔排序：按增量 d 分组做插入排序，d 逐趟缩小到 1 */
-void ShellSort(int a[], int n)
-{
-    for (int d = n / 2; d >= 1; d = d / 2) {        /* ★增量序列：n/2, n/4, …, 1 */
-        for (int i = d; i < n; i++) {
-            int key = a[i], j = i - d;
-            while (j >= 0 && a[j] > key) { a[j + d] = a[j]; j -= d; }  /* ★每次跨 d 步 */
-            a[j + d] = key;
-        }
-    }
-}
-/* 时间约 O(n^1.3)（与增量序列有关），空间 O(1)，【不稳定】
-   为什么快？让元素一次能"跨大步"靠近目标位置，减少后面的移动量 */`
-      }
-    },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>📌</i>考频雷达：概念 + 一趟结果，偶尔考</h3>
-  <div class="prose">
-    <ul>
-      <li><b>2019-20 综合 3</b> 只问了直接插入/冒泡/选择/归并/基数，<b>没问希尔的第 1 趟</b>（因为希尔要指定增量，题目不好出）</li>
-      <li>但选择题常考：「希尔排序属于插入类排序吗？」→ <b>属于</b>；「稳定吗？」→ <b>不稳定</b></li>
-      <li>折半插入几乎不单独出题，只作为"比较次数能降低"的知识点出现</li>
-    </ul>
-  </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：先粗排，再细排</h3>
-  <div class="analogy">
-    <span class="em">🪜</span>
-    <div class="tx"><b>希尔排序的思路：先按"隔几个"分组，组内排序；然后间隔缩小，再排；最后间隔为 1。</b><br>
-    例如 8 个数，第一趟取 d=4：把 (a[0],a[4])、(a[1],a[5])、(a[2],a[6])、(a[3],a[7]) 各看成一组，组内插入排序。<br>
-    这样<b>大数能一下子跳到后面去</b>，不用像直接插入那样一格一格挪。最后一趟 d=1 时，表已"基本有序"，插入排序飞快。</div>
-  </div>
-  <div class="prose"><p>代价：<b>跳跃式移动会打乱相等元素的次序</b> → 所以希尔<b>不稳定</b>。</p></div>
-</section>
-
-<section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：两种"插入类"的改进</h3>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>算法</th><th>改进了什么</th><th>没改进什么</th><th>复杂度</th><th>稳定</th></tr></thead>
-    <tbody>
-      <tr><td><b>直接插入</b></td><td>—</td><td>—</td><td>$O(n^2)$</td><td class="badge-ok">稳定</td></tr>
-      <tr><td><b>折半插入</b></td><td><b>比较次数</b>降到 $O(n\log n)$</td><td><b>移动次数</b>仍 $O(n^2)$</td><td>$O(n^2)$</td><td class="badge-ok">稳定</td></tr>
-      <tr><td><b>希尔排序</b></td><td><b>移动次数</b>大幅减少（跳跃式）</td><td>牺牲了稳定性</td><td>约 $O(n^{1.3})$</td><td class="badge-no">不稳定</td></tr>
-    </tbody>
-  </table></div>
-  <div class="formula">
-    <div class="lab">一句话总结</div>
-    <p style="margin:6px 0;font-size:14px">
-    <b>折半插入 = 省比较；希尔 = 省移动。</b>两者的时间复杂度都还是 $O(n^2)$ 量级（希尔更好，约 $O(n^{1.3})$）。
-    </p>
-    <div class="note">这是很漂亮的对照，选择题常拿来考"哪个只减少了比较次数"。</div>
-  </div>
-  <div class="mnemonic"><b>口诀：</b>「<b>折半省比较，希尔省移动</b>」</div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：希尔第 1 趟（d = n/2）</h3>
-  <div class="sop">
-    <div class="st"><b>先算增量</b> d = n/2（向下取整）。</div>
-    <div class="st"><b>分组：</b>下标相差 d 的分为一组（共 d 组）。</div>
-    <div class="st"><b>每组内部做直接插入排序</b>（组内元素少，很快）。</div>
-    <div class="st"><b>把所有组的结果按原下标填回去</b>，就是第 1 趟结果。</div>
-  </div>
-  <div class="prose">
-    <p><b>例</b>：{29,18,25,47,58,10,51,12}，n=8，d=4。</p>
-    <p>组 1：(29,58) → 不变；组 2：(18,10) → 10,18；组 3：(25,51) → 不变；组 4：(47,12) → 12,47。</p>
-    <p>填回：a[0]=29, a[4]=58, a[1]=10, a[5]=18, a[2]=25, a[6]=51, a[3]=12, a[7]=47
-    → <b>{29,10,25,12,58,18,51,47}</b></p>
-  </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：折半插入 + 希尔</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">折半插入里 <code>else low = mid + 1</code> 是关键：<b>相等时往右走</b>，这样插入位置在后面，
-  相同元素的相对次序不变 → 保持稳定。</p></div>
-  <div class="code-slot" data-code="c2"></div>
-  <div class="prose"><p class="small">希尔就是把插入排序里的 <code>1</code> 换成 <code>d</code>。看懂这一点，两个算法就串起来了。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：以为折半插入的时间复杂度是 $O(n\log n)$。</b>
-  它只是<b>比较次数</b>降了，<b>移动次数仍是 $O(n^2)$</b>，总复杂度还是 $O(n^2)$。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：以为希尔稳定。</b>
-  跳跃分组会跨越元素 → <b>不稳定</b>。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：以为希尔排序的复杂度是确定的 $O(n\log n)$。</b>
-  它的复杂度和<b>增量序列的选取有关</b>，一般说约 $O(n^{1.3})$，优于 $O(n^2)$ 但达不到 $O(n\log n)$。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 折半插入排序相比直接插入排序，改进在哪里？</summary>
-    <div class="ex-body">
-      <p><b>只改进了"比较次数"</b>：从 $O(n^2)$ 降到 $O(n\log n)$。</p>
-      <p><b>移动次数不变</b>（仍要整体后移插入位置之后的元素，$O(n^2)$），所以总时间复杂度仍是 $O(n^2)$。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s8-3-q1" data-ans="A">
-    <div class="q-head"><span class="qn">1</span><span>希尔排序属于（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>插入类排序，不稳定</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>插入类排序，稳定</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>交换类排序，不稳定</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>选择类排序，稳定</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>希尔是"分组 + 组内插入"，属于插入类；但因跳跃移动而不稳定。</div>
-  </div>
-</section>
-`
-  },
-
-  /* ==================== 8.4 冒泡 ==================== */
-  "s8-4": {
-    codes: {
-      c1: {
-        name: "bubble.c", hl: [5, 6], src: String.raw`/* 冒泡排序：每趟把最大的"沉"到末尾（也可以反过来沉最小的到前面） */
-void BubbleSort(int a[], int n)
-{
-    for (int i = 0; i < n - 1; i++) {             /* 共 n-1 趟 */
-        bool flag = false;                         /* 本趟有没有交换 */
-        for (int j = 0; j < n - 1 - i; j++) {      /* ★每趟少比一个（末尾已排好） */
-            if (a[j] > a[j + 1]) {                 /* ★前大则交换（> 保证稳定） */
-                int t = a[j]; a[j] = a[j + 1]; a[j + 1] = t;
-                flag = true;
+      c1: { name: "bubblesort.c", src: String.raw`void BubbleSort(SqList &L) {              // 冒泡排序（1-based，带提前终止）
+    int m = L.length - 1;                 // ① 最多需要 n-1 趟；m 为本趟比较的右边界
+    int flag = 1;                         // ② 交换标志：1 表示上一趟有交换
+    RedType x;
+    while (m > 0 && flag == 1) {          // ③ 还有待排元素且上趟发生过交换
+        flag = 0;                         // ④ 本趟开始前先假定没有交换
+        for (int j = 1; j <= m; ++j) {    // ⑤ 从头到尾两两比较 r[j] 与 r[j+1]
+            if (L.r[j].key > L.r[j+1].key) { // ⑥ 逆序则交换（严格大于，保稳定）
+                flag = 1;                 //    标记本趟发生过交换
+                x = L.r[j]; L.r[j] = L.r[j+1]; L.r[j+1] = x; // 三者交换
             }
         }
-        if (!flag) break;                          /* ★一趟无交换 → 已有序，提前结束 */
+        --m;                              // ⑦ 末尾最大值已就位，右边界左移
+    }
+}` },
+      c2: { name: "partition.c", src: String.raw`int Partition(SqList &L, int low, int high) { // 一趟划分：把 <=pivot 放左，>=pivot 放右
+    L.r[0] = L.r[low];                    // ① 取区间第一个记录作基准，暂存到 r[0]
+    KeyType pivotkey = L.r[low].key;      // ② 记录基准关键字
+    while (low < high) {                  // ③ 双指针从两端交替逼近
+        while (low < high && L.r[high].key >= pivotkey)
+            --high;                       // ④ 右指针向左找第一个 < pivotkey 的记录
+        L.r[low] = L.r[high];             // ⑤ 把它填到左边 low 位置（空位转移到 high）
+        while (low < high && L.r[low].key <= pivotkey)
+            ++low;                        // ⑥ 左指针向右找第一个 > pivotkey 的记录
+        L.r[high] = L.r[low];             // ⑦ 把它填到右边 high 位置（空位转移到 low）
+    }
+    L.r[low] = L.r[0];                    // ⑧ low==high：基准放到最终位置
+    return low;                           // ⑨ 返回基准位置，用于递归左右子表
+}
+
+void QSort(SqList &L, int low, int high) { // 递归快速排序（闭区间 [low, high]）
+    if (low < high) {                     // ① 区间长度 >1 才划分
+        int pivotloc = Partition(L, low, high); // ② 划分并取基准位置
+        QSort(L, low, pivotloc - 1);      // ③ 递归排左子表
+        QSort(L, pivotloc + 1, high);     // ④ 递归排右子表
     }
 }
-/* 最好 O(n)（已有序，一趟就结束）；最坏/平均 O(n²)；空间 O(1)；稳定 */`
-      }
+// 调用：QSort(L, 1, L.length);` }
     },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>🔥</i>考频雷达：2 套填空，考"第 1 趟"</h3>
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>8.3.1 冒泡排序（起泡排序）</h3>
   <div class="prose">
-    <ul>
-      <li><b>2018-19 填 9</b>：{2,12,16,88,5,10} 冒泡第一趟结果（<b>2,12,16,5,10,88</b>）</li>
-      <li><b>2020-21 填 9</b>：{5,12,6,88,4,10} 冒泡第一趟结果（<b>5,6,12,4,10,88</b>）</li>
-      <li><b>2016-17 操作 5（10 分）</b>：写完整程序（用冒泡最简单）</li>
-      <li><b>2018-19 选 10</b>：由前三趟结果反推排序算法</li>
-    </ul>
+<p><b>直觉</b>：从前往后两两比较相邻元素，逆序就交换，每趟把当前最大的元素“冒”到末尾。若某一趟没有任何交换，说明已经有序，可以<b>提前终止</b>。</p>
+<p><b>代码模板</b>（下标约定：<code>L.r[1..n]</code>，<code>r[0]</code> 可不用；<code>m</code> 控制待排区末尾）：</p>
+<div class="code-slot" data-code="c1"></div>
+<p><b>8 元素逐趟结果表</b>（初始 <code>49, 38, 65, 97, 76, 13, 27, 49*</code>）：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>趟</th><th>交换次数</th><th>本趟结束数组</th><th>已确定最终位置的元素</th></tr></thead><tbody>
+<tr><td>初态</td><td>—</td><td>49 38 65 97 76 13 27 49*</td><td>—</td></tr>
+<tr><td>1</td><td>5</td><td>38 49 65 76 13 27 49* <b>97</b></td><td>97 到第 8 位</td></tr>
+<tr><td>2</td><td>3</td><td>38 49 65 13 27 49* <b>76 97</b></td><td>76 到第 7 位</td></tr>
+<tr><td>3</td><td>3</td><td>38 49 13 27 49* <b>65 76 97</b></td><td>65 到第 6 位</td></tr>
+<tr><td>4</td><td>2</td><td>38 13 27 <b>49 49</b>* 65 76 97</td><td>49* 到第 5 位</td></tr>
+<tr><td>5</td><td>2</td><td><b>13 27 38 49 49</b>* 65 76 97</td><td>13 到第 1 位，实际已整体有序</td></tr>
+<tr><td>6</td><td>0</td><td>13 27 38 49 49* 65 76 97</td><td>无交换 → 提前终止，不再做第 7 趟</td></tr>
+</tbody></table></div>
+<div class="formula"><p>第 1 趟过程示范：<code>49</code>与<code>38</code>换→<code>38 49 ...</code>；<code>49</code>与<code>65</code>不换；<code>65</code>与<code>97</code>不换；<code>97</code>与<code>76</code>换；<code>97</code>与<code>13</code>换；<code>97</code>与<code>27</code>换；<code>97</code>与<code>49*</code>换→末尾 97。<b>每趟最多把一个最大值送到最终位置</b>（每趟至少确定一个最终位置）。 若要强制走满 $n-1$ 趟（不提前终止），第 6、7 趟都无交换；对初始逆序 <code>8 7 6 5 4 3 2 1</code> 必须走满 7 趟，第 $i$ 趟比较 $n-i$ 次、交换 $n-i$ 次。</p></div>
+<p><b>性能</b>：最好（正序，带提前终止）：1 趟，比较 $n-1$ 次，移动 0，$O(n)$；最坏（逆序）：$n-1$ 趟，第 $i$ 趟比较 $n-i$ 次、每次交换 3 次移动，总比较 $\frac{n(n-1)}{2}$、移动 $\frac{3n(n-1)}{2}$，$O(n^2)$；平均 $O(n^2)$；空间 $O(1)$；<b>稳定</b>（相邻交换且严格 <code>&gt;</code> 才换）。</p>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：不带 <code>flag</code> 的冒泡最好情况也是 $O(n^2)$；冒泡每一趟确定的是<b>最大值</b>到后部最终位置；顺序表从后往前冒（把最小值放到前面）也可，但每趟确定位置的方向不同，写结果按题目要求方向。</div></div></div></div>
   </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：大鱼沉底</h3>
-  <div class="analogy">
-    <span class="em">🫧</span>
-    <div class="tx"><b>水里的气泡，大的先冒到顶；反过来，重的东西沉到底。</b><br>
-    冒泡排序一趟做的事：<b>从头到尾两两比较，谁大谁往后走</b>。<br>
-    结果：<b>最大的那个一定会被一路"推"到最后一位</b>——这就是"沉底"。<br><br>
-    所以：<b>第 1 趟结束，最后一个位置一定是对的；第 2 趟结束，最后两个位置是对的</b>——每趟少比一个。</div>
-  </div>
-  <div class="prose"><p><b>2020-21 填空 9 的推理</b>：{5,12,6,88,4,10} → 5&lt;12 不换；12&gt;6 换 → 5,6,12；12&lt;88 不换；
-  88&gt;4 换；88&gt;10 换 → <b>{5,6,12,4,10,88}</b> ✔</p></div>
 </section>
 
 <section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：为什么最好能到 $O(n)$</h3>
-  <div class="formula">
-    <div class="lab">冒泡的三档复杂度</div>
-    <p style="margin:6px 0;font-size:14px">
-    <b>最好</b> $O(n)$：已有序，第 1 趟无交换 → <code>flag</code> 为假 → 提前结束<br>
-    <b>最坏</b> $O(n^2)$：完全逆序，每趟都要交换<br>
-    <b>空间</b> $O(1)$，<b>稳定</b>
-    </p>
-    <div class="note">若没有 <code>flag</code> 优化，最好情况也是 $O(n^2)$。<b>教材/考试默认"带 flag 的冒泡"。</b></div>
-  </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>趟数</th><th>比较范围</th><th>结果特征</th></tr></thead>
-    <tbody>
-      <tr><td><b>第 1 趟</b></td><td>a[0..n−1] 全部</td><td><b>最大值到位（末尾）</b></td></tr>
-      <tr><td>第 2 趟</td><td>a[0..n−2]</td><td>次大值到位（倒数第二）</td></tr>
-      <tr><td>第 k 趟</td><td>a[0..n−k]</td><td>后 k 个已排好</td></tr>
-    </tbody>
-  </table></div>
-  <div class="mnemonic"><b>口诀：</b>「<b>一趟沉一个，末尾先排好</b>」—— 与选择排序"前面先排好"正好相反</div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：写"第 1 趟"结果</h3>
-  <div class="sop">
-    <div class="st"><b>从第 1、2 个元素开始，两两比较</b>：前大则交换。</div>
-    <div class="st"><b>比较对往后滑动一格</b>（第 2、3 个，第 3、4 个……）。</div>
-    <div class="st"><b>走完全程</b>，最后一个位置就是最大值。</div>
-    <div class="st"><b>注意：交换后是拿"新的后一个"和下一个比</b>，不是拿原来的。</div>
-  </div>
+  <h3 class="mt"><i>📐</i>8.3.2 快速排序</h3>
   <div class="prose">
-    <p><b>易错演示</b>：{2,12,16,88,5,10}</p>
-    <p class="small">2&lt;12 不换；12&lt;16 不换；16&lt;88 不换；88&gt;5 换 → …,5,88；88&gt;10 换 → …,5,10,88
-    ⇒ <b>{2,12,16,5,10,88}</b> ✔（2018-19 填空 9）</p>
+<p><b>直觉</b>：选一个基准 pivot（通常取第一个元素），用双指针把小于 pivot 的元素甩到左边、大于等于的甩到右边，一趟划分后 <b>pivot 就落在最终有序位置上</b>，且左边都 ≤ pivot、右边都 ≥ pivot；再对左右两个子表递归做同样的划分，直到子表长度 ≤1。</p>
+<p><b>下标约定</b>：<code>L.r[1..n]</code>，<code>L.r[0]</code> 暂存 pivot；<code>Partition(L, low, high)</code> 对闭区间 <code>[low, high]</code> 划分，返回 pivot 最终下标。</p>
+<div class="code-slot" data-code="c2"></div>
+<h4>手算模板：8 元素第一趟划分 i/j 双指针逐步表</h4>
+<p>初始 <code>r[1..8] = 49, 38, 65, 97, 76, 13, 27, 49*</code>，<code>pivot = 49</code> 存入 <code>r[0]</code>。<code>low=1, high=8</code>。</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>步骤</th><th>动作（指针移动 / 填位）</th><th>当前数组 r[1..8]</th><th>low, high</th></tr></thead><tbody>
+<tr><td>初态</td><td>取 r[1]=49 作基准存 r[0]</td><td>49 38 65 97 76 13 27 49*</td><td>1, 8</td></tr>
+<tr><td>1</td><td>high 从 8 左移：49*≥49 移过；到 7(27)&lt;49 停，<code>r[1]=27</code></td><td>27 38 65 97 76 13 27 49*</td><td>1, 7</td></tr>
+<tr><td>2</td><td>low 从 1 右移：27≤49 过、38≤49 过；到 3(65)&gt;49 停，<code>r[7]=65</code></td><td>27 38 65 97 76 13 65 49*</td><td>3, 7</td></tr>
+<tr><td>3</td><td>high 从 7 左移：65≥49 过；到 6(13)&lt;49 停，<code>r[3]=13</code></td><td>27 38 13 97 76 13 65 49*</td><td>3, 6</td></tr>
+<tr><td>4</td><td>low 从 3 右移：13≤49 过；到 4(97)&gt;49 停，<code>r[6]=97</code></td><td>27 38 13 97 76 97 65 49*</td><td>4, 6</td></tr>
+<tr><td>5</td><td>high 从 6 左移：97≥49 过、76≥49 过，high=4 与 low 相遇</td><td>27 38 13 97 76 97 65 49*</td><td>4, 4</td></tr>
+<tr><td>6</td><td>循环结束，<code>r[4]=r[0]=49</code></td><td><b>27 38 13 49 76 97 65 49</b>*</td><td>—</td></tr>
+</tbody></table></div>
+<p><b>第一趟划分结果</b>：<code>27 38 13 | 49 | 76 97 65 49*</code>，基准 <b>49 落在第 4 个位置（已到最终位置）</b>。左子表 <code>[1..3]</code>，右子表 <code>[5..8]</code>。</p>
+<h4>后续逐趟（按递归划分顺序，每个子表一次划分）</h4>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>趟/子表</th><th>区间与序列</th><th>基准</th><th>划分结果</th><th>基准最终位置</th></tr></thead><tbody>
+<tr><td>第 2 趟左子表</td><td><code>[1..3]</code>：27 38 13</td><td>27</td><td><code>13, 27, 38</code></td><td>第 2 位</td></tr>
+<tr><td>第 2 趟右子表</td><td><code>[5..8]</code>：76 97 65 49*</td><td>76</td><td><code>49*, 65, 76, 97</code>（位置 5~8 变为 49* 65 76 97）</td><td>第 7 位</td></tr>
+<tr><td>第 3 趟右子表的左子表</td><td><code>[5..6]</code>：49* 65</td><td>49*</td><td><code>49*, 65</code></td><td>第 5 位（65 已在位）</td></tr>
+</tbody></table></div>
+<p>整趟后的数组变化（按递归先左后右写）：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>阶段</th><th>数组状态</th></tr></thead><tbody>
+<tr><td>初态</td><td>49 38 65 97 76 13 27 49*</td></tr>
+<tr><td>第 1 趟（划分全体）</td><td>27 38 13 <b>49</b> 76 97 65 49*</td></tr>
+<tr><td>第 2 趟（左右子表都划分）</td><td>13 <b>27</b> 38 49 49* 65 <b>76</b> 97</td></tr>
+<tr><td>第 3 趟（<code>[5..6]</code> 划分）</td><td><b>13 27 38 49 49* 65 76 97</b>（完成）</td></tr>
+</tbody></table></div>
+<p><b>递归树</b>（每个结点标“区间/基准/基准落位下标”）：</p>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">                  [1..8] pivot=49 (落位4)
+                /                          \
+        [1..3] pivot=27 (落位2)        [5..8] pivot=76 (落位7)
+         /          \                   /            \
+   [1..1] 13      [3..3] 38       [5..6] pivot=49*   [8..8] 97
+                                    /       \
+                             [5..5] 49*   [6..6] 65</pre>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><p>注意：<code>[5..6]</code> 划分时 <code>49*</code> 正好是区间第一个，第一次划分后已有序；快速排序对<b>相等元素</b>的处理取决于 <code>&gt;=</code>/<code>&lt;=</code> 的条件，可能打乱相等元素相对次序，所以<b>不稳定</b>。</p></div></div>
+<p><b>性能分析</b>：</p>
+<ul>
+<li><b>最好/平均</b>：每次划分把区间较均匀分开，递归树深度 $O(\log n)$，每层总共约 $n$ 次比较，时间 $O(n\log n)$；平均是所有基于比较的内部排序中最好的。</li>
+<li><b>最坏</b>：初始<b>已排好序（正序或逆序）</b>且取第一个元素为基准时，每次划分只分出 0 个元素和 $n-1$ 个元素，递归树退化成单支树，需要 $n-1$ 趟划分，第 $i$ 趟比较约 $n-i$ 次，总比较 $O(n^2)$；时间 $O(n^2)$。</li>
+<li><b>空间</b>：递归需要栈保存 <code>low/high</code>，平均/最好栈深 $O(\log n)$，最坏 $O(n)$（教材常写平均 $O(\log n)$）。</li>
+<li><b>不稳定</b>。每趟划分都能把<b>一个基准元素放到最终位置</b>。</li>
+<li>改进：三数取中选 pivot、小区间改用直接插入、尾递归优化等。</li>
+</ul>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：划分时 <code>high</code> 先动还是 <code>low</code> 先动要跟代码一致（教材：先 <code>high</code> 后 <code>low</code>，因为基准在左端，先从右端找小值填左坑）；<code>while</code> 内层条件必须带 <code>low &lt; high</code>，否则指针越界/死循环；<code>&gt;=</code>/<code>&lt;=</code> 保证等于 pivot 的元素不反复交换；写“第 k 趟结果”时注意是所有同层子表划分后的数组，不是只排一个子表。</div></div></div></div>
   </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：带优化的冒泡</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">三处黄色行：<b>内层少比一个</b>（<code>n-1-i</code>）、<b>用 <code>&gt;</code> 不用 <code>&gt;=</code></b>（稳定性）、
-  <b>flag 提前结束</b>（把最好情况降到 $O(n)$）。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：以为冒泡第 1 趟排好的是"最小值"。</b>
-  默认写法（从前往后、大的往后换）排好的是<b>最大值，在末尾</b>。若从后往前扫，才是最小值到位。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：内层循环写成 <code>j &lt; n-1</code>。</b>
-  每趟末尾已经排好，应该 <code>j &lt; n-1-i</code>，否则多做无用比较（虽然结果对，但复杂度常数变大）。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：把冒泡的第 1 趟和简单选择弄混。</b>
-  冒泡：<b>末尾</b>先对；选择：<b>开头</b>先对。<b>2018-19 选 10 就是靠这个反推算法的。</b></div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ {5,12,6,88,4,10} 冒泡第 1 趟结果？</summary>
-    <div class="ex-body">
-      <p>5&lt;12 不换；12&gt;6 换 → 5,6,12；12&lt;88 不换；88&gt;4 换；88&gt;10 换。</p>
-      <p><b>{5,6,12,4,10,88}</b> ✔（2020-21 填空 9）</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s8-4-q1" data-ans="D">
-    <div class="q-head"><span class="qn">1</span><span>对 {2,12,16,88,5,10} 进行一趟冒泡排序（升序），结果是（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>{2,5,10,12,16,88}</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>{2,12,16,5,88,10}</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>{5,2,12,16,10,88}</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>{2,12,16,5,10,88}</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>只有 88 一路往后换，其他不换。<b>2018-19 填空 9 原题。</b></div>
-  </div>
-</section>
-`
+</section>`
   },
+  /* ==================== s8-4 选择类排序：简单选择排序与堆排序 ==================== */
+  "s8-4": {
+    codes: {
+      c1: { name: "selectsort.c", src: String.raw`void SelectSort(SqList &L) {              // 简单选择排序（1-based）
+    int i, j, k;
+    RedType tmp;
+    for (i = 1; i < L.length; ++i) {      // ① 共 n-1 趟，确定第 i 个位置
+        k = i;                           // ② 先假设第 i 个记录最小
+        for (j = i + 1; j <= L.length; ++j) // ③ 在 r[i+1..n] 中找更小的
+            if (L.r[j].key < L.r[k].key) // ④ 严格小于才更新（相等不换，但跨趟仍可能不稳定）
+                k = j;                   //    记录最小关键字的下标
+        if (k != i) {                    // ⑤ 最小值不在第 i 位才交换
+            tmp = L.r[i]; L.r[i] = L.r[k]; L.r[k] = tmp;
+        }
+    }
+}` },
+      c2: { name: "heapadjust.c", src: String.raw`void HeapAdjust(SqList &H, int s, int m) {
+    // 已知 H.r[s..m] 除 r[s] 外均满足大根堆定义，调整 r[s] 使 H.r[s..m] 成为大根堆
+    RedType rc = H.r[s];                  // ① 暂存待调整的根记录
+    for (int j = 2*s; j <= m; j *= 2) {   // ② j 指向 s 的左孩子，逐层向下
+        if (j < m && H.r[j].key < H.r[j+1].key) // ③ 若有右孩子且右孩子更大，j 指向较大孩子
+            ++j;
+        if (rc.key >= H.r[j].key)         // ④ 根 rc 已不小于最大孩子：满足堆，停止
+            break;
+        H.r[s] = H.r[j];                  // ⑤ 较大孩子上移到 s
+        s = j;                            // ⑥ 待调整位置下移到 j，继续向下比较
+    }
+    H.r[s] = rc;                          // ⑦ 把 rc 放到最终合适位置
+}
 
-  /* ==================== 8.5 快排 ==================== */
+void HeapSort(SqList &H) {                // 对 H.r[1..n] 进行堆排序（升序）
+    for (int i = H.length/2; i > 0; --i)  // ① 从最后一个非终端结点 n/2 起向前建初始大根堆
+        HeapAdjust(H, i, H.length);
+    for (int i = H.length; i > 1; --i) {  // ② 共 n-1 趟：每次把堆顶最大值换到末尾
+        RedType tmp = H.r[1]; H.r[1] = H.r[i]; H.r[i] = tmp;
+        HeapAdjust(H, 1, i - 1);          // ③ 对剩余 1..i-1 重新筛选成堆
+    }
+}` }
+    },
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>8.4.1 简单选择排序</h3>
+  <div class="prose">
+<p><b>直觉</b>：第 $i$ 趟从 <code>r[i..n]</code> 里选出关键字最小的记录，与 <code>r[i]</code> 交换；$n-1$ 趟后全部有序。比较次数固定，移动次数很少。</p>
+<p><b>代码模板</b>（下标约定：<code>L.r[1..n]</code>）：</p>
+<div class="code-slot" data-code="c1"></div>
+<p><b>8 元素逐趟结果表</b>（初始 <code>49, 38, 65, 97, 76, 13, 27, 49*</code>）：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>趟</th><th>在 <code>r[i..8]</code> 选出的最小值</th><th>交换</th><th>完整数组</th></tr></thead><tbody>
+<tr><td>初态</td><td>—</td><td>—</td><td>49 38 65 97 76 13 27 49*</td></tr>
+<tr><td>1</td><td>13（位置6）</td><td>r[1]↔r[6]</td><td><b>13</b> 38 65 97 76 49 27 49*</td></tr>
+<tr><td>2</td><td>27（位置7）</td><td>r[2]↔r[7]</td><td>13 <b>27</b> 65 97 76 49 38 49*</td></tr>
+<tr><td>3</td><td>38（位置7）</td><td>r[3]↔r[7]</td><td>13 27 <b>38</b> 97 76 49 65 49*</td></tr>
+<tr><td>4</td><td>49（位置6）</td><td>r[4]↔r[6]</td><td>13 27 38 <b>49</b> 76 97 65 49*</td></tr>
+<tr><td>5</td><td>49*（位置8）</td><td>r[5]↔r[8]</td><td>13 27 38 49 <b>49</b>* 97 65 76</td></tr>
+<tr><td>6</td><td>65（位置7）</td><td>r[6]↔r[7]</td><td>13 27 38 49 49* <b>65</b> 97 76</td></tr>
+<tr><td>7</td><td>76（位置8）</td><td>r[7]↔r[8]</td><td>13 27 38 49 49* 65 <b>76 97</b></td></tr>
+</tbody></table></div>
+<p><b>性能</b>：比较次数固定为 $\frac{n(n-1)}{2}$，与初始排列无关；移动次数最好 0 次、最坏 $3(n-1)$ 次；时间 $O(n^2)$（最好/平均/最坏都是）；空间 $O(1)$；<b>不稳定</b>（课件第 8 章幻灯片一处误写“稳定”，以真题和客观题为准：<b>简单选择排序不稳定</b>）。</p>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：每趟选最小值时下标从 $i$ 开始而不是 $i+1$；不稳定反例 <code>[2, 2*, 1]</code>；简单选择每趟确定一个最小值到前面最终位置，但不保证其他元素已就位。</div></div></div></div>
+  </div>
+</section>
+
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>8.4.2 堆排序</h3>
+  <div class="prose">
+<p><b>直觉</b>：把数组看成一棵<b>完全二叉树</b>（下标从 1 开始时，结点 $i$ 的左孩子 $2i$、右孩子 $2i+1$、双亲 $\lfloor i/2\rfloor$）。<b>大根堆</b>：每个结点值 ≥ 左右孩子（堆顶最大）；<b>小根堆</b>：每个结点值 ≤ 左右孩子（堆顶最小）。堆排序步骤：① 把无序数组<b>建初始堆</b>；② 每次取堆顶（最值）与堆末尾交换，堆大小减 1，再对堆顶<b>向下调整（筛选）</b>恢复堆；重复直到剩 1 个元素。</p>
+<p><b>判定</b>：完全二叉树中所有非终端结点都大于等于（或小于等于）其孩子即为堆；叶子结点不用判。数组 <code>(87,78,53,45,65,09,31,17,23)</code> 是大根堆？逐结点看：87≥78,53；78≥45,65；53≥9,31；45≥17,23 是。最后一个非终端结点下标 $\lfloor n/2\rfloor$。</p>
+<h4>建初始堆 + 输出堆顶逐趟（8 元素，大根堆，升序排序）</h4>
+<p>初始 <code>r[1..8] = 49, 38, 65, 97, 76, 13, 27, 49*</code>，<code>n=8</code>，从 $i=\lfloor n/2\rfloor=4$ 到 1 依次对结点 $i$ 向下筛选。</p>
+<p><b>建堆逐步</b>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>调整结点 i</th><th>筛选过程</th><th>调整后数组 r[1..8]</th></tr></thead><tbody>
+<tr><td>初态</td><td>—</td><td>49 38 65 97 76 13 27 49*</td></tr>
+<tr><td>i=4</td><td>r[4]=97，孩子 r[8]=49<em>，97≥49</em> 不换</td><td>49 38 65 97 76 13 27 49*</td></tr>
+<tr><td>i=3</td><td>r[3]=65，孩子 r[6]=13,r[7]=27，65 最大不换</td><td>49 38 65 97 76 13 27 49*</td></tr>
+<tr><td>i=2</td><td>r[2]=38，孩子 r[4]=97,r[5]=76，与 97 换 → r[4]=38；再比 r[8]=49<em>，与 49</em> 换</td><td>49 <b>97 65 49</b>* 76 13 27 <b>38</b></td></tr>
+<tr><td>i=1</td><td>r[1]=49，孩子 97,65，与 97 换 → r[1]=97,r[2]=49；r[2]=49 与孩子 r[4]=49*、r[5]=76 比，与 76 换</td><td><b>97 76 65 49</b>* 49 13 27 38</td></tr>
+</tbody></table></div>
+<p><b>初始大根堆</b>：<code>97 76 65 49* 49 13 27 38</code>。</p>
+<p><b>输出堆顶并调整（每一趟）</b>：把 <code>r[1]</code> 与当前堆末尾 <code>r[size]</code> 交换（最大值放入最终位置），<code>size--</code>，再对 <code>r[1]</code> 向下筛选。</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>趟</th><th>交换（堆顶↔末尾）</th><th>筛选后当前堆（未排序区）</th><th>完整数组（含已就位尾部）</th></tr></thead><tbody>
+<tr><td>初态</td><td>—</td><td>97 76 65 49* 49 13 27 38</td><td>97 76 65 49* 49 13 27 38</td></tr>
+<tr><td>1</td><td>97↔38，size=7；38 下沉与 76 换再与 49* 换</td><td>76 49* 65 38 49 13 27</td><td><b>76 49* 65 38 49 13 27</b> 97</td></tr>
+<tr><td>2</td><td>76↔27，size=6；27 下沉与 65 换（再与13比不用换）</td><td>65 49* 27 38 49 13</td><td><b>65 49* 27 38 49 13</b> 76 97</td></tr>
+<tr><td>3</td><td>65↔13，size=5；13 下沉与 49* 换、再与 49 换</td><td>49* 49 27 38 13</td><td><b>49* 49 27 38 13</b> 65 76 97</td></tr>
+<tr><td>4</td><td>49*↔13，size=4；13 下沉与 49 换、再与 38 换</td><td>49 38 27 13</td><td><b>49 38 27 13</b> 49* 65 76 97</td></tr>
+<tr><td>5</td><td>49↔13，size=3；13 下沉与 38 换</td><td>38 13 27</td><td><b>38 13 27</b> 49 49* 65 76 97</td></tr>
+<tr><td>6</td><td>38↔27，size=2；27 下沉与 13 换</td><td>27 13</td><td><b>27 13</b> 38 49 49* 65 76 97</td></tr>
+<tr><td>7</td><td>27↔13，size=1，结束</td><td>13</td><td><b>13 27 38 49 49* 65 76 97</b></td></tr>
+</tbody></table></div>
+<div class="formula"><p>结果升序（每次把当前最大值放到末尾）；若想得到降序，则建<b>小根堆</b>、每次把最小值放末尾，最后数组是降序。堆排序<b>不稳定</b>：此例最终 49 在 49* 前只是巧合；建堆/交换过程中相等元素可能跨过彼此（如建堆时 49* 被换到 49 前面过）。</p></div>
+<h4>堆的插入与删除</h4>
+<ul>
+<li><b>插入</b>：把新元素放到堆数组末尾（完全二叉树最后一个位置），然后<b>向上调整</b>：与双亲比较，不满足堆序就交换，直到根或满足为止。<br>例：小根堆 <code>{5,12,8,19,20,28,35,22}</code> 插入 3：放末尾 <code>[5,12,8,19,20,28,35,22,3]</code> → 3&lt;19 与 19 换 → 3&lt;12 与 12 换 → 3&lt;5 与 5 换 → 得 <code>{3,5,8,12,20,28,35,22,19}</code>。</li>
+<li><b>删除堆顶</b>：用堆末尾元素替换堆顶，堆大小减 1，然后对堆顶<b>向下调整（筛选）</b>（与堆排序输出堆顶的调整完全相同）。删除任意元素：用末尾元素顶上后，根据与双亲/孩子大小关系决定向上或向下调整。</li>
+<li>时间复杂度：建堆 $O(n)$（不是 $O(n\log n)$！自底向上筛选），每次调整 $O(\log n)$，共 $n-1$ 次，整体 $O(n\log n)$（最好/平均/最坏都是）；空间 $O(1)$；<b>不稳定</b>；适合 $n$ 较大，特别是内存紧张又要求最坏 $O(n\log n)$ 的场合。</li>
+</ul>
+<p><b>代码模板</b>（下标约定：<code>H.r[1..n]</code> 堆，1-based；<code>HeapAdjust</code> 向下筛选，<code>HeapSort</code> 建堆并排序）：</p>
+<div class="code-slot" data-code="c2"></div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：建堆从 $\lfloor n/2\rfloor$ 开始向下调整（不是从 1 开始，也不是向上）；每次输出堆顶后是先交换再对剩余长度调整；堆排序数组下标从 1 开始时左右孩子为 $2i,2i+1$，从 0 开始时为 $2i+1,2i+2$；堆是一种<b>完全二叉树</b>的顺序存储，不是排序算法中的“堆内存”；判断题“堆排序空间 $O(n)$”错，是 $O(1)$。</div></div></div></div>
+  </div>
+</section>`
+  },
+  /* ==================== s8-5 归并排序与基数排序 ==================== */
   "s8-5": {
     codes: {
-      c1: {
-        name: "quick.c", hl: [6, 7, 12], src: String.raw`/* 快速排序：选一个枢轴，把比它小的甩左边、大的甩右边，然后递归两边 */
-int Partition(int a[], int low, int high)
-{
-    int pivot = a[low];                    /* ★取第一个元素为枢轴，a[low] 成为"坑" */
-    while (low < high) {
-        while (low < high && a[high] >= pivot) high--;
-        a[low] = a[high];                  /* ★右边比枢轴小的，填到左坑 */
-        while (low < high && a[low] <= pivot) low++;
-        a[high] = a[low];                  /* ★左边比枢轴大的，填到右坑 */
+      c1: { name: "merge.c", src: String.raw`void Merge(RedType R[], RedType T[], int low, int mid, int high) {
+    // 将有序表 R[low..mid] 与 R[mid+1..high] 归并到有序表 T[low..high]
+    int i = low, j = mid + 1, k = low;    // ① i 指左段、j 指右段、k 指结果表
+    while (i <= mid && j <= high) {       // ② 两段都有元素时，取较小者放入 T
+        if (R[i].key <= R[j].key)         // ③ 相等取左段（保证稳定）
+            T[k++] = R[i++];
+        else
+            T[k++] = R[j++];
     }
-    a[low] = pivot;                        /* ★枢轴归位（注意是 low 不是 high） */
-    return low;
-}
-void QuickSort(int a[], int low, int high)
-{
-    if (low < high) {
-        int p = Partition(a, low, high);
-        QuickSort(a, low, p - 1);          /* 递归左边 */
-        QuickSort(a, p + 1, high);         /* 递归右边 */
-    }
-}
-/* 平均 O(nlogn)，最坏 O(n²)（已有序或逆序时），空间 O(logn)（递归栈），不稳定 */`
-      }
+    while (i <= mid) T[k++] = R[i++];     // ④ 左段剩余全部copy
+    while (j <= high) T[k++] = R[j++];    // ⑤ 右段剩余全部copy
+}` }
     },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>🔥</i>考频雷达：选择题 + 一趟结果，408 必考</h3>
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>8.5 归并排序</h3>
   <div class="prose">
-    <ul>
-      <li><b>2018-19 判 10</b>：平均情况下冒泡与快排都是 $O(n^2)$（<b>错</b>，快排平均是 $O(n\log n)$）</li>
-      <li><b>复习提纲点名</b>：「快速排序」+「哪些是稳定的」</li>
-      <li>2019-20 综合 3 的五种排序里<b>没有快排</b>（因为"一趟结果"取决于枢轴取法，题目不好判分）</li>
-      <li>但**选择题必考"最坏情况"**：快排什么时候退化成 $O(n^2)$</li>
-    </ul>
-  </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：按身高站队，先挑一个"基准"</h3>
-  <div class="analogy">
-    <span class="em">🧍</span>
-    <div class="tx"><b>随便找一个人当基准（比如第一个）。</b><br>
-    比他矮的<b>全站到左边</b>，比他高的<b>全站到右边</b>——他自己就"到位"了，因为左边都比他矮、右边都比他高。<br>
-    然后对左边那群人、右边那群人<b>各重复一次</b>。<br><br>
-    每做一次，<b>至少有一个人（基准）永久到位</b>。做 n 次就全排好了。<br>
-    为什么快？因为每次划分能<b>把问题砍成两半</b>——这正是"分治"。</div>
+<p><b>直觉</b>：把两个已经有序的子表合并成一个有序表（二路归并）。初始把每个元素看成长度 1 的有序段，然后两两合并成长度 2、4、8…直到整个表有序。需要辅助数组，空间 $O(n)$。</p>
+<p><b>代码模板</b>（下标约定：<code>r[1..n]</code>，<code>Merge</code> 将 <code>r[low..mid]</code> 和 <code>r[mid+1..high]</code> 合入 <code>T[low..high]</code>）：</p>
+<div class="code-slot" data-code="c1"></div>
+<p><b>8 元素逐趟结果表</b>（初始 <code>49, 38, 65, 97, 76, 13, 27, 49*</code>，自底向上二路归并）：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>趟</th><th>段长</th><th>归并前各段</th><th>归并后完整数组</th></tr></thead><tbody>
+<tr><td>初态</td><td>1</td><td>[49][38][65][97][76][13][27][49*]</td><td>49 38 65 97 76 13 27 49*</td></tr>
+<tr><td>1</td><td>1→2</td><td>[49]与[38]→[38 49]；[65]与[97]→[65 97]；[76]与[13]→[13 76]；[27]与[49<em>]→[27 49</em>]</td><td><b>38 49，65 97，13 76，27 49</b>*</td></tr>
+<tr><td>2</td><td>2→4</td><td>[38 49]与[65 97]→[38 49 65 97]；[13 76]与[27 49<em>]→[13 27 49</em> 76]</td><td><b>38 49 65 97，13 27 49* 76</b></td></tr>
+<tr><td>3</td><td>4→8</td><td>[38 49 65 97]与[13 27 49* 76] 合并</td><td><b>13 27 38 49 49* 65 76 97</b></td></tr>
+</tbody></table></div>
+<div class="formula"><p>趟数：$\lceil\log_2 n\rceil$（$n=8$ 为 3 趟）；若 $n$ 不是 2 的幂，最后一段可能落单，直接保留到下一趟。 性能：最好/平均/最坏时间都是 $O(n\log n)$（每次归并 $O(n)$，共 $\lceil\log_2 n\rceil$ 趟）；空间复杂度 $O(n)$（辅助数组）；<b>稳定</b>（相等时取左段）；适合<b>要求稳定且内存允许</b>、链表排序（链表归并可做到 $O(1)$ 额外空间，但数组归并需 $O(n)$）。</p></div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：归并趟数是 $\lceil\log_2 n\rceil$ 不是 $n$；每趟是相邻等长段两两归并；写结果时保持各段边界清晰；归并比较次数与初始序列有关但界都是 $O(n\log n)$。</div></div></div></div>
   </div>
 </section>
 
 <section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：三档复杂度 + 一个"最坏陷阱"</h3>
-  <div class="formula">
-    <div class="lab">快排的复杂度（最爱考）</div>
-    <p style="margin:6px 0;font-size:14px">
-    <b>平均</b> $O(n\log n)$　　<b>最好</b> $O(n\log n)$　　<b>最坏</b> $O(n^2)$<br>
-    <b>空间</b> $O(\log n)$（递归栈）；最坏 $O(n)$　　<b>不稳定</b>
-    </p>
-    <div class="note"><b>什么时候最坏？当数组"已经有序"或"完全逆序"时</b>——因为每次划分都只能分出一个元素，
-    退化成 $O(n^2)$。<b>这和直觉相反：越乱越快，越有序越慢。</b></div>
-  </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>问题</th><th>答案</th></tr></thead>
-    <tbody>
-      <tr><td>快排第 1 趟后，枢轴在哪</td><td>在它<b>最终该在的位置</b>，左边全 ≤ 它、右边全 ≥ 它</td></tr>
-      <tr><td>其余元素顺序确定吗</td><td><b>不确定</b>（取决于划分过程），只保证"左右分区正确"</td></tr>
-      <tr><td>为什么不稳定</td><td>划分时会把远处的元素<b>甩到另一边</b>，跨越了相等元素</td></tr>
-      <tr><td>空间为什么是 $O(\log n)$</td><td>递归深度平均 $\log n$；最坏退化成 $n$</td></tr>
-    </tbody>
-  </table></div>
-  <div class="mnemonic"><b>口诀：</b>「<b>越乱越快，越有序越慢；枢轴一趟到位，左右各自递归</b>」</div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：挖坑法做一次划分（最稳）</h3>
-  <div class="sop">
-    <div class="st"><b>取第一个元素为枢轴 pivot</b>，它的位置成为"坑"（low）。</div>
-    <div class="st"><b>从右往左找比 pivot 小的</b>，填到左坑；它的位置变成新坑（high）。</div>
-    <div class="st"><b>从左往右找比 pivot 大的</b>，填到右坑；它的位置变成新坑（low）。</div>
-    <div class="st"><b>重复直到 low == high</b>，把 pivot 放进这个位置 —— <b>一次划分完成</b>。</div>
-  </div>
+  <h3 class="mt"><i>📐</i>8.6 基数排序（LSD 最低位优先）</h3>
   <div class="prose">
-    <p><b>真题数据演算</b>：{29,18,25,47,58,10,51,12}，pivot=29（a[0]）。</p>
-    <p class="small">右边找 &lt;29：12 → a[0]=12（坑到 7）；左边找 &gt;29：47 → a[7]=47（坑到 3）；<br>
-    右边找 &lt;29：10 → a[3]=10（坑到 5）；左边找 &gt;29：58 → a[5]=58（坑到 4）；<br>
-    low=high=4 → a[4]=29。</p>
-    <p>结果：<b>{12,18,25,10,29,58,51,47}</b> —— 29 左边全 ≤29、右边全 ≥29 ✔</p>
+<p><b>直觉</b>：不比较关键字大小，而是把关键字看成 $d$ 位（如 3 位十进制数），准备 $r$ 个队列（十进制 $r=10$ 个桶 0~9）。<b>LSD（最低位优先）</b>：先按个位“分配”进 10 个桶，再按桶号 0→9 依次“收集”成新序列；再按十位分配收集；最后按百位分配收集。做完最高位后整个序列有序。<b>MSD（最高位优先）</b>：先按高位分堆，再对每堆按次高位递归分组。基数排序需要知道各级关键字的主次关系和取值范围。</p>
+<p><b>8 元素逐趟结果表</b>（<code>278, 109, 063, 930, 589, 184, 505, 269</code>，统一按 3 位看，063 的前导 0 写作 063）：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>趟</th><th>按哪一位</th><th>分配（桶号: 桶内元素，按原顺序入桶）</th><th>收集（桶 0→9 串接）</th></tr></thead><tbody>
+<tr><td>初态</td><td>—</td><td>—</td><td>278 109 063 930 589 184 505 269</td></tr>
+<tr><td>1</td><td>个位</td><td>0:930；3:063；4:184；5:505；8:278；9:109,589,269</td><td><b>930 063 184 505 278 109 589 269</b></td></tr>
+<tr><td>2</td><td>十位</td><td>0:505,109；3:930；6:063,269；7:278；8:184,589</td><td><b>505 109 930 063 269 278 184 589</b></td></tr>
+<tr><td>3</td><td>百位</td><td>0:063；1:109,184；2:269,278；5:505,589；9:930</td><td><b>063 109 184 269 278 505 589 930</b></td></tr>
+</tbody></table></div>
+<p>最终有序：<code>63, 109, 184, 269, 278, 505, 589, 930</code>。</p>
+<p><b>分配收集规则</b>：</p>
+<ol>
+<li>每趟分配：按当前位数字把记录依次放到对应桶的队尾（保持桶内原相对次序）；</li>
+<li>每趟收集：从 0 号桶到 9 号桶，把各桶按先进先出依次串接成新序列；</li>
+<li>共执行 $d$ 趟（$d$ 为关键字位数），每趟 $n$ 个记录分配、$r$ 个队列收集。</li>
+</ol>
+<p><b>性能</b>：时间 $O(d(n+r))$（$d$：位数；$r$：基数/桶数，十进制 10；$n$：记录数）；空间 $O(n+r)$（链式基数排序需 $n+2r$ 个附加指针：记录指针 + 头尾指针）；<b>稳定</b>（分配入队和收集保持原顺序）；<b>不基于比较</b>，时间可低于 $O(n\log n)$，但对关键字结构有要求（必须能拆成固定位、每位取值有限）。适合位数少、记录多的情况。</p>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：LSD 是“从个位到高位”，别和 MSD 搞反；写每一趟收集时桶内顺序是先进先出，不要排乱；有相同关键字时它们始终保持原顺序（稳定）；字符串/数字位数不同要补前导零（如 063）。</div></div></div></div>
   </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：Partition 的挖坑法</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">三处黄色行：<b>取枢轴</b>、<b>右填左坑</b>、<b>左填右坑</b>、<b>枢轴归位</b>。
-  <code>a[low] = pivot</code> 这一句千万别写成 <code>a[high] = pivot</code>（循环结束时两者相等，但写成 high 会让阅卷看不懂）。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：以为快排"最坏也是 $O(n\log n)$"。</b>
-  最坏是 $O(n^2)$——当数组已有序时，每次只分出一个元素。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：以为快排第 1 趟后"整个数组有序了"。</b>
-  只有<b>枢轴一个元素</b>到位，其余只是"分到左右两边"。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：把快排的稳定性记成"稳定"。</b>
-  <b>不稳定</b>（划分时远距离交换）。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 4：写第 1 趟结果时把两边元素也排好序了。</b>
-  两边元素的内部顺序<b>不需要有序</b>，只需满足"左小右大"。写出完全有序的答案反而是错的。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 对 {49,38,65,97,76,13,27} 以第一个元素为枢轴做一次划分。</summary>
-    <div class="ex-body">
-      <p>pivot=49；右边找 &lt;49：27 → a[0]=27；左边找 &gt;49：65 → a[6]=65；</p>
-      <p>右边找 &lt;49：13 → a[2]=13；左边找 &gt;49：97 → a[5]=97；</p>
-      <p>右边找 &lt;49：76 不行，到 27 位置已空…（继续）→ low/high 相遇在 3，a[3]=49。</p>
-      <p><b>结果：{27,38,13,49,76,97,65}</b>（这是教材的原例，注意左右两边内部并未排序）</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s8-5-q1" data-ans="C">
-    <div class="q-head"><span class="qn">1</span><span>快速排序在下列哪种情况下最坏，时间复杂度为 $O(n^2)$？（　　）</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>待排序数据完全随机</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>待排序数据元素个数很少</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>待排序数据已基本有序或完全逆序</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>待排序数据元素都相同</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>已有序时每次划分只能分出一个元素，递归深度变成 $n$，退化成 $O(n^2)$。<b>这是快排最反直觉的一点。</b></div>
-  </div>
-</section>
-`
+</section>`
   },
-
-  /* ==================== 8.6 简单选择 ==================== */
+  /* ==================== s8-6 八大排序总表与高频结论 ==================== */
   "s8-6": {
-    codes: {
-      c1: {
-        name: "select.c", hl: [5, 6, 9], src: String.raw`/* 简单选择排序：每趟在未排序部分找最小的，换到前面 */
-void SelectSort(int a[], int n)
-{
-    for (int i = 0; i < n - 1; i++) {
-        int min = i;                          /* ★假设 i 最小 */
-        for (int j = i + 1; j < n; j++)
-            if (a[j] < a[min]) min = j;       /* ★找真正的最小值下标 */
-        if (min != i) {                       /* ★只在这一趟换一次 */
-            int t = a[i]; a[i] = a[min]; a[min] = t;
-        }
-    }
-}
-/* 时间恒为 O(n²)（最好=最坏）；空间 O(1)；不稳定
-   ★特点：交换次数最少（最多 n-1 次）—— 当"移动元素"比"比较"贵时有用 */`
-      }
-    },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>⭐</i>考频雷达：一趟结果 + 交换次数</h3>
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>8.7.1 八大排序总表（必背）</h3>
   <div class="prose">
-    <ul>
-      <li><b>2019-20 综合 3（10 分）</b>：{29,18,25,47,58,10,51,12} 简单选择第 1 趟（<b>{10,18,25,47,58,29,51,12}</b>）</li>
-      <li><b>复习提纲点名</b>：「直接选择排序」+ 稳定性</li>
-      <li>小考点：<b>交换次数最少</b>的排序是简单选择（≤ n−1 次）</li>
-    </ul>
-  </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：每次挑最小的放最前面</h3>
-  <div class="analogy">
-    <span class="em">🥇</span>
-    <div class="tx"><b>一排人按身高站好。做法：</b><br>
-    ① 从所有人里找出最矮的，和他换到第 1 位；<br>
-    ② 从剩下的里找最矮的，换到第 2 位；<br>
-    ……<br><br>
-    <b>与冒泡的区别：</b>冒泡是"相邻两人不断换"，选择是"<b>每趟只换一次</b>"。
-    所以选择排序<b>交换次数最少</b>，但<b>比较次数一样多</b>（都是 $O(n^2)$）。</div>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>排序方法</th><th>平均时间</th><th>最好时间</th><th>最坏时间</th><th>空间复杂度</th><th>稳定性</th><th>适用特征/备注</th></tr></thead><tbody>
+<tr><td><b>直接插入</b></td><td>$O(n^2)$</td><td>$O(n)$（正序）</td><td>$O(n^2)$（逆序）</td><td>$O(1)$</td><td><b>稳定</b></td><td>$n$ 小或基本有序时最优；$n-1$ 趟；可链表</td></tr>
+<tr><td><b>折半插入</b></td><td>$O(n^2)$</td><td>$O(n^2)$（移动） / 比较 $O(n\log n)$</td><td>$O(n^2)$</td><td>$O(1)$</td><td><b>稳定</b></td><td>只减少比较次数，移动次数同直接插入；比较次数与初始排列无关；不宜链表</td></tr>
+<tr><td><b>希尔排序</b></td><td>$O(n^{1.25})\sim O(n^{1.6})$</td><td>与增量有关</td><td>$O(n^2)$</td><td>$O(1)$</td><td><b>不稳定</b></td><td>分组跳跃插入；最后增量必须 1；不宜链表</td></tr>
+<tr><td><b>冒泡排序</b></td><td>$O(n^2)$</td><td>$O(n)$（正序+提前终止）</td><td>$O(n^2)$（逆序）</td><td>$O(1)$</td><td><b>稳定</b></td><td>每趟把最大值送到末尾最终位置；可提前终止；$n-1$ 趟</td></tr>
+<tr><td><b>快速排序</b></td><td>$O(n\log n)$（平均最快）</td><td>$O(n\log n)$</td><td>$O(n^2)$（已有序/单支递归树）</td><td>$O(\log n)$（栈，最坏 $O(n)$）</td><td><b>不稳定</b></td><td>每趟基准元素到最终位置；分布随机时最快；不宜链表</td></tr>
+<tr><td><b>简单选择</b></td><td>$O(n^2)$</td><td>$O(n^2)$</td><td>$O(n^2)$</td><td>$O(1)$</td><td><b>不稳定</b></td><td>每趟选最小值放前面最终位置；比较次数固定 $\frac{n(n-1)}{2}$ 与初始无关；移动少</td></tr>
+<tr><td><b>堆排序</b></td><td>$O(n\log n)$</td><td>$O(n\log n)$</td><td>$O(n\log n)$</td><td>$O(1)$</td><td><b>不稳定</b></td><td>每趟堆顶到末尾最终位置；建堆 $O(n)$；空间 $O(1)$ 且最坏也 $O(n\log n)$；适合 $n$ 大、内存紧；不宜链表</td></tr>
+<tr><td><b>归并排序</b></td><td>$O(n\log n)$</td><td>$O(n\log n)$</td><td>$O(n\log n)$</td><td>$O(n)$</td><td><b>稳定</b></td><td>二路归并 $\lceil\log_2 n\rceil$ 趟；需要辅助数组；可链表</td></tr>
+<tr><td><b>基数排序</b></td><td>$O(d(n+r))$</td><td>$O(d(n+r))$</td><td>$O(d(n+r))$</td><td>$O(n+r)$</td><td><b>稳定</b></td><td>不比较关键字；LSD 逐位分配收集；需关键字结构已知；可链表</td></tr>
+</tbody></table></div>
+<div class="formula"><p><b>说明</b>：希尔排序时间复杂度依赖增量序列，课件给经验范围 $O(n^{1.25})\sim O(1.6n^{1.25})$，平均优于直接插入但最坏仍可达 $O(n^2)$；折半插入通常整体时间记为 $O(n^2)$。</p></div>
   </div>
 </section>
 
 <section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：三个"最"</h3>
-  <div class="formula">
-    <div class="lab">简单选择的复杂度（注意"三档相同"）</div>
-    $$T_{\text{最好}}=T_{\text{最坏}}=T_{\text{平均}}=O(n^2)\qquad \text{交换次数}\le n-1$$
-    <div class="note">为什么三档相同？因为<b>不管数据什么样，都要把未排序部分完整扫一遍找最小值</b>，比较次数恒为 $\frac{n(n-1)}{2}$。</div>
-  </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>排序</th><th>最好</th><th>最坏</th><th>交换次数</th></tr></thead>
-    <tbody>
-      <tr><td>冒泡</td><td>$O(n)$</td><td>$O(n^2)$</td><td>最多 $O(n^2)$</td></tr>
-      <tr><td><b>简单选择</b></td><td>$O(n^2)$</td><td>$O(n^2)$</td><td class="c"><b>≤ n−1（最少）</b></td></tr>
-      <tr><td>直接插入</td><td>$O(n)$</td><td>$O(n^2)$</td><td>最多 $O(n^2)$</td></tr>
-    </tbody>
-  </table></div>
-  <div class="mnemonic"><b>口诀：</b>「<b>选择排序：比较不省、交换最省</b>」</div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：写"第 1 趟"</h3>
-  <div class="sop">
-    <div class="st"><b>在整个数组里找最小值</b>，记住它的下标。</div>
-    <div class="st"><b>把它和第 1 个元素交换</b>（如果它本来就在第 1 位，则不动）。</div>
-    <div class="st"><b>其余元素保持原顺序</b>（注意：交换会打乱被换走那个元素的位置）。</div>
-  </div>
+  <h3 class="mt"><i>📐</i>8.7.2 趟数特征与“每趟确定最终位置”</h3>
   <div class="prose">
-    <p><b>真题演算</b>：{29,18,25,47,58,10,51,12}，最小值是 10（在下标 5）→ 与 a[0]=29 交换。</p>
-    <p>结果 <b>{10,18,25,47,58,29,51,12}</b> ✔ 注意 29 被换到了原来 10 的位置（下标 5）。</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>排序</th><th>趟数</th><th>每趟是否能确定一个元素的最终位置？</th></tr></thead><tbody>
+<tr><td>直接插入</td><td>$n-1$ 趟（插入 $r[2..n]$）</td><td>不一定（只保证前 $i$ 个有序，后续元素可能还要动）</td></tr>
+<tr><td>折半插入</td><td>$n-1$ 趟</td><td>不一定</td></tr>
+<tr><td>希尔</td><td>增量序列长度 $t$ 趟</td><td>不一定</td></tr>
+<tr><td>冒泡</td><td>最多 $n-1$ 趟，带提前终止可更少</td><td><b>是</b>：每趟把当前最大值放到末尾最终位置</td></tr>
+<tr><td>快速排序</td><td>取决于划分；最坏 $n-1$ 趟，平均 $O(\log n)$ 层</td><td><b>是</b>：每趟基准 pivot 落到最终位置</td></tr>
+<tr><td>简单选择</td><td>$n-1$ 趟</td><td><b>是</b>：每趟最小值放到开头最终位置</td></tr>
+<tr><td>堆排序</td><td>$n-1$ 趟输出堆顶</td><td><b>是</b>：每趟堆顶最值放到末尾最终位置</td></tr>
+<tr><td>归并排序</td><td>$\lceil\log_2 n\rceil$ 趟</td><td>不一定（每趟只是局部有序段变长）</td></tr>
+<tr><td>基数排序</td><td>$d$ 趟（关键字位数）</td><td>不一定（中间趟只按某一位有序）</td></tr>
+</tbody></table></div>
   </div>
 </section>
 
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：先找最小值下标，再换一次</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">关键在 <code>if (min != i)</code>：<b>只有当最小值不在当前位置时才交换</b>，
-  这就是"交换次数最少"的来源（最多 n−1 次）。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：以为简单选择"数据有序时更快"。</b>
-  <b>三档都是 $O(n^2)$</b>，数据状态完全不影响比较次数。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：把简单选择和冒泡的第 1 趟搞混。</b>
-  冒泡：<b>末尾</b>先对；选择：<b>开头</b>先对（最小值到第 1 位）。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：以为选择排序稳定。</b>
-  交换是"远距离"的，会把相等元素跨过去 → <b>不稳定</b>。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ {5,8,1,3,9} 简单选择排序前两趟结果？</summary>
-    <div class="ex-body">
-      <p>第 1 趟：最小值 1（下标 2）与 5 交换 → <b>{1,8,5,3,9}</b></p>
-      <p>第 2 趟：剩余 {8,5,3,9} 中最小 3（下标 3）与 8 交换 → <b>{1,3,5,8,9}</b></p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s8-6-q1" data-ans="C">
-    <div class="q-head"><span class="qn">1</span><span>对 {29,18,25,47,58,10,51,12} 进行简单选择排序，第一趟的结果是（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>{18,29,25,47,58,10,51,12}</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>{18,25,29,47,10,51,12,58}</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>{10,18,25,47,58,29,51,12}</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>{12,18,25,47,58,10,51,29}</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>最小值 10 与首元素 29 交换，29 落到 10 原来的位置（下标 5）。A 是直接插入，B 是冒泡，D 是快排。<b>2019-20 综合 3 原题。</b></div>
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>8.7.3 初始序列状态对性能的影响</h3>
+  <div class="prose">
+<div class="tb-wrap"><table class="tb"><thead><tr><th>初始状态</th><th>直接插入</th><th>冒泡</th><th>快速排序</th><th>简单选择</th><th>堆排序</th><th>归并</th></tr></thead><tbody>
+<tr><td>正序（已有序）</td><td><b>最优 $O(n)$</b>（比较 $n-1$ 次、不移动）</td><td><b>最优 $O(n)$</b>（1 趟、$n-1$ 次比较、不移动）</td><td><b>最坏 $O(n^2)$</b>（取首元素为基准时划分极不平衡）</td><td>$O(n^2)$ 比较次数不变、移动 0</td><td>$O(n\log n)$</td><td>$O(n\log n)$</td></tr>
+<tr><td>逆序</td><td><b>最坏 $O(n^2)$</b>（每趟全移动）</td><td><b>最坏 $O(n^2)$</b>（$n-1$ 趟）</td><td>最坏/接近最坏 $O(n^2)$</td><td>$O(n^2)$ 移动最多 $3(n-1)$</td><td>$O(n\log n)$</td><td>$O(n\log n)$</td></tr>
+<tr><td>基本有序</td><td>很快（直接插入最优场景）</td><td>较快（提前终止）</td><td>慢（应换直接插入/三数取中）</td><td>与初始无关</td><td>与初始无关</td><td>与初始无关</td></tr>
+</tbody></table></div>
+<div class="mnemonic"><p><b>记忆口诀</b>：<b>「快希选堆不稳」</b>（快排、希尔、简单选择、堆排序不稳定；其余直接插入、折半插入、冒泡、归并、基数稳定）。<b>「快排平均最快，堆排最坏最稳（$O(n\log n)$ 且 $O(1)$ 空间），归并稳定但要 $O(n)$ 空间」</b>。</p></div>
   </div>
 </section>
-`
+
+<section class="mod" data-k="freq">
+  <h3 class="mt"><i>🔥</i>8.7.4 排序算法选择题眼对照表（考场秒选）</h3>
+  <div class="prose">
+<div class="tb-wrap"><table class="tb"><thead><tr><th>题目要求/题眼</th><th>选它</th><th>理由</th></tr></thead><tbody>
+<tr><td>要稳定</td><td><b>归并 / 基数</b>（小规模可用直接插入/冒泡）</td><td>归并 $O(n\log n)$ 稳定；基数不比较稳定</td></tr>
+<tr><td>内存紧（$O(1)$）、且最坏也要 $O(n\log n)$</td><td><b>堆排序</b></td><td>唯一空间 $O(1)$ 的最坏 $O(n\log n)$ 比较排序</td></tr>
+<tr><td>平均速度最快、分布随机、不要求稳定</td><td><b>快速排序</b></td><td>基于比较的内部排序中平均性能最好</td></tr>
+<tr><td>基本有序/接近有序</td><td><b>直接插入排序</b>（或冒泡）</td><td>比较和移动都少，可达 $O(n)$</td></tr>
+<tr><td>$n$ 很小</td><td><b>直接插入排序</b></td><td>简单、常数小；$n&lt;10$ 常用</td></tr>
+<tr><td>只求最大/最小的前 $k$ 个</td><td><b>堆排序</b></td><td>建堆 $O(n)$ + $k$ 次调整，无需全排</td></tr>
+<tr><td>每趟至少把一个元素放最终位置</td><td>冒泡、简单选择、堆、快排</td><td>插入/希尔/归并/基数不保证</td></tr>
+<tr><td>比较次数与初始排列无关</td><td>简单选择、折半插入（比较）、堆/归并</td><td>选择固定 $\frac{n(n-1)}{2}$ 次</td></tr>
+<tr><td>不能用于链表</td><td>折半插入、希尔、快排、堆排</td><td>需要随机访问/下标跳转</td></tr>
+<tr><td>适用于链表</td><td>直接插入、归并、基数</td><td>顺序访问即可</td></tr>
+<tr><td>不比较关键字</td><td>基数排序</td><td>按位分配收集</td></tr>
+</tbody></table></div>
+  </div>
+</section>`
   },
-
-  /* ==================== 8.7 堆排序 ==================== */
+  /* ==================== s8-7 外部排序简述与本章易错坑汇总 ==================== */
   "s8-7": {
-    codes: {
-      c1: {
-        name: "heap.c", hl: [4, 5, 10], src: String.raw`/* 大根堆：每个结点的值都 >= 它的孩子；用数组存（下标从 1 开始） */
-void Sift(int a[], int k, int n)     /* 把 k 号结点向下"筛"到合适位置 */
-{
-    int i = k, j = 2 * i, t = a[i];
-    while (j <= n) {
-        if (j < n && a[j] < a[j + 1]) j++;      /* ★取较大的那个孩子 */
-        if (t >= a[j]) break;                    /* 父已不小于孩子，停止 */
-        a[i] = a[j];  i = j;  j = 2 * i;         /* 孩子上移，继续往下比 */
-    }
-    a[i] = t;
-}
-
-void HeapSort(int a[], int n)
-{
-    for (int k = n / 2; k >= 1; k--) Sift(a, k, n);   /* ★初建堆：从 ⌊n/2⌋ 往前 */
-    for (int i = n; i > 1; i--) {
-        int t = a[1]; a[1] = a[i]; a[i] = t;          /* ★堆顶（最大）换到末尾 */
-        Sift(a, 1, i - 1);                            /* ★剩下的重新调整 */
-    }
-}
-/* 建堆 O(n)，总 O(nlogn)，空间 O(1)，不稳定 */`
-      }
-    },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>⭐</i>考频雷达：选择题考"建堆"，大题偶尔考一趟</h3>
+    html: String.raw`<section class="mod" data-k="sop">
+  <h3 class="mt"><i>🧭</i>8.8.1 基本过程与归并趟数</h3>
   <div class="prose">
-    <ul>
-      <li>2019-20 综合 3 的五种排序里<b>没有堆排序</b>（因为要写"堆的调整过程"，题目太长）</li>
-      <li>但选择题常考：<b>初建堆从哪个结点开始</b>（答案 ⌊n/2⌋）、<b>建堆的时间复杂度</b>（答案 $O(n)$）</li>
-      <li><b>复习提纲点名</b>：「堆排序建堆与调整过程」</li>
-    </ul>
-  </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：完全二叉树 + "爸爸永远比孩子大"</h3>
-  <div class="analogy">
-    <span class="em">🏔</span>
-    <div class="tx"><b>大根堆就是一棵"上大下小"的完全二叉树：任何一个结点都不小于它的孩子。</b><br>
-    所以<b>堆顶（根）一定是全场最大的</b>。<br><br>
-    堆排序就两步：<br>
-    ① <b>建堆</b>：把乱序数组调成大根堆（从最后一个"有孩子的结点"往前逐个调整）。<br>
-    ② <b>反复取最大值</b>：把堆顶和末尾交换（最大值就到位了），然后堆的规模减 1，重新调整堆顶。</div>
-  </div>
-  <div class="prose">
-    <p><b>为什么从 ⌊n/2⌋ 开始建堆？</b>因为编号 &gt; ⌊n/2⌋ 的结点<b>都是叶子</b>（没有孩子，天然是合法的堆），
-    不需要调整。这和第 5.3 节"判叶子"是同一个知识。</p>
+<p>数据量大到内存放不下时用外部排序：</p>
+<ol>
+<li><b>生成初始归并段</b>：按可用内存大小把外存文件分批读入内存，用内部排序排好后写回外存，每批有序子序列称为一个<b>初始归并段（顺串）</b>；</li>
+<li><b>多路归并</b>：把若干归并段两两/多路合并，逐步扩大归并段长度，直到整个文件有序。</li>
+<li>设初始归并段数 $m$，采用 $k$ 路归并，归并趟数</li>
+</ol>
+<div class="formula">$$s=\lceil\log_k m\rceil$$</div>
+<p>$k$ 越大或 $m$ 越小，趟数越少，读写外存次数越少。</p>
+<ul>
+<li>例：10000 个记录，内存一次可排 1000 个 → 生成 $m=10$ 个初始归并段；每趟读写各 50 块共 100 次访问外存；二路归并 $\lceil\log_2 10\rceil=4$ 趟，总访问外存 $100+4\times100=500$ 次；五路归并 $\lceil\log_5 10\rceil=2$ 趟，总访问 $100+2\times100=300$ 次。</li>
+<li>外部排序总时间 = 产生初始归并段时间 + 外存读写时间 + 内部归并时间；外存 I/O 远慢于内存计算，减少读写外存次数是关键。</li>
+</ul>
   </div>
 </section>
 
 <section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：建堆 + 调整 + 复杂度</h3>
-  <div class="formula">
-    <div class="lab">两个关键数字</div>
-    $$\text{初建堆起点}= \Big\lfloor \frac{n}{2}\Big\rfloor\qquad \text{建堆时间}=O(n)\ (\text{不是}\ O(n\log n))$$
-    <div class="note">建堆虽然看起来是"$\frac{n}{2}$ 个结点各往下筛 $\log n$ 层"，但<b>大部分结点在底层、筛的层数很少</b>，
-    求和后是 $O(n)$。这个结论常考。</div>
-  </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>阶段</th><th>做什么</th><th>复杂度</th></tr></thead>
-    <tbody>
-      <tr><td><b>初建堆</b></td><td>从 ⌊n/2⌋ 到 1，逐个向下筛选</td><td class="c">$O(n)$</td></tr>
-      <tr><td><b>排序</b></td><td>n−1 次"堆顶↔末尾" + 调整</td><td class="c">$O(n\log n)$</td></tr>
-      <tr><td><b>总计</b></td><td>—</td><td class="c">$O(n\log n)$，空间 $O(1)$</td></tr>
-    </tbody>
-  </table></div>
+  <h3 class="mt"><i>📐</i>8.8.2 败者树 / 胜者树（减少多路归并内部比较）</h3>
   <div class="prose">
-    <p><b>第 1 趟的结果长什么样？</b>先建堆（整个数组变成大根堆），然后<b>堆顶与末尾交换</b>——所以第 1 趟结束后，
-    <b>最大值在最后一位</b>，前面 n−1 个是"去掉最大值后重新调整的堆"。</p>
+<ul>
+<li>$k$ 路归并每次从 $k$ 个队首选最小，简单比较需 $k-1$ 次；采用<b>败者树</b>（或胜者树），只需 $\lceil\log_2 k\rceil$ 次比较，使内部归并时间与 $k$ 基本无关，从而可以放心增大 $k$ 减少外存读写。</li>
+<li><b>败者树</b>：完全二叉树，非叶结点记录“比赛的败者”（较大/较小按规则），根上方另设冠军结点 <code>ls[0]</code> 存当前最小者；输出冠军后从对应叶子向上沿路径重新比赛，只需 $\log_2 k$ 次比较即可选出下一个最小者。</li>
+<li><b>置换-选择排序（replace selection）</b>：堆排序的变体，用来减少初始归并段数 $m$。内存工作区可放 $w$ 个记录：每次从工作区选不小于上一次输出 <code>MINIMAX</code> 的最小关键字输出到当前归并段，同时从输入文件补入新记录；若新记录小于当前 <code>MINIMAX</code> 则冻结到下一段；当工作区选不出新的 MINIMAX 时当前归并段结束，开始下一段。平均情况下初始归并段长度可达 $2w$（比简单分批的 $w$ 长一倍），段数 $m$ 约减半。</li>
+<li><b>最佳归并树</b>：初始归并段长度不等时，按 Huffman 树思想让短段先归并，使带权路径长度（读写记录总数）最小；$K$ 路归并时若 $(m-1)\bmod(K-1)\ne0$，需要补充<b>虚段</b>（长度为 0 的归并段），虚段个数为 $(K-1)-((m-1)\bmod(K-1))$；课件例 9 个归并段 $3$ 路归并补 $1$ 个虚段，读写总记录数从 484/446 降到最优 326。</li>
+</ul>
+<div class="formula"><p>外部排序只需记：两步流程、$s=\lceil\log_k m\rceil$、败者树选最小 $\lceil\log_2 k\rceil$ 次比较、置换选择平均段长 $2w$、虚段公式。</p></div>
   </div>
-  <div class="mnemonic"><b>口诀：</b>「<b>建堆从 n/2 开始，建堆 O(n)；堆顶换末尾，一趟定一个</b>」</div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：建堆 + 第一趟</h3>
-  <div class="sop">
-    <div class="st"><b>把数组画成完全二叉树</b>（按编号 1..n 逐层填）。</div>
-    <div class="st"><b>从 ⌊n/2⌋ 号结点开始往前</b>，每个结点与"较大的孩子"比较，小就换下去（继续往下比）。</div>
-    <div class="st"><b>做完 1 号结点</b>，堆就建好了（此时 a[1] 是最大值）。</div>
-    <div class="st"><b>第一趟：a[1] ↔ a[n]</b>，然后对前 n−1 个重新筛选堆顶。</div>
-  </div>
-  <div class="prose">
-    <p><b>真题数据演算</b>：{29,18,25,47,58,10,51,12}，n=8，从 k=4 开始。</p>
-    <p class="small">（按编号 1..8：a1=29, a2=18, a3=25, a4=47, a5=58, a6=10, a7=51, a8=12）<br>
-    k=4（47）：只有孩子 a8=12 → 47&gt;12，不动<br>
-    k=3（25）：孩子 a6=10、a7=51 → 取大的 51 → 25&lt;51，换 → 29,18,<b>51</b>,47,58,10,<b>25</b>,12<br>
-    k=2（18）：孩子 a4=47、a5=58 → 取大的 58 → 18&lt;58，换 → 29,<b>58</b>,51,47,<b>18</b>,10,25,12<br>
-    k=1（29）：孩子 58、51 → 取大的 58 → 换 → <b>58</b>,<b>29</b>,51,47,18,10,25,12；29 落到 2 号，孩子 47、18 → 取大的 47 → 再换 → 58,<b>47</b>,51,<b>29</b>,18,10,25,12；29 落到 4 号，只有孩子 12 → 29&gt;12，停</p>
-    <p><b>建堆结果</b>：{58, 47, 51, 29, 18, 10, 25, 12}</p>
-    <p><b>第一趟</b>：堆顶 58 ↔ 末尾 12 → {12,47,51,29,18,10,25,58}，再对前 7 个调整堆顶：
-    12 与孩子 47、51 比 → 51 大 → 换 → {51,47,12,29,18,10,25,58}；12 落到 3 号，孩子 10、25 → 25 大 → 换 → <b>{51, 47, 25, 29, 18, 10, 12, 58}</b>。</p>
-  </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：Sift 筛选 + HeapSort</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">三处黄色行：<b>取较大孩子</b>、<b>从 n/2 开始建堆</b>、<b>堆顶换末尾</b>。
-  <code>if (j &lt; n &amp;&amp; a[j] &lt; a[j+1]) j++;</code> 这一句是"两个孩子取大的"——写成取小的就变成小根堆了。</p></div>
 </section>
 
 <section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：初建堆从 n 开始。</b>
-  必须从 <b>⌊n/2⌋</b>（最后一个非叶结点）开始，因为后面的都是叶子，不用调整。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：以为建堆是 $O(n\log n)$。</b>
-  建堆是 <b>$O(n)$</b>；总排序才是 $O(n\log n)$。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：以为堆排序空间是 $O(\log n)$。</b>
-  堆排序是<b>原地</b>的，空间 $O(1)$；$O(\log n)$ 是快排。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 4：以为堆排序稳定。</b>
-  <b>不稳定</b>——堆顶与末尾的远距离交换会打乱相等元素。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ {3,1,4,1,5,9,2,6} 建成大根堆后的结果？</summary>
-    <div class="ex-body">
-      <p>n=8，按编号：a1=3, a2=1, a3=4, a4=1, a5=5, a6=9, a7=2, a8=6。从 k=4 开始：</p>
-      <p>k=4（a4=1）：孩子 a8=6 → 1&lt;6，换 → {3,1,4,<b>6</b>,5,9,2,<b>1</b>}</p>
-      <p>k=3（a3=4）：孩子 a6=9、a7=2 → 取 9 → 换 → {3,1,<b>9</b>,6,5,<b>4</b>,2,1}</p>
-      <p>k=2（a2=1）：孩子 a4=6、a5=5 → 取 6 → 换 → {3,<b>6</b>,9,<b>1</b>,5,4,2,1}；1 落到 4 号，孩子 a8=1 → 1≥1，停</p>
-      <p>k=1（a1=3）：孩子 a2=6、a3=9 → 取 9 → 换 → {<b>9</b>,6,<b>3</b>,1,5,4,2,1}；3 落到 3 号，孩子 a6=4、a7=2 → 取 4 → 换 → {9,6,<b>4</b>,1,5,<b>3</b>,2,1}</p>
-      <p><b>结果：{9, 6, 4, 1, 5, 3, 2, 1}</b></p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s8-7-q1" data-ans="B">
-    <div class="q-head"><span class="qn">1</span><span>对 n 个元素的序列进行堆排序，初始建堆时，应从第（　　）个元素开始向下筛选。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>n</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>⌊n/2⌋</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>1</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>n−1</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>⌊n/2⌋ 之后都是叶子结点，天然满足堆的性质，不需要调整；从 ⌊n/2⌋ 往前才是"有孩子的结点"。</div>
+  <h3 class="mt"><i>⚠️</i>8.9 第 8 章易错坑汇总</h3>
+  <div class="prose">
+<ol>
+<li><b>稳定性</b>：直接插入、折半插入、冒泡、归并、基数稳定；快、希、选、堆不稳定。简单选择不稳定（课件有一页误写“稳定”，以客观题/真题为准）。</li>
+<li><b>空间</b>：只有归并是 $O(n)$（基数 $O(n+r)$），快排栈 $O(\log n)$（最坏 $O(n)$），其余 $O(1)$。</li>
+<li><b>最优/最坏</b>：直接插入、冒泡在正序最优 $O(n)$（冒泡必须带提前终止）；快排在正序/逆序且取首元素为基准时最坏 $O(n^2)$。</li>
+<li><b>比较次数与初始无关</b>：简单选择固定 $\frac{n(n-1)}{2}$ 次；折半插入比较次数只与 $n$ 有关；堆/归并时间稳定 $O(n\log n)$。</li>
+<li><b>每趟确定最终位置</b>：冒泡（最大值→末尾）、简单选择（最小值→开头）、堆排序（堆顶→末尾）、快排（基准→最终位）；其他不保证。</li>
+<li><b>趟数</b>：插入类/选择类/冒泡 $n-1$ 趟；二路归并 $\lceil\log_2 n\rceil$ 趟；基数 $d$ 趟；快排趟数不固定（最坏 $n-1$）。</li>
+<li><b>代码下标</b>：直接插入/折半插入/希尔/快排/堆排通常 <code>r[1..n]</code> 且 <code>r[0]</code> 作暂存；<code>HeapAdjust</code> 中孩子是 $2s$ 和 $2s+1$（不是 $2s+2$）。</li>
+<li><b>堆</b>：建堆从 $\lfloor n/2\rfloor$ 向下筛；建堆 $O(n)$、整体 $O(n\log n)$；空间 $O(1)$；不稳定；大根堆输出升序（每次最大放末尾）。</li>
+<li><b>快排划分</b>：先右指针后左指针（基准取左端时），填坑法；基准放最终 <code>low</code>；写逐趟结果按同层所有子表划分后的整体数组。</li>
+<li><b>希尔</b>：跳跃分组不是连续分段；最后增量必须 1；不稳定；不宜链表。</li>
+<li><b>基数</b>：LSD 个位→最高位；每趟先分配后收集；稳定；不带比较；位数要补齐（063）。</li>
+<li><b>外部排序</b>：归并趟数 $\lceil\log_k m\rceil$；置换选择平均段长 $2w$；败者树每次比较 $\lceil\log_2 k\rceil$ 次。</li>
+</ol>
   </div>
-</section>
-`
+</section>`
   },
-
-  /* ==================== 8.8 归并 ==================== */
+  /* ==================== s8-8 考前 3 分钟速记与自测 ==================== */
   "s8-8": {
-    codes: {
-      c1: {
-        name: "merge_sort.c", hl: [6, 7], src: String.raw`/* 二路归并：把两个有序表合并成一个有序表 */
-void Merge(int a[], int low, int mid, int high, int tmp[])
-{
-    int i = low, j = mid + 1, k = 0;
-    while (i <= mid && j <= high) {
-        if (a[i] <= a[j]) tmp[k++] = a[i++];   /* ★相等时先取左边 → 保证稳定 */
-        else              tmp[k++] = a[j++];
-    }
-    while (i <= mid)  tmp[k++] = a[i++];       /* 剩下的一股脑接上 */
-    while (j <= high) tmp[k++] = a[j++];
-    for (i = 0; i < k; i++) a[low + i] = tmp[i];  /* 拷回原数组 */
-}
-
-void MergeSort(int a[], int low, int high, int tmp[])
-{
-    if (low >= high) return;                    /* 出口：只剩 1 个元素 */
-    int mid = (low + high) / 2;
-    MergeSort(a, low, mid, tmp);                /* 左边归并 */
-    MergeSort(a, mid + 1, high, tmp);           /* 右边归并 */
-    Merge(a, low, mid, high, tmp);              /* 合并 */
-}
-/* 时间恒为 O(nlogn)（最好=最坏）；空间 O(n)（辅助数组）；稳定 */`
-      }
-    },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>⭐</i>考频雷达：一趟结果 + 复杂度（唯一 $O(n)$ 空间的）</h3>
+    html: String.raw`<section class="mod" data-k="ref">
+  <h3 class="mt"><i>🎯</i>8.10 第 8 章 🎯 考前 3 分钟速记</h3>
   <div class="prose">
-    <ul>
-      <li><b>2019-20 综合 3（10 分）</b>：{29,18,25,47,58,10,51,12} 归并第 1 趟（<b>{18,29,25,47,10,58,12,51}</b>）</li>
-      <li><b>选择题常考</b>：唯一"最好=最坏=$O(n\log n)$ 且稳定"的排序；空间 $O(n)$</li>
-      <li><b>复习提纲点名</b>：「二路归并排序」+ 稳定性</li>
-    </ul>
+<ol>
+<li><b>一句口诀</b>：快希选堆不稳；归并、基数稳定性最好；归并要 $O(n)$ 空间，堆排最坏也 $O(n\log n)$ 且空间 $O(1)$。</li>
+<li>平均 $O(n\log n)$：快排、堆排、归并；平均 $O(n^2)$：插入、折半插入、冒泡、选择；希尔 $O(n^{1+\varepsilon})$；基数 $O(d(n+r))$。</li>
+<li><b>正序最优</b>：直接插入、带提前终止的冒泡 $O(n)$；<b>正序最坏</b>：快排取首元素为基准 $O(n^2)$。</li>
+<li><b>每趟定最终位置</b>：冒泡→最大值末尾；选择→最小值开头；堆→堆顶放末尾；快排→基准落位。</li>
+<li>直接插入：$n-1$ 趟，<code>r[0]</code> 哨兵，相等不移动 → 稳定；最坏比较/移动 $O(n^2)$，最好 $O(n)$。</li>
+<li>折半插入：只少比较，不少移动；比较次数与初始排列无关，时间复杂度仍 $O(n^2)$，稳定。</li>
+<li>希尔：按增量 $d_k$ 分跳跃子序列；最后 $d_k=1$；不稳定；时间依赖增量序列。</li>
+<li>冒泡：相邻逆序交换，<code>flag</code> 提前终止；最坏 $n-1$ 趟；稳定。</li>
+<li>快排：取第一个为 pivot，<code>high</code> 向左找小填左坑、<code>low</code> 向右找大填右坑，pivot 放最终 <code>low</code>；平均 $O(n\log n)$，最坏 $O(n^2)$，栈 $O(\log n)$，不稳定。</li>
+<li>堆排序：从 $\lfloor n/2\rfloor$ 到 1 向下筛选建大根堆（$O(n)$）；每次堆顶与末尾交换再筛选；$O(n\log n)$、$O(1)$、不稳定；大根堆得升序。</li>
+<li>归并：二路两两合并，$\lceil\log_2 n\rceil$ 趟，每趟 $O(n)$；$O(n\log n)$、$O(n)$、稳定；相等取左段保证稳定。</li>
+<li>基数：LSD 按个位→十位→百位分配（入 10 桶）再收集（0→9 串接）；$d$ 趟；$O(d(n+r))$、$O(n+r)$、稳定。</li>
+</ol>
   </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：两摞已经排好的牌，合成一摞</h3>
-  <div class="analogy">
-    <span class="em">🂠</span>
-    <div class="tx"><b>左手一摞排好的牌、右手一摞排好的牌，怎么合成一摞？</b><br>
-    看两张最上面的，<b>谁小就先放</b>，然后继续比下两张……直到一摞拿完，把另一摞剩下的全放上去。<br><br>
-    <b>归并排序 = 先"分"再"合"</b>：把数组不断二分到只剩 1 个元素（天然有序），再两两合并回去。<br>
-    <b>第 1 趟</b>合并的是"相邻两个元素"→ 所以结果是<b>每 2 个一组有序</b>。</div>
-  </div>
-</section>
-
-<section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：为什么它是"最稳"的排序</h3>
-  <div class="formula">
-    <div class="lab">归并排序的复杂度</div>
-    $$T(n)=2T(n/2)+O(n)\ \Longrightarrow\ T(n)=O(n\log n)\quad(\text{最好}=\text{最坏}=\text{平均})$$
-    <div class="note"><b>它是唯一"三档都是 $O(n\log n)$ 且稳定"的排序</b>。代价是空间 $O(n)$——要用一个和原数组等长的辅助数组。</div>
-  </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>趟数</th><th>每组长度</th><th>结果特征</th></tr></thead>
-    <tbody>
-      <tr><td><b>第 1 趟</b></td><td>2</td><td><b>每 2 个一组有序</b></td></tr>
-      <tr><td>第 2 趟</td><td>4</td><td>每 4 个一组有序</td></tr>
-      <tr><td>第 k 趟</td><td>$2^k$</td><td>每 $2^k$ 个一组有序</td></tr>
-      <tr><td>共需</td><td>—</td><td>$\lceil\log_2 n\rceil$ 趟</td></tr>
-    </tbody>
-  </table></div>
-  <div class="mnemonic"><b>口诀：</b>「<b>归并第 1 趟：两两成对有序</b>」</div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：写"第 1 趟"结果</h3>
-  <div class="sop">
-    <div class="st"><b>把数组两两分组</b>：(a[0],a[1])、(a[2],a[3])……</div>
-    <div class="st"><b>每组内部排序</b>（就两个数，小的在前）。</div>
-    <div class="st"><b>按原顺序写回</b>，得到"每 2 个一组有序"的结果。</div>
-  </div>
-  <div class="prose">
-    <p><b>真题演算</b>：{29,18,25,47,58,10,51,12}</p>
-    <p class="small">(29,18)→18,29；(25,47)→25,47；(58,10)→10,58；(51,12)→12,51</p>
-    <p>结果 <b>{18,29,25,47,10,58,12,51}</b> ✔（2019-20 综合 3 的官方答案之一）</p>
-  </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：合并 + 递归</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">注意 <code>a[i] &lt;= a[j]</code> 里的 <b>等号</b>——相等时优先取左边，这才保证稳定。
-  这一行是归并排序稳定性的唯一来源。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：以为归并排序空间是 $O(1)$。</b>
-  需要 $O(n)$ 辅助数组——<b>这是八大排序里唯一空间 $O(n)$ 的</b>。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：第 1 趟写成"整个数组分成两半各自有序"。</b>
-  第 1 趟是<b>两两一组</b>（每组 2 个），不是分成两大半。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：把归并和快排的"分"混了。</b>
-  快排是<b>按枢轴分</b>（分完就有序了一部分）；归并是<b>按位置对半分</b>（分的时候完全不管大小）。</div></div>
 </section>
 
 <section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 对 8 个元素归并排序，需要几趟？第 2 趟后每组多长？</summary>
-    <div class="ex-body">
-      <p>$\lceil\log_2 8\rceil=$ <b>3</b> 趟。第 1 趟每组 2 个、第 2 趟每组 4 个、第 3 趟 8 个（完成）。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s8-8-q1" data-ans="D">
-    <div class="q-head"><span class="qn">1</span><span>对 n 个元素进行二路归并排序，其空间复杂度为（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>$O(1)$</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>$O(\log n)$</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>$O(n\log n)$</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>$O(n)$</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>需要一个与原数组等长的辅助数组暂存合并结果 ⇒ $O(n)$。<b>八大排序里唯一空间为 $O(n)$ 的（基数排序算 $O(n+r)$）。</b></div>
+  <h3 class="mt"><i>🧪</i>8.11 第 8 章 🧪 自测题（附答案与简解）</h3>
+  <div class="quiz" data-q="s8-8-q1" data-ans="C">
+  <div class="q-head"><span class="qn">1</span><span>【选择】下列排序算法中，稳定的是（ ）。</span></div>
+
+  <div class="q-opts">
+    <button class="q-opt" data-k="A"><span class="k">A</span><span>堆排序、冒泡排序</span></button>
+    <button class="q-opt" data-k="B"><span class="k">B</span><span>快速排序、堆排序</span></button>
+    <button class="q-opt" data-k="C"><span class="k">C</span><span>冒泡排序、归并排序</span></button>
+    <button class="q-opt" data-k="D"><span class="k">D</span><span>归并排序、简单选择排序</span></button>
   </div>
-</section>
-`
-  },
+  <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
+  <div class="q-exp"><b>解析：</b>堆、快排、简单选择都不稳定；冒泡、归并稳定。（2016-2017 真题原题）</div>
+</div>
+<div class="quiz" data-q="s8-8-q2" data-ans="B">
+  <div class="q-head"><span class="qn">2</span><span>【选择】若待排序序列元素很多、内存空间紧张，且要求最坏情况下时间复杂度仍为 $O(n\log n)$，应选（ ）。</span></div>
 
-  /* ==================== 8.9 基数排序 ==================== */
-  "s8-9": {
-    codes: {
-      c1: {
-        name: "radix.c", hl: [5, 6], src: String.raw`/* 基数排序：不比较关键字大小，而是"按位分配 + 收集" */
-/* 以十进制为例：先按个位分配到 10 个桶，按顺序收集；
-   再按十位分配收集；再百位……直到最高位 */
-
-void RadixSort(int a[], int n, int d)   /* d = 最大数的位数 */
-{
-    int bucket[10][100], cnt[10];
-    int radix = 1;
-    for (int k = 0; k < d; k++) {              /* ★共 d 趟（d = 位数） */
-        for (int i = 0; i < 10; i++) cnt[i] = 0;
-        for (int i = 0; i < n; i++) {
-            int digit = (a[i] / radix) % 10;   /* ★取出当前位 */
-            bucket[digit][cnt[digit]++] = a[i];/* 放进对应的桶 */
-        }
-        int idx = 0;
-        for (int i = 0; i < 10; i++)           /* ★按桶顺序收集（保证稳定） */
-            for (int j = 0; j < cnt[i]; j++) a[idx++] = bucket[i][j];
-        radix *= 10;
-    }
-}
-/* 时间 O(d(n+r))（r 是基数，十进制 r=10）；空间 O(n+r)；【稳定】 */`
-      }
-    },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>📌</i>考频雷达：2019-20 综合题问过一次</h3>
-  <div class="prose">
-    <ul>
-      <li><b>2019-20 综合 3（10 分）</b>：五种排序各写一趟结果，<b>其中就包括基数排序</b></li>
-      <li>选择题常考：基数排序<b>不是比较排序</b>、<b>稳定</b>、时间 $O(d(n+r))$</li>
-    </ul>
+  <div class="q-opts">
+    <button class="q-opt" data-k="A"><span class="k">A</span><span>快速排序</span></button>
+    <button class="q-opt" data-k="B"><span class="k">B</span><span>堆排序</span></button>
+    <button class="q-opt" data-k="C"><span class="k">C</span><span>归并排序</span></button>
+    <button class="q-opt" data-k="D"><span class="k">D</span><span>直接插入排序</span></button>
   </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：先按个位分堆，再按十位分堆</h3>
-  <div class="analogy">
-    <span class="em">🗂</span>
-    <div class="tx"><b>一叠扑克牌要按点数排，但你只看最后一位数字。</b><br>
-    第 1 轮：按<b>个位</b>分成 10 堆（0~9），按堆号顺序收起来；<br>
-    第 2 轮：按<b>十位</b>再分成 10 堆，再收起来；<br>
-    ……直到最高位。<br><br>
-    神奇的地方：<b>最后一轮收完，整个数组就有序了</b>。因为"高位优先"最终决定大小，
-    而每一轮都是<b>稳定</b>的，所以低位的信息被保留下来了。</div>
+  <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
+  <div class="q-exp"><b>解析：</b>快排最坏 $O(n^2)$；归并最坏 $O(n\log n)$ 但空间 $O(n)$；堆排最坏 $O(n\log n)$ 且空间 $O(1)$；直接插入 $O(n^2)$。</div>
+</div>
+<details class="ex"><summary>第 3 题（填空/手算） ｜ 对关键字序列 <code>{29, 18, 25, 47, 58, 10, 51, 12}</code> 分别写出下列排序<b>一趟</b>后的结果：</summary>
+  <div class="ex-body">
+<p>① 直接插入排序；② 冒泡排序（从前往后，大数下沉）；③ 简单选择排序；④ 二路归并排序；⑤ 基数排序（LSD 个位）。</p>
+<p><b>参考答案与解析：</b></p><p>（2019-2020 真题）： ① 插入 18：<code>{18, 29, 25, 47, 58, 10, 51, 12}</code>； ② 冒泡：<code>{18, 25, 29, 47, 10, 51, 12, 58}</code>； ③ 选择：最小值 10 与首位 29 换 → <code>{10, 18, 25, 47, 58, 29, 51, 12}</code>； ④ 归并（两两合并）：<code>{18, 29, 25, 47, 10, 58, 12, 51}</code>； ⑤ 基数（按个位入桶 0:10；1:51；2:12；5:25；7:47；8:18,58；9:29，收集）：<code>{10, 51, 12, 25, 47, 18, 58, 29}</code>。 备注：真题参考答案对一/二给等价写法，基数参考答案还给按十位（MSD）角度的一趟结果 <code>{18,10,12,29,25,47,58,51}</code>；按教材 LSD 规范写上面个位结果即可。</p>
   </div>
-  <div class="prose"><p><b>为什么必须稳定？</b>若第 2 轮不稳定，第 1 轮按个位排好的次序就被打乱，结果就错了。
-  <b>所以"基数排序是稳定的"不是巧合，是必要条件。</b></p></div>
-</section>
-
-<section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：复杂度里的三个字母</h3>
-  <div class="formula">
-    <div class="lab">基数排序的复杂度</div>
-    $$T=O\big(d(n+r)\big),\qquad S=O(n+r)$$
-    <p style="margin:6px 0;font-size:13.6px">
-    $d$ = 关键字的<b>位数</b>（如三位数 d=3）<br>
-    $r$ = <b>基数</b>（十进制 r=10，二进制 r=2）<br>
-    $n$ = 元素个数
-    </p>
-    <div class="note"><b>它不用比较！</b>所以不受"比较排序下界 $O(n\log n)$"的限制——当 $d$ 很小、$n$ 很大时，可以比快排更快。</div>
+</details>
+<details class="ex"><summary>第 4 题（手算） ｜ 对 <code>{49, 38, 65, 97, 76, 13, 27, 49*}</code> 写出快速排序（取第一个元素为基准）第一趟划分后的序列，并指出基准 49 的最终位置与左、右子表。</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p><code>27 38 13 49 76 97 65 49*</code>；基准 49 在第 4 个位置；左子表 <code>{27,38,13}</code>（下标 1..3），右子表 <code>{76,97,65,49*}</code>（下标 5..8）。</p>
   </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>特点</th><th>说明</th></tr></thead>
-    <tbody>
-      <tr><td>是否比较排序</td><td><b>不是</b>（按位分配，不比较大小）</td></tr>
-      <tr><td>稳定性</td><td><b>必须稳定</b>，否则结果错</td></tr>
-      <tr><td>空间</td><td>$O(n+r)$（桶）</td></tr>
-      <tr><td>适用</td><td>关键字位数少、取值范围小（如学号、身份证号）</td></tr>
-    </tbody>
-  </table></div>
-  <div class="mnemonic"><b>口诀：</b>「<b>按位分配收集，从低位到高位；稳定是前提</b>」</div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：写"第 1 趟"结果</h3>
-  <div class="sop">
-    <div class="st"><b>看每个数的个位</b>（不是最高位！基数排序从低位开始）。</div>
-    <div class="st"><b>按个位 0~9 分组</b>，同组内保持原相对次序（稳定）。</div>
-    <div class="st"><b>按 0→9 的顺序把各组接起来</b>，就是第 1 趟结果。</div>
+</details>
+<details class="ex"><summary>第 5 题（手算） ｜ 对 <code>{49, 38, 65, 97, 76, 13, 27, 49*}</code> 建大根堆（写出建堆后数组），并写出第一次输出堆顶并调整后的数组。</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p>初始大根堆 <code>97 76 65 49* 49 13 27 38</code>；第 1 趟把 97 与末尾 38 换，筛选后数组 <code>76 49* 65 38 49 13 27 97</code>。</p>
   </div>
-  <div class="prose">
-    <p><b>真题演算</b>：{29,18,25,47,58,10,51,12}</p>
-    <p class="small">个位：29→9、18→8、25→5、47→7、58→8、10→0、51→1、12→2</p>
-    <p>按 0~9 收集：0:10；1:51；2:12；5:25；7:47；8:<b>18,58</b>（保持原序）；9:29</p>
-    <p>结果 <b>{10,51,12,25,47,18,58,29}</b> ✔（2019-20 官方答案之一）</p>
+</details>
+<div class="quiz" data-q="s8-8-q3" data-ans="B">
+  <div class="q-head"><span class="qn">6</span><span>【选择/填空】对 27 个元素只进行 3 趟多路归并排序，则选取的归并路数为（ ）。</span></div>
+
+  <div class="q-opts">
+    <button class="q-opt" data-k="A"><span class="k">A</span><span>2</span></button>
+    <button class="q-opt" data-k="B"><span class="k">B</span><span>3</span></button>
+    <button class="q-opt" data-k="C"><span class="k">C</span><span>4</span></button>
+    <button class="q-opt" data-k="D"><span class="k">D</span><span>6</span></button>
   </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：分配 + 收集</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">两处黄色行：<b>取当前位</b>（<code>(a[i]/radix)%10</code>）、<b>按桶顺序收集</b>。
-  收集时的双重循环顺序（先桶号、再桶内）就是"稳定性"的实现。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：以为基数排序从最高位开始。</b>
-  从<b>最低位</b>（个位）开始。从高位开始的是另一种变体（MSD），教材讲的是 LSD。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：以为基数排序也是比较排序，复杂度受 $O(n\log n)$ 下界约束。</b>
-  它<b>不比较</b>，所以可以突破这个下界。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：忘写"稳定"。</b>
-  基数排序<b>必须稳定</b>才能正确工作，所以它一定是稳定的排序。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ {53,3,542,748,14,214} 基数排序第 1 趟结果？</summary>
-    <div class="ex-body">
-      <p>个位：53→3、3→3、542→2、748→8、14→4、214→4</p>
-      <p>按 0~9 收集：2:542；3:<b>53,3</b>；4:<b>14,214</b>；8:748</p>
-      <p><b>{542, 53, 3, 14, 214, 748}</b>（教材原例）</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s8-9-q1" data-ans="B">
-    <div class="q-head"><span class="qn">1</span><span>基数排序的第一趟是按关键字的（　　）进行分配的。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>最高位</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>最低位</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>平均值</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>任意一位</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>从最低位（个位）开始，逐轮向高位推进，每轮都稳定收集，最终得到有序序列。</div>
+  <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
+  <div class="q-exp"><b>解析：</b>归并趟数 $s=\lceil\log_k m\rceil=\lceil\log_k 27\rceil=3$，需 $k^3\ge27$ 且 $k^2&lt;27$，故 $k=3$（$3^3=27$）。</div>
+</div>
+<details class="ex"><summary>第 7 题（判断） ｜ （1）简单选择排序是稳定的。（ ）</summary>
+  <div class="ex-body">
+<p>（2）快速排序是稳定的。（ ） （3）折半插入排序减少了元素移动次数。（ ） （4）对任意序列直接插入排序的趟数都是 $n$ 趟。（ ） （5）快速排序在所有元素基本有序时效率很低，可将小区间改用直接插入。（ ）</p>
+<p><b>参考答案与解析：</b></p><p>（1）×（不稳定）；（2）×（不稳定）；（3）×（只减少比较次数，移动次数同直接插入）；（4）×（$n-1$ 趟）；（5）√。</p>
   </div>
-</section>
-`
-  },
-
-  /* ==================== 8.10 总表 ==================== */
-  "s8-10": {
-    codes: {
-      c1: {
-        name: "summary.c", hl: [3, 5], src: String.raw`/* 八大排序速查（背诵版）：时间 / 空间 / 稳定 / 一趟特征 */
-
-/* 算法        平均        最好        最坏        空间      稳定  第 1 趟后 */
-/* 直接插入    O(n²)      O(n)       O(n²)      O(1)      ✔    前 2 个有序 */
-/* 折半插入    O(n²)      O(nlogn)比  O(n²)      O(1)      ✔    同上 */
-/* 希尔        O(n^1.3)   O(n)       O(n²)      O(1)      ✘    按增量 d 分组有序 */
-/* 冒泡        O(n²)      O(n)       O(n²)      O(1)      ✔    最大值到末尾 */
-/* 快速        O(nlogn)   O(nlogn)   O(n²)      O(logn)   ✘    枢轴到位、左小右大 */
-/* 简单选择    O(n²)      O(n²)      O(n²)      O(1)      ✘    最小值到开头 */
-/* 堆          O(nlogn)   O(nlogn)   O(nlogn)   O(1)      ✘    最大值到末尾 */
-/* 归并        O(nlogn)   O(nlogn)   O(nlogn)   O(n)      ✔    每 2 个一组有序 */
-/* 基数        O(d(n+r))  同左        同左        O(n+r)    ✔    按个位有序 */
-
-/* 三句总结：
-   ① 唯一"三档都是 nlogn 且稳定"的是【归并】
-   ② 唯一"空间 O(n)"的是【归并】（基数另算）
-   ③ 交换次数最少的是【简单选择】（≤ n-1 次） */`
-      }
-    },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>🔥</i>考频雷达：所有排序题的"答案库"</h3>
-  <div class="prose">
-    <p>这一节没有新知识，就是把前九节**压成一张表**。期末凡是"比较各排序算法"的选择/判断题，答案全在这张表里。</p>
-    <p class="small muted">建议：考前把这张表<b>默写一遍</b>（9 行 × 4 列），比翻 200 页 PPT 快。</p>
+</details>
+<details class="ex"><summary>第 8 题（代码/综合） ｜ 写出 <code>HeapAdjust</code> 向下筛选算法并说明下标约定。</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p>见 8.4.2 <code>HeapAdjust</code>：<code>H.r[1..m]</code> 为堆数组，<code>s</code> 为待调整根，<code>rc=H.r[s]</code> 暂存；<code>j=2*s</code> 指向左孩子，选较大孩子 <code>j</code>；若 <code>rc</code> 不小于孩子则 break；否则孩子上移、<code>s=j</code> 继续向下，最后 <code>H.r[s]=rc</code>。时间复杂度 $O(\log n)$，空间 $O(1)$。</p>
   </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>记法：不要死记，用"三个特征"归类</h3>
-  <div class="analogy">
-    <span class="em">🧩</span>
-    <div class="tx"><b>① 只交换相邻元素的</b>（插入、冒泡）→ 稳定，最好 $O(n)$<br>
-    <b>② 会做"远距离交换/跳跃"的</b>（选择、快排、希尔、堆）→ 不稳定<br>
-    <b>③ 分治的</b>（归并、快排）→ $O(n\log n)$，但归并要额外空间、快排靠递归栈<br>
-    <b>④ 不比较的</b>（基数）→ 复杂度里出现 $d$ 和 $r$<br><br>
-    按这四条去归类，表格就能自己"推"出来，不用背。</div>
-  </div>
-</section>
-
-<section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：总表（必背）</h3>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>算法</th><th class="c">平均</th><th class="c">最好</th><th class="c">最坏</th><th class="c">空间</th><th class="c">稳定</th><th>第 1 趟后</th></tr></thead>
-    <tbody>
-      <tr><td><b>直接插入</b></td><td class="c">$O(n^2)$</td><td class="c">$O(n)$</td><td class="c">$O(n^2)$</td><td class="c">$O(1)$</td><td class="c badge-ok">✔</td><td>前 2 个有序</td></tr>
-      <tr><td><b>折半插入</b></td><td class="c">$O(n^2)$</td><td class="c">$O(n\log n)$比较</td><td class="c">$O(n^2)$</td><td class="c">$O(1)$</td><td class="c badge-ok">✔</td><td>前 2 个有序</td></tr>
-      <tr><td><b>希尔</b></td><td class="c">$O(n^{1.3})$</td><td class="c">$O(n)$</td><td class="c">$O(n^2)$</td><td class="c">$O(1)$</td><td class="c badge-no">✘</td><td>按 d 分组有序</td></tr>
-      <tr><td><b>冒泡</b></td><td class="c">$O(n^2)$</td><td class="c">$O(n)$</td><td class="c">$O(n^2)$</td><td class="c">$O(1)$</td><td class="c badge-ok">✔</td><td><b>最大值到末尾</b></td></tr>
-      <tr><td><b>快速</b></td><td class="c">$O(n\log n)$</td><td class="c">$O(n\log n)$</td><td class="c">$O(n^2)$</td><td class="c">$O(\log n)$</td><td class="c badge-no">✘</td><td><b>枢轴到位</b></td></tr>
-      <tr><td><b>简单选择</b></td><td class="c">$O(n^2)$</td><td class="c">$O(n^2)$</td><td class="c">$O(n^2)$</td><td class="c">$O(1)$</td><td class="c badge-no">✘</td><td><b>最小值到开头</b></td></tr>
-      <tr><td><b>堆</b></td><td class="c">$O(n\log n)$</td><td class="c">$O(n\log n)$</td><td class="c">$O(n\log n)$</td><td class="c">$O(1)$</td><td class="c badge-no">✘</td><td>最大值到末尾</td></tr>
-      <tr><td><b>归并</b></td><td class="c">$O(n\log n)$</td><td class="c">$O(n\log n)$</td><td class="c">$O(n\log n)$</td><td class="c">$O(n)$</td><td class="c badge-ok">✔</td><td>每 2 个一组有序</td></tr>
-      <tr><td><b>基数</b></td><td class="c">$O(d(n+r))$</td><td class="c">同左</td><td class="c">同左</td><td class="c">$O(n+r)$</td><td class="c badge-ok">✔</td><td>按个位有序</td></tr>
-    </tbody>
-  </table></div>
-  <div class="mnemonic"><b>三句总结：</b>① 唯一"三档 nlogn 且稳定"= <b>归并</b>　② 唯一空间 $O(n)$ = <b>归并</b>　③ 交换最少 = <b>简单选择</b></div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：怎么"选"排序算法（简答题）</h3>
-  <div class="sop">
-    <div class="st"><b>n 很小</b>（如 n&lt;50）：直接插入或简单选择（代码简单，常数小）。</div>
-    <div class="st"><b>基本有序</b>：直接插入或冒泡（能到 $O(n)$）。</div>
-    <div class="st"><b>n 很大且要稳定</b>：归并（代价是 $O(n)$ 空间）。</div>
-    <div class="st"><b>n 很大且不在乎稳定</b>：快排（平均最快）或堆排（最坏也有保证、空间 $O(1)$）。</div>
-    <div class="st"><b>关键字位数少、范围小</b>：基数排序。</div>
-  </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：把总表写成注释（方便背）</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">这段注释就是"考前 5 分钟看的东西"。<b>打印出来带进候考区</b>，比翻书快 20 倍。
-  速查页里还有一张更完整的版本（含"怎么选"的决策表）。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑（总结版）</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：把"折半插入"的时间和"比较次数"混了。</b>
-  比较是 $O(n\log n)$，但<b>总时间仍是 $O(n^2)$</b>（移动没省）。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：以为快排最坏是 $O(n\log n)$。</b>
-  最坏 $O(n^2)$，且发生在"已有序"时。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：以为堆排序空间是 $O(\log n)$。</b>
-  堆排是 $O(1)$（原地）；$O(\log n)$ 是快排（递归栈）。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 4：把"稳定性"记成"与时间复杂度挂钩"。</b>
-  两者完全无关：冒泡稳定但慢，快排不稳定但快。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题（真题原题）</h3>
-  <details class="ex"><summary>例 1 ｜ {29,18,25,47,58,10,51,12} 分别写出五种排序的第一趟结果。</summary>
-    <div class="ex-body">
-      <p><b>① 直接插入</b>：{18,29,25,47,58,10,51,12}（前 2 个有序）</p>
-      <p><b>② 冒泡</b>：{18,25,29,47,10,51,12,58}（58 沉底）</p>
-      <p><b>③ 简单选择</b>：{10,18,25,47,58,29,51,12}（10 到开头）</p>
-      <p><b>④ 归并</b>：{18,29,25,47,10,58,12,51}（每 2 个一组有序）</p>
-      <p><b>⑤ 基数</b>：{10,51,12,25,47,18,58,29}（按个位收集）</p>
-      <p class="small muted">这是 2019-20 综合 3 的完整答案（10 分）。<b>注意五种结果各不相同，别写混。</b></p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s8-10-q1" data-ans="B">
-    <div class="q-head"><span class="qn">1</span><span>下列排序算法中，时间复杂度为 $O(n\log n)$ 且<b>空间复杂度为 $O(n)$</b> 的是（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>快速排序</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>归并排序</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>堆排序</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>希尔排序</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>归并需要等长辅助数组 ⇒ $O(n)$；快排是 $O(\log n)$（栈）、堆排是 $O(1)$、希尔是 $O(1)$。</div>
-  </div>
-</section>
-
-<section class="mod" data-k="ref">
-  <h3 class="mt"><i>🔗</i>关联往年真题</h3>
-  <a class="examref" href="#/exam/2019_2020"><span class="yr">2019-20</span><span class="qt">综合 3（10 分）：五种排序的第一趟结果</span><span class="ar">→</span></a>
-  <a class="examref" href="#/exam/2016_2017"><span class="yr">2016-17</span><span class="qt">操作 5（10 分）：写完整排序程序 · 选 8：稳定性</span><span class="ar">→</span></a>
-  <a class="examref" href="#/exam/2020_2021"><span class="yr">2020-21</span><span class="qt">选 13：直接插入比较次数最少的序列 · 填 9：冒泡第一趟</span><span class="ar">→</span></a>
-</section>
-`
+</details>
+<div class="mnemonic"><p><b>考前最后提醒</b>：第 7 章大题先画表/树、数次数、写公式再算数，哈希失败 ASL 分母看清是模数还是表长，删除用墓碑；第 8 章大题每趟一定按完整数组写，手算排序一趟时先明确方向（从前往后冒泡/从后往前冒泡、快排基准取哪个、大根堆还是小根堆）再动笔，最后用最终结果是否升序和趟数是否合理自检。</p></div>
+</section>`
   }
-
 });

@@ -1,683 +1,423 @@
 /* ============================================================
    data/ch1.js — 第 1 章 绪论
+   由 scripts/ds-build/build-chapters.py 自动生成，请勿手改
    ============================================================ */
 window.DS_DATA = window.DS_DATA || {};
 window.DS_DATA.sections = Object.assign(window.DS_DATA.sections || {}, {
+  /* ==================== s1-1 数据结构基本概念与术语 ==================== */
+  "s1-1": {
+    html: "<section class=\"mod\" data-k=\"freq\">\n  <h3 class=\"mt\"><i>🔥</i>第 1 章 考频雷达与本章导读</h3>\n  <div class=\"prose\">\n<div class=\"formula\"><p><b>本章地位</b>：期末必考 1~2 道选择/填空 + 通常 1 道时间复杂度计算题。核心只有两块：<b>基本概念辨析</b>（逻辑结构 vs 存储结构、数据元素 vs 数据项）和<b>时间/空间复杂度速算</b>（数循环次数、递归式速判）。概念题靠“题眼对照表”秒选，复杂度题靠“找最深层基本语句 + 算频度 + 取最高阶”。</p></div>\n  </div>\n</section>\n\n<section class=\"mod\" data-k=\"concept\">\n  <h3 class=\"mt\"><i>📐</i>1.1.1 数据、数据元素、数据项、数据对象</h3>\n  <div class=\"prose\">\n<p><b>直觉</b>：把“学生信息表”想成一本档案册：</p>\n<ul>\n<li>整本档案册里所有记录 = <b>数据</b>；</li>\n<li>其中一条学生记录 = <b>数据元素</b>（基本单位，也叫结点/记录）；</li>\n<li>记录里的“学号”“姓名”每一格 = <b>数据项</b>（最小单位，不可再分，也叫域）；</li>\n<li>全部学生记录的集合 = <b>数据对象</b>（性质相同的数据元素的集合）。</li>\n</ul>\n<p><b>关系链</b>：数据 $\\supset$ 数据对象 $\\supset$ 数据元素 $\\supset$ 数据项。</p>\n<div class=\"tb-wrap\"><table class=\"tb\"><thead><tr><th>术语</th><th>定义</th><th>记忆/例子</th></tr></thead><tbody>\n<tr><td>数据（Data）</td><td>所有能输入计算机、描述客观事物的符号</td><td>数值、字符、图像、音频都是数据</td></tr>\n<tr><td>数据元素（Data Element）</td><td>数据的<b>基本单位</b>，也称结点、记录</td><td>一个学生记录、链表中的一个结点</td></tr>\n<tr><td>数据项（Data Item）</td><td>有独立含义的数据<b>最小单位</b>，也称域</td><td>学号、姓名、成绩</td></tr>\n<tr><td>数据对象（Data Object）</td><td>性质相同的数据元素的集合，是数据的子集</td><td>全体学生记录、整数集合</td></tr>\n<tr><td>数据结构（Data Structure）</td><td>相互之间存在一种或多种特定关系的<b>数据元素的集合</b></td><td>带“结构”的数据元素集合</td></tr>\n</tbody></table></div>\n<div class=\"pit\"><span class=\"em\">⚠️</span><div class=\"tx\"><div class=\"pit\"><span class=\"em\">⚠️</span><div class=\"tx\"><b>⚠️ 易错坑（真题判断）</b>：“数据元素是数据的最小单位”是<b>错</b>的，<b>数据项</b>才是最小单位；数据元素是<b>基本单位</b>。判断题原题：2018-2019、2016-2017 均考到。</div></div></div></div>\n  </div>\n</section>\n\n<section class=\"mod\" data-k=\"concept\">\n  <h3 class=\"mt\"><i>📐</i>1.1.2 逻辑结构：数据元素之间“抽象的关系”</h3>\n  <div class=\"prose\">\n<p><b>直觉</b>：逻辑结构是<b>站在用户角度</b>看数据之间“谁挨着谁”，<b>与计算机怎么存无关</b>。就像看家谱图，不管你家谱画在纸上还是存电脑里，父子关系本身不变。</p>\n<div class=\"tb-wrap\"><table class=\"tb\"><thead><tr><th>逻辑结构</th><th>元素间关系</th><th>直观比喻</th><th>典型例子</th></tr></thead><tbody>\n<tr><td>集合</td><td>除“同属一个集合”外无其他关系</td><td>一堆散放的球</td><td>整数集合、学生集合</td></tr>\n<tr><td>线性结构</td><td>一对一：有且仅有一个开始和一个终端结点，其余每个结点最多一个直接前驱和一个直接后继</td><td>排队买票的人链</td><td><b>线性表、栈、队列、串、数组</b></td></tr>\n<tr><td>树形结构</td><td>一对多：一个结点可有多个直接后继，除根外每个结点最多一个前驱</td><td>公司组织架构、目录树</td><td>树、二叉树</td></tr>\n<tr><td>图形结构</td><td>多对多：一个结点可有多个直接前驱和多个直接后继</td><td>地铁线路图、社交网络</td><td>图、网</td></tr>\n</tbody></table></div>\n<p><b>考点辨析</b>：</p>\n<ul>\n<li>逻辑结构的划分方法一：线性结构 vs 非线性结构（树、图、集合都属于非线性结构）；划分方法二：集合、线性结构、树形结构、图形结构四类。2016 春真题填空：“对于给定的 n 个元素，可以构造出的逻辑结构有<b>集合、线性结构、树型结构、图结构</b>四种”。</li>\n<li><b>栈和队列的逻辑结构都是线性结构</b>（元素一对一），它们的区别只是<b>运算规则不同</b>（栈先进后出、队列先进先出）。2016 春真题：“栈的特点是<b>后进先出</b>；队列的特点是<b>先进先出</b>；栈和队列都是<b>操作受限的线性表</b>。”</li>\n<li>逻辑结构与计算机无关（2016 春选择第 1 题答案：<b>逻辑结构</b>）。</li>\n</ul>\n<div class=\"pit\"><span class=\"em\">⚠️</span><div class=\"tx\"><div class=\"pit\"><span class=\"em\">⚠️</span><div class=\"tx\"><b>⚠️ 易错坑</b>：判断“某种结构是线性还是非线性”不要被存储方式迷惑；栈、队列、串、数组在逻辑上都属于线性结构。</div></div></div></div>\n  </div>\n</section>\n\n<section class=\"mod\" data-k=\"concept\">\n  <h3 class=\"mt\"><i>📐</i>1.1.3 存储结构（物理结构）</h3>\n  <div class=\"prose\">\n<p><b>直觉</b>：逻辑结构说“谁和谁有关系”，存储结构说“这些关系在内存里怎么摆”。同一个逻辑结构可以有不同摆法，所以<b>逻辑结构唯一（由问题决定），存储结构不唯一</b>。</p>\n<div class=\"tb-wrap\"><table class=\"tb\"><thead><tr><th>存储结构</th><th>做法</th><th>存储单元</th><th>优点</th><th>缺点</th><th>典型</th></tr></thead><tbody>\n<tr><td>顺序存储</td><td>用<b>相对位置</b>表示逻辑关系：逻辑相邻的元素物理上也相邻</td><td>连续</td><td>可随机存取、存储密度高</td><td>插入删除要移动元素、需预分配/扩容</td><td>顺序表、顺序栈、循环队列数组</td></tr>\n<tr><td>链式存储</td><td>用<b>指针</b>表示逻辑关系：结点任意存放，靠指针串起来</td><td>不连续</td><td>插入删除方便、空间动态</td><td>只能顺序存取、指针额外占空间</td><td>单链表、链栈、链队列</td></tr>\n<tr><td>索引存储</td><td>存元素同时另建索引表（关键字，地址）</td><td>可连续/不连续</td><td>检索快</td><td>索引表占额外空间</td><td>索引文件</td></tr>\n<tr><td>散列存储（哈希）</td><td>由关键字直接算存储地址</td><td>—</td><td>查找快</td><td>可能冲突</td><td>哈希表</td></tr>\n</tbody></table></div>\n<p><b>顺序存储地址计算（必背）</b>：设每个元素占 $c$ 个存储单元，首元素地址为 $\\mathrm{Loc}(a_1)$，则第 $i$ 个元素地址为</p>\n<div class=\"formula\">$$\\mathrm{Loc}(a_i)=\\mathrm{Loc}(a_1)+(i-1)\\times c$$</div>\n<p>因此<b>访问第 $i$ 个元素时间 $O(1)$</b>，这就是顺序表的<b>随机存取</b>特性（不是“顺序存取”）。</p>\n<div class=\"pit\"><span class=\"em\">⚠️</span><div class=\"tx\"><div class=\"pit\"><span class=\"em\">⚠️</span><div class=\"tx\"><b>⚠️ 易错坑</b>：选择题常把“顺序表适宜随机存取，链表适宜顺序存取”反过来说。记牢：<b>顺序表能直接算地址 = 随机存取；链表必须从头顺着找 = 顺序存取</b>。另外公式里是 $(i-1)$ 不是 $i$，因为首元素不需要偏移。</div></div></div></div>\n  </div>\n</section>\n\n<section class=\"mod\" data-k=\"concept\">\n  <h3 class=\"mt\"><i>📐</i>1.1.4 数据的运算与数据结构三要素</h3>\n  <div class=\"prose\">\n<p><b>数据结构三要素</b>：① 逻辑结构；② 存储结构；③ 数据的运算（运算的定义针对逻辑结构，运算的实现针对存储结构）。</p>\n<ul>\n<li>常见运算：插入、删除、修改、查找、排序等；</li>\n<li>重要结论：<b>逻辑结构和存储结构都相同，但运算规则不同，则数据结构不同</b>——最典型例子就是<b>栈和队列</b>；</li>\n<li><b>运算的实现依赖于存储结构</b>：同样是“取第 i 个元素”，顺序表 $O(1)$，单链表 $O(n)$。</li>\n</ul>\n  </div>\n</section>\n\n<section class=\"mod\" data-k=\"concept\">\n  <h3 class=\"mt\"><i>📐</i>1.1.5 抽象数据类型 ADT 与类 C 语言约定</h3>\n  <div class=\"prose\">\n<p><b>直觉</b>：ADT 就像一个“遥控器说明书”：只告诉你有哪些按钮（操作）和按了会怎样，不告诉你里面电路怎么焊（实现细节）。<b>信息隐蔽、使用与实现分离</b>。</p>\n<ul>\n<li>ADT 三元组：$\\mathrm{ADT}=(D,S,P)$，其中 $D$ 是数据对象，$S$ 是 $D$ 上的关系集，$P$ 是 $D$ 上的基本操作集。</li>\n<li>教材用<b>类 C 语言</b>（介于伪码和 C 之间）描述算法，常用约定见第 0 章 0.7 节：<br>```c<br>#define OK 1<br>#define ERROR 0<br>#define OVERFLOW -2<br>typedef int Status;<br>typedef int ElemType;<br>```</li>\n</ul>\n<div class=\"tb-wrap\"><table class=\"tb\"><thead><tr><th>题眼</th><th>答案</th></tr></thead><tbody>\n<tr><td>ADT 三元组 $(D,S,P)$ 中 $D,S,P$ 分别表示</td><td>数据对象、数据关系、基本操作</td></tr>\n<tr><td>ADT 的好处/目的</td><td>信息隐蔽、数据封装、使用与实现分离</td></tr>\n<tr><td>数据结构三要素</td><td>逻辑结构、存储结构、数据的运算</td></tr>\n</tbody></table></div>\n  </div>\n</section>"
+  },
+  /* ==================== s1-2 算法与算法的 5 大特性 ==================== */
+  "s1-2": {
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>1.2.1 算法的定义与 5 特性</h3>
+  <div class="prose">
+<p><b>直觉</b>：算法就是“一份有限步骤的菜谱”——照着做，一定能在有限步内端出菜；每一步说清楚不模棱两可；允许没有原料（0 个输入）但不能没有菜（至少 1 个输出）。</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>特性</th><th>含义</th><th>考试易错点</th></tr></thead><tbody>
+<tr><td><b>有穷性</b></td><td>算法必须在执行<b>有穷步</b>后结束，每步在有限时间内完成</td><td>程序可以死循环，但<b>算法必须有穷</b>；算法≠程序</td></tr>
+<tr><td><b>确定性</b></td><td>每条指令有确切含义，无歧义；相同输入相同执行路径和输出</td><td>“随机性算法”不是传统意义算法的确定性</td></tr>
+<tr><td><b>可行性（有效性）</b></td><td>算法中每条运算都是足够基本的、可以通过已实现的操作有限次完成</td><td>不能把“求方程根”一步当基本操作</td></tr>
+<tr><td><b>输入</b></td><td>有 <b>0 个或多个</b>输入</td><td>可以没有输入（如求 1~100 的和）</td></tr>
+<tr><td><b>输出</b></td><td>有 <b>1 个或多个</b>输出（处理结果）</td><td><b>至少 1 个输出</b>，没有输出的不是算法</td></tr>
+</tbody></table></div>
+<p><b>算法设计的 4 个评价目标</b>（好算法标准）：<b>正确性、可读性、健壮性、高效性（时间代价低、空间代价低）</b>。</p>
+<p><b>算法效率度量方法</b>：</p>
+<ul>
+<li><b>事后统计</b>：先运行再计时——依赖硬件、软件环境，需先实现程序，缺点多；</li>
+<li><b>事前分析估计</b>：只与算法策略、问题规模、编程语言/编译质量/机器速度（粗略看主要看前两项）有关，用<b>渐近时间复杂度</b>分析，是考试默认方法。</li>
+</ul>
+  </div>
+</section>
 
-  /* ---------------- 1.3 时间复杂度 ---------------- */
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>1.2.2 语句频度与时间复杂度定义</h3>
+  <div class="prose">
+<p><b>直觉</b>：$T(n)$ 是“基本语句重复执行的次数”随规模 $n$ 的增长函数；$T(n)=O(f(n))$ 的意思是“当 $n$ 很大时，$T(n)$ 的增长速度不会超过 $f(n)$ 的常数倍”。</p>
+<p><b>数学定义</b>：若存在正常数 $C$ 和 $n_0$，使得当 $n\ge n_0$ 时恒有</p>
+<div class="formula">$$0\le T(n)\le C\cdot f(n)$$</div>
+<p>则记 $T(n)=O(f(n))$。</p>
+<p><b>三步速算法</b>：</p>
+<ol>
+<li>找出<b>执行次数最多的基本语句</b>（通常是嵌套最深层循环体或最内层语句）；</li>
+<li>算出它的<b>语句频度</b> $f(n)$（精确求和式）；</li>
+<li><b>只保留最高阶项、去掉最高阶系数</b>，写成 $O(\cdot)$。</li>
+</ol>
+<p><b>常见复杂度从低到高</b>（$n$ 很大时）：</p>
+<div class="formula">$$O(1) &lt; O(\log_2 n) &lt; O(n) &lt; O(n\log_2 n) &lt; O(n^2) &lt; O(n^3) &lt; O(2^n) &lt; O(n!)$$</div>
+<ul>
+<li>$O(1)$：常数阶，数组随机存取、顺序栈入出栈；</li>
+<li>$O(\log_2 n)$：对数阶，二分查找、倍增循环；</li>
+<li>$O(n)$：线性阶，单层循环/遍历链表；</li>
+<li>$O(n\log_2 n)$：线性对数阶，归并排序/堆排序、$T(n)=2T(n/2)+O(n)$；</li>
+<li>$O(n^2)$：平方阶，冒泡/简单选择/插入排序、双重循环；</li>
+<li>$O(2^n)$：指数阶，汉诺塔、朴素斐波那契递归；$n!$ 阶乘阶（全排列）。</li>
+</ul>
+<div class="formula"><p><b>提示</b>：复杂度是<b>增长率</b>比较，不是具体运行秒数；$n$ 较小时 $O(n^2)$ 可能比 $O(n\log_2 n)$ 还快，但考试“时间复杂度”一律指渐近趋势。</p></div>
+  </div>
+</section>`
+  },
+  /* ==================== s1-3 时间复杂度速算与 14 道步步拆解 ==================== */
   "s1-3": {
     codes: {
-      c1: {
-        name: "O_n.c", hl: [2, 3], src: String.raw`int sum = 0;                 // ① 初始化：只执行 1 次
-for (int i = 1; i <= n; i++) // ② 循环判断执行 n+1 次，循环体 n 次
-    sum += i;                // ③ 基本语句：执行 n 次  ← 只数它
-return sum;                  // ④ 收尾：1 次`
-      },
-      c2: {
-        name: "O_n2.c", hl: [4], src: String.raw`int cnt = 0;
-for (int i = 1; i <= n; i++)        // 外层 n 次
-    for (int j = 1; j <= n; j++)    // 内层每次都跑满 n 次
-        cnt++;                      // 基本语句：n × n = n² 次  ← 考试就考这一行
-/* 如果内层写成 for (j = i; j <= n; j++)
-   总次数 = n + (n-1) + … + 1 = n(n+1)/2
-   但去掉系数与低阶后，仍然是 O(n²) —— 这是最爱挖的坑 */`
-      },
-      c3: {
-        name: "O_logn.c", hl: [2, 3], src: String.raw`int x = 2;
-while (x < n / 8)   // 每轮把 x 翻倍：2 → 4 → 8 → … 循环 k 次后 x = 2^(k+1)
-    x = x * 2;      // 停止条件 2^(k+1) ≥ n/8  ⇒  k ≈ log₂n - 4
-// 结论：执行次数与 log₂n 同阶 ⇒ O(log n)
-// 注意：n/8 只是常数因子，写成 n/8、n/100、n 都不影响阶！`
-      },
-      c4: {
-        name: "merge_sort.c", hl: [4, 7], src: String.raw`void MergeSort(int a[], int low, int high)
-{
-    if (low >= high) return;                  // 递归出口：区间只剩 1 个元素
-    int mid = (low + high) / 2;
-    MergeSort(a, low, mid);                   // 子问题 1：T(n/2)
-    MergeSort(a, mid + 1, high);              // 子问题 2：T(n/2)
-    Merge(a, low, mid, high);                 // 合并：O(n)
-}
-/* 于是 T(n) = 2·T(n/2) + O(n)  ⇒  T(n) = O(n log n)
-   对照：二分查找 T(n) = T(n/2) + O(1)   ⇒ O(log n)
-        斐波那契 T(n) = T(n-1) + T(n-2) ⇒ O(2ⁿ)（指数爆炸）
-   凡是递归，先写递推式，别靠肉眼猜。 */`
-      }
+      c1: { name: "s1_3_code1.c", src: String.raw`for (i = 0; i < n; i++)
+    if (a[i] == e) return i + 1; // 找到返回 1~n 的位置
+return 0;                         // 没找到返回 0` },
+      c2: { name: "s1_3_code2.c", src: String.raw`int sum = 0;
+for (int i = 1; i <= n; i++) {  // 循环 n 次
+    sum += i;                   // 基本语句
+}` },
+      c3: { name: "s1_3_code3.c", src: String.raw`for (int i = 0; i < n; i++)
+    for (int j = 0; j < n; j++)
+        c[i][j] = a[i][j] + b[i][j];  // 基本语句` },
+      c4: { name: "s1_3_code4.c", src: String.raw`for (int i = 1; i <= n; i++)
+    for (int j = 1; j <= i; j++)
+        x++;  // 基本语句` },
+      c5: { name: "s1_3_code5.c", src: String.raw`for (i = 1; i <= n; i++)
+    for (j = 1; j <= i; j++)
+        for (k = 1; k <= j; k++)
+            x = x + 1;  // 基本语句` },
+      c6: { name: "s1_3_code6.c", src: String.raw`for (i = 1; i <= n; i = i * 2)
+    x++;  // 基本语句` },
+      c7: { name: "s1_3_code7.c", src: String.raw`int x = 1;
+while (x < n)
+    x = x * 3;  // 基本语句` },
+      c8: { name: "s1_3_code8.c", src: String.raw`for (i = 1; i <= n; i = i * 2)
+    for (j = 1; j <= n; j++)
+        s++;  // 基本语句` },
+      c9: { name: "s1_3_code9.c", src: String.raw`for (i = 1; i * i <= n; i++)
+    for (j = 1; j <= n; j++)
+        x++;  // 基本语句` },
+      c10: { name: "s1_3_code10.c", src: String.raw`for (i = 0; i < n; i++)
+    for (j = 0; j < n; j++)
+        if (i + j < n)
+            x++;  // 基本语句` },
+      c11: { name: "s1_3_code11.c", src: String.raw`int l = 0, r = n - 1;
+while (l <= r) {
+    int mid = (l + r) / 2;
+    if (a[mid] == x) break;
+    else if (a[mid] < x) l = mid + 1;
+    else r = mid - 1;
+}` },
+      c12: { name: "f.c", src: String.raw`int f(int n) {
+    if (n <= 1) return 1;   // 递归出口 T(1)=O(1)
+    return f(n - 1) + 1;    // 每次规模减 1，做一次常数加法
+}` },
+      c13: { name: "f.c", src: String.raw`void f(int n) {
+    if (n <= 1) return;
+    f(n / 2);                  // 左半：T(n/2)
+    f(n / 2);                  // 右半：T(n/2)
+    for (int i = 0; i < n; i++)
+        x++;                   // 合并代价：O(n)
+}` },
+      c14: { name: "f.c", src: String.raw`int f(int n) {
+    if (n <= 1) return 1;
+    return f(n - 1) + f(n - 1) + 1;  // 两次调用 n-1，再做常数加法
+}` },
+      c15: { name: "s1_3_code15.c", src: String.raw`// 第一段
+for (i = 0; i < n; i++) x++;
+// 第二段
+for (i = 0; i < n; i++)
+    for (j = 0; j < n; j++) y++;
+
+// 第三段：单链表遍历（设表长 n）
+p = L->next;
+while (p != NULL) { p = p->next; }   // 每个结点走一次，共 n 次` }
     },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>🔥</i>考频雷达：5 套真题命中 5 套，且算法大题必答</h3>
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>1.3.1 循环速算模板表</h3>
   <div class="prose">
-    <p>这一节的知识点<b>从来不单独出现</b>，它总是以两种方式藏在你面前：</p>
-    <ul>
-      <li><b>客观题直接考</b>：给一段 3~5 行的循环代码，问时间复杂度（2018-19 单选 1、2016-17 单选 1）。</li>
-      <li><b>填空考「两个方面」</b>：算法分析的两个主要方面是 <code>时间复杂度</code> 和 <code>空间复杂度</code>（2019-20 填空 1、2018-19 填空 1）。</li>
-      <li><b>算法大题第 4 问必答</b>：15~20 分的编程题，最后一问永远是「说明你所设计算法的时间复杂度和空间复杂度」，占 2~3 分。</li>
-    </ul>
-    <p class="small muted">一句话：<b>这 2 分是全卷最便宜的分</b>，但每年都有人写成「时间复杂度 O(1)」——因为没搞懂到底在数什么。</p>
-  </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：时间复杂度到底在「数」什么？</h3>
-  <div class="analogy">
-    <span class="em">🏃</span>
-    <div class="tx"><b>类比：从教室后排走到讲台要多久？</b><br>
-    你数的是「<b>走了多少步</b>」，而不是「花了几秒」——因为每个人的步速不同（CPU 快慢不同）。
-    时间复杂度数的也是「<b>基本操作执行了多少次</b>」，而不是「跑了几毫秒」。<br>
-    更重要的是：老师只关心 <b>「人数翻倍，步数会变成几倍」</b>。50 人的队伍变 100 人，是走 2 倍还是 4 倍还是只多 1 步？
-    这就是 $O(n)$、$O(n^2)$、$O(\log n)$ 的区别。</div>
-  </div>
-  <div class="prose">
-    <p>把它压缩成一句话：<b>时间复杂度 = 基本语句执行次数 $f(n)$ 的增长趋势，只保留最高阶、丢掉系数。</b></p>
-    <p>为什么可以丢系数？看这张表就懂了 —— 当 $n$ 很大时，高阶项会把低阶项和系数彻底"淹没"：</p>
-  </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>$n$</th><th class="c">$n$</th><th class="c">$n^2$</th><th class="c">$n^2/2+n/2$</th><th class="c">$2^n$</th></tr></thead>
-    <tbody>
-      <tr><td>10</td><td class="c">10</td><td class="c">100</td><td class="c">55</td><td class="c">1024</td></tr>
-      <tr><td>100</td><td class="c">100</td><td class="c">10 000</td><td class="c">5 050</td><td class="c">天文数字</td></tr>
-      <tr><td>1 000</td><td class="c">1 000</td><td class="c">1 000 000</td><td class="c">500 500</td><td class="c">算不出来</td></tr>
-      <tr><td>10 000</td><td class="c">10 000</td><td class="c">100 000 000</td><td class="c">50 005 000</td><td class="c">宇宙毁灭</td></tr>
-    </tbody>
-  </table></div>
-  <div class="prose"><p class="small muted">看到没：$n^2/2+n/2$ 和 $n^2$ 在 $n=10000$ 时只差 2 倍，而 $n$ 与 $n^2$ 差 10000 倍。
-  所以 <b>$n^2/2+n/2$ 与 $n^2$ 是"同一档"</b>，都记作 $O(n^2)$。</p></div>
-</section>
-
-<section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念与公式</h3>
-  <div class="prose">
-    <h4>1. 大 O 的严格定义（知道意思即可，不会让你证）</h4>
-    <p>若存在正常数 $C$ 和 $n_0$，使得当 $n \ge n_0$ 时恒有 $T(n) \le C\cdot f(n)$，则记作：</p>
-  </div>
-  <div class="formula">
-    <div class="lab">大 O 记号</div>
-    $$T(n) = O\big(f(n)\big) \iff \exists\, C>0,\ n_0>0,\ \forall n\ge n_0:\ T(n)\le C\cdot f(n)$$
-    <div class="note">大白话：$T(n)$ 长得<b>不比</b> $f(n)$ 快 —— 大 O 描述的是<b>上界</b>。所以 $O(n)$ 的算法也可以说成 $O(n^2)$（虽然没人这么干）。</div>
-  </div>
-  <div class="prose"><h4>2. 必须背下来的量级阶梯</h4></div>
-  <div class="formula">
-    <div class="lab">常用复杂度由小到大</div>
-    $$O(1) < O(\log_2 n) < O(n) < O(n\log_2 n) < O(n^2) < O(n^3) < O(2^n) < O(n!)$$
-    <div class="note">口诀：<b>常对线，线对方，方立指阶</b> —— 常数、对数、线性、线性对数、平方、立方、指数、阶乘。</div>
-  </div>
-  <div class="mnemonic"><b>三步口诀：</b>只留最高阶 · 丢掉常数系数 · 底数不写</div>
-
-  <div class="prose">
-    <h4>3. 三条运算法则（推导时全靠它）</h4>
-    <ul>
-      <li><b>加法法则（取最大）</b>：$O(f)+O(g)=O(\max(f,g))$。两段代码顺序执行，取慢的那段。</li>
-      <li><b>乘法法则（嵌套相乘）</b>：$O(f)\times O(g)=O(f\cdot g)$。循环嵌套就是相乘。</li>
-      <li><b>常数不计</b>：$O(3n)=O(n)$，$O(n/2)=O(n)$，$O(2n^2+n+5)=O(n^2)$，$O(\log_2 n)=O(\log_{10} n)$。</li>
-    </ul>
-  </div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算大 O 的四步 SOP（照着填就行）</h3>
-  <div class="sop">
-    <div class="st"><b>找基本语句</b>：循环<b>最内层</b>那条"干活"的语句（赋值、加法、比较），它被执行得最多。</div>
-    <div class="st"><b>数执行次数 $f(n)$</b>：单层循环 = 循环次数；双层 = 外层次数 × 内层次数；<code>while</code> 看变量怎么变。</div>
-    <div class="st"><b>只留最高阶</b>：$3n^2+2n+7 \Rightarrow n^2$；$n+n\log n \Rightarrow n\log n$。</div>
-    <div class="st"><b>去系数写 $O(\cdot)$</b>：$5n^2 \Rightarrow O(n^2)$。三个字符收工。</div>
-  </div>
-  <div class="prose">
-    <p><b>专门针对 <code>while</code> 的第 2 步技巧</b>——当循环变量是"翻倍/减半"时，直接套这个公式：</p>
-  </div>
-  <div class="formula">
-    <div class="lab">折半 / 翻倍型循环</div>
-    $$\text{若每轮 } i \leftarrow i\times 2 \text{ 或 } i \leftarrow i/2,\ \text{则循环次数} = \left\lfloor \log_2 n \right\rfloor + 1 = O(\log n)$$
-    <div class="note">判断标志：只要看到 <code>i*=2</code>、<code>i/=2</code>、<code>x=x*2</code>、<code>high=mid-1</code>，<b>答案一定是 $O(\log n)$</b>。</div>
-  </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>四段代码：把「数次数」变成条件反射</h3>
-  <div class="prose"><p class="small muted">黄色高亮行 = <b>考试最爱挖空/改错的位置</b>。看完代码请立刻自己数一遍，别直接看结论。</p></div>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">① 单层循环：基本语句执行 $n$ 次 ⇒ $T(n)=n+3$ ⇒ <b>$O(n)$</b>。</p></div>
-  <div class="code-slot" data-code="c2"></div>
-  <div class="prose"><p class="small">② 双层循环：$n\times n$ ⇒ <b>$O(n^2)$</b>。注意注释里那个陷阱：内层从 $i$ 开始，总数变成 $\frac{n(n+1)}{2}$，<b>但阶不变</b>。</p></div>
-  <div class="code-slot" data-code="c3"></div>
-  <div class="prose"><p class="small">③ 折半循环：<b>$O(\log n)$</b>。这就是 2018-19 单选 1 的原题代码（只是把 <code>n</code> 换成 <code>n/8</code>）。</p></div>
-  <div class="code-slot" data-code="c4"></div>
-  <div class="prose"><p class="small">④ 递归：<b>写不出递推式就别硬猜</b>。考试只需要写出 $T(n)$ 那一行 + 结论。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑：这 4 个地方每年都有人翻车</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：看到 <code>n/8</code> 就答 $O(n)$。</b>
-  错。<code>while (x &lt; n/8) x = x*2;</code> 里 <code>n/8</code> 只是常数因子，循环次数是 $\log_2(n/8)=\log_2 n-3$，<b>仍然是 $O(\log n)$</b>。
-  2018-19 单选 1 的正确答案就是 $O(\log_2 n)$。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：把内层循环次数当成常数。</b>
-  <code>for(j=i; j&lt;=n; j++)</code> 的执行次数是 $n-i+1$，累加得 $\frac{n(n+1)}{2}$。
-  有人写成 $O(n)$，因为"内层看着像少跑几次"——<b>少一半还是同阶，$O(n^2)$</b>。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：把「折半查找的比较次数」直接写成 $\log_2 n$。</b>
-  问"最多比较多少次"时，正确答案是 $\lfloor \log_2 n\rfloor + 1$（判定树的高度，含根那一层）。
-  <b>问复杂度答 $O(\log n)$，问次数答 $\lfloor\log_2 n\rfloor+1$</b> —— 两个问题两个答案。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 4：递归只看表面。</b>
-  归并排序里只有一句 <code>merge()</code> 看着像 $O(n)$，但它是<b>递归</b>的，必须写递推式 $T(n)=2T(n/2)+O(n)$ 才能得出 $O(n\log n)$。
-  <b>凡是递归，先写递推式</b>。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题（先自己算，再展开对答案）</h3>
-
-  <details class="ex"><summary>例 1 ｜ 把下面四个函数按增长速度从小到大排序：$n^{1/2}$、$n\log n$、$(\log n)^2$、$n^{2/3}$</summary>
-    <div class="ex-body">
-      <p><b>思路</b>：都取 $\log$ 后比大小最稳（把指数拉下来变成系数）。</p>
-      <ul>
-        <li>$n^{1/2} \to \tfrac12\log n$，$n^{2/3}\to\tfrac23\log n$，$n\log n \to \log n+\log\log n \approx \log n$，$(\log n)^2 \to 2\log\log n$。</li>
-        <li>含 $\log\log n$ 的最小 ⇒ $(\log n)^2$ 增长最慢。</li>
-      </ul>
-      <p><b>答案</b>：$(\log n)^2 < n^{1/2} < n^{2/3} < n\log n$。</p>
-      <p class="small muted">易错点：很多人把 $n\log n$ 排到 $n^{2/3}$ 前面 —— 因为 $n^{2/3}$ 的指数更大，$n^{2/3}$ 增长更快。</p>
-    </div>
-  </details>
-
-  <details class="ex"><summary>例 2 ｜ 分析：<code>for(i=1;i&lt;=n;i=i*2) for(j=1;j&lt;=i;j++) x++;</code></summary>
-    <div class="ex-body">
-      <p><b>思路</b>：外层是翻倍型，$i$ 取值 $1,2,4,\dots,2^k$（$2^k\le n$）；内层执行 $i$ 次。</p>
-      <p>总次数 $=1+2+4+\dots+2^k=2^{k+1}-1$，其中 $k=\lfloor\log_2 n\rfloor$，所以约等于 $2n-1$。</p>
-      <p><b>答案</b>：$T(n)=O(n)$。<span class="pill star">易错</span> 千万别答 $O(n\log n)$ —— 内层次数<b>不是</b>每层都跑满 $n$ 次。</p>
-    </div>
-  </details>
-
-  <details class="ex"><summary>例 3 ｜ 设 $T(n)=2T(n/2)+n$，$T(1)=1$，求 $T(n)$</summary>
-    <div class="ex-body">
-      <p><b>思路</b>：逐层展开，看每层总和。</p>
-      <p>第 1 层：$2T(n/2)+n$；第 2 层：$4T(n/4)+2n$；……第 $k$ 层：$2^kT(n/2^k)+kn$。</p>
-      <p>令 $n/2^k=1$ ⇒ $k=\log_2 n$。此时 $T(n)=n\cdot T(1)+n\log_2 n=n+n\log_2 n$。</p>
-      <p><b>答案</b>：$T(n)=O(n\log n)$。这正是归并排序的复杂度。</p>
-    </div>
-  </details>
-
-  <div class="prose"><h4>随堂自测</h4></div>
-  <div class="quiz" data-q="s1-3-q1" data-ans="B">
-    <div class="q-head"><span class="qn">1</span><span>下列程序段的时间复杂度是：<br><code>i=1; while(i&lt;=n) i=i*3;</code></span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>$O(n)$</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>$O(\log_3 n)$</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>$O(n\log n)$</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>$O(3^n)$</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>$i$ 依次取 $1,3,9,\dots,3^k$，停止条件 $3^k>n$ ⇒ $k=\log_3 n$。虽然写作 $\log_3 n$，但<b>底数不影响阶</b>，写成 $O(\log n)$ 也完全正确。</div>
-  </div>
-
-  <div class="quiz" data-q="s1-3-q2" data-ans="C">
-    <div class="q-head"><span class="qn">2</span><span>算法分析的两个主要方面是（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>正确性与可读性</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>数据复杂度与程序复杂度</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>时间复杂度与空间复杂度</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>最坏情况与平均情况</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>标准表述见教材：算法效率的度量主要从<b>时间</b>和<b>空间</b>两个维度进行。2019-20 填空 1、2018-19 填空 1 考的都是这句原话（一个给时间问空间，一个反过来问）。</div>
-  </div>
-</section>
-
-<section class="mod" data-k="ref">
-  <h3 class="mt"><i>🔗</i>关联往年真题（点开可直接看原题）</h3>
-  <a class="examref" href="#/exam/2018_2019"><span class="yr">2018-19</span><span class="qt">单选 1：<code>x=2; while(x&lt;n/8) x=x*2;</code> 的时间复杂度</span><span class="ar">→</span></a>
-  <a class="examref" href="#/exam/2016_2017"><span class="yr">2016-17</span><span class="qt">单选 1：算法的计算量的大小称为计算的（复杂性）</span><span class="ar">→</span></a>
-  <a class="examref" href="#/exam/2019_2020"><span class="yr">2019-20</span><span class="qt">填空 1：算法分析的两个主要方面是 ____ 和空间复杂度</span><span class="ar">→</span></a>
-  <a class="examref" href="#/exam/2020_2021"><span class="yr">2020-21</span><span class="qt">填空 1 + 算法题第 4 问：时空复杂度分析（2 分踩分点）</span><span class="ar">→</span></a>
-</section>
-`
-  },
-
-  /* ---------------- 1.1 基本概念 ---------------- */
-  "s1-1": {
-    codes: {
-      c1: {
-        name: "same_logic_two_store.c", hl: [3, 6], src: String.raw`/* 同一个逻辑结构（线性表 1:1），可以有三种存储结构 */
-
-/* ① 顺序存储：用数组，元素挨着放 */
-int  seq[5] = {3, 8, 1, 6, 9};      /* 逻辑上相邻 → 物理上也相邻 */
-
-/* ② 链式存储：用结点 + 指针，元素散落各处 */
-typedef struct LNode { int data; struct LNode *next; } LNode;
-/* 逻辑上相邻 → 物理上不一定相邻，靠 next 串起来 */
-
-/* ③ 索引存储：主表 + 索引表（第 7 章分块查找用这个） */
-/* ④ 散列存储：由关键字直接算出地址（第 7 章哈希表） */
-
-/* 结论：逻辑结构讨论"谁挨着谁"，存储结构讨论"在内存里怎么摆"。
-   前者与计算机无关，后者才依赖机器。 */`
-      }
-    },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>🔥</i>考频雷达：5 套真题，5 套都考</h3>
-  <div class="prose">
-    <p>本章分值是全书最低（均值 4.4），但这一节的<b>命中率是 100%</b>，而且全是"送分题"：</p>
-    <ul>
-      <li><b>2016 春 选 1</b> / <b>2020-21 选 1</b>：与计算机无关的是数据的（<b>逻辑</b>）结构</li>
-      <li><b>2020-21 填 1</b> / <b>2016-17 填 1</b>：数据的逻辑结构是指 ______（数据元素之间逻辑关系的总体）</li>
-      <li><b>2019-20 选 1</b>：数据元素是数据的最小单位？（错，<b>数据项</b>才是）</li>
-      <li><b>2018-19 判 3</b>：逻辑结构可分为线性结构和非线性结构（对）</li>
-      <li><b>2016 春 填 5</b>：n 个元素的四种逻辑结构 —— 集合、线性、树、图</li>
-    </ul>
-  </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：一张表，两种问法</h3>
-  <div class="analogy">
-    <span class="em">📋</span>
-    <div class="tx"><b>班级花名册。</b><br>
-    问「<b>谁排在谁后面</b>」——这是<b>逻辑结构</b>：一条 1:1 的队，跟用什么本子记没关系。<br>
-    问「<b>这份名单是写在一个本子上，还是每页一张卡片用绳子串起来</b>」——这是<b>存储结构</b>：这才涉及"怎么放"。<br><br>
-    所以「与计算机无关」的永远是<b>逻辑结构</b>；换台电脑、换个语言，1:1 的关系不会变。</div>
-  </div>
-  <div class="prose">
-    <p>再往下一层：花名册里的一行（张三、男、18）是一个<b>数据元素</b>；这一行里的"张三""男""18"是<b>数据项</b>。
-    <b>数据项不可再分，所以它是最小单位；数据元素是"整体上被当作一个东西处理"的基本单位。</b></p>
+<p><b>直觉</b>：看到循环先判断“循环变量怎么变”：</p>
+<ul>
+<li>每次 <code>+1</code> 或 <code>-1</code>：线性级别，循环次数约 $n$；</li>
+<li>每次 <code>*2</code> / <code>*3</code> / <code>/2</code>：对数级别，循环次数约 $\log_2 n$（底数不同只差常数倍，统一写成 $O(\log_2 n)$ 或 $O(\log n)$）；</li>
+<li>两层独立循环：次数相乘；两层相关循环（内层上限依赖外层）：求和式。</li>
+</ul>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>代码模式</th><th>频度/次数</th><th>时间复杂度</th></tr></thead><tbody>
+<tr><td><code>for(i=0;i&lt;n;i++) x++;</code></td><td>$n$</td><td>$O(n)$</td></tr>
+<tr><td><code>for(i=1;i&lt;=n;i++) for(j=1;j&lt;=n;j++) x++;</code></td><td>$n^2$</td><td>$O(n^2)$</td></tr>
+<tr><td><code>for(i=1;i&lt;=n;i++) for(j=1;j&lt;=i;j++) x++;</code></td><td>$\sum_{i=1}^{n}i=\frac{n(n+1)}{2}$</td><td>$O(n^2)$</td></tr>
+<tr><td><code>for(i=1;i&lt;=n;i++) for(j=1;j&lt;=i;j++) for(k=1;k&lt;=j;k++) x++;</code></td><td>$\sum_{i=1}^{n}\sum_{j=1}^{i}j=\frac{n(n+1)(n+2)}{6}$</td><td>$O(n^3)$</td></tr>
+<tr><td><code>for(i=1;i&lt;=n;i*=2) x++;</code></td><td>$\lfloor\log_2 n\rfloor+1$</td><td>$O(\log n)$</td></tr>
+<tr><td><code>while(x&lt;n) x=x*3;</code>（$x$ 初值 1）</td><td>$\lceil\log_3 n\rceil$</td><td>$O(\log n)$</td></tr>
+<tr><td><code>while(n&gt;1) n=n/2;</code></td><td>$\lfloor\log_2 n\rfloor$</td><td>$O(\log n)$</td></tr>
+<tr><td><code>for(i=1;i*i&lt;=n;i++) x++;</code></td><td>$\lfloor\sqrt{n}\rfloor$</td><td>$O(\sqrt n)$</td></tr>
+<tr><td><code>for(i=1;i&lt;=n;i++) for(j=1;j*j&lt;=n;j++) x++;</code></td><td>$n\lfloor\sqrt n\rfloor$</td><td>$O(n\sqrt n)$</td></tr>
+<tr><td>两个顺序循环，分别 $O(n)$、$O(n^2)$</td><td>相加 $n+n^2$</td><td>$O(n^2)$（取最大）</td></tr>
+<tr><td><code>for(i=1;i&lt;=n;i*=2) for(j=1;j&lt;=n;j++) x++;</code></td><td>$n(\lfloor\log_2 n\rfloor+1)$</td><td>$O(n\log n)$</td></tr>
+<tr><td>二分查找 <code>while(l&lt;=r){ mid=(l+r)/2; ... l=mid+1 或 r=mid-1; }</code></td><td>每次区间减半，最多 $\lfloor\log_2 n\rfloor+1$ 次</td><td>$O(\log n)$</td></tr>
+</tbody></table></div>
+<p><b>求和公式必备</b>（手算大题会用到）：</p>
+<div class="formula">$$\sum_{i=1}^{n}i=\frac{n(n+1)}{2},\qquad \sum_{i=1}^{n}i^2=\frac{n(n+1)(2n+1)}{6},\qquad \sum_{i=1}^{n}2^i=2^{n+1}-2$$</div>
   </div>
 </section>
 
 <section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：三层数据 + 两种结构</h3>
-  <div class="formula">
-    <div class="lab">数据的三个层次</div>
-    <p style="margin:6px 0;font-size:14.5px">
-    <b>数据</b>（所有能输入计算机的符号）&nbsp;⊃&nbsp;
-    <b>数据元素</b>（基本单位，整体处理）&nbsp;⊃&nbsp;
-    <b>数据项</b>（<b>最小单位</b>，不可再分）
-    </p>
-    <div class="note">考法就一句：问「最小单位」答<b>数据项</b>，问「基本单位」答<b>数据元素</b>。这两个词每年都有人写反。</div>
-  </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>逻辑结构（4 类）</th><th>元素关系</th><th>典型例子</th><th>对应章节</th></tr></thead>
-    <tbody>
-      <tr><td><b>集合</b></td><td>只是"同属一个集合"，别无关系</td><td>一堆无序的整数</td><td>—</td></tr>
-      <tr><td><b>线性结构</b></td><td>1 : 1（一个前驱、一个后继）</td><td>线性表、栈、队列、串、数组</td><td>第 2~4 章</td></tr>
-      <tr><td><b>树型结构</b></td><td>1 : n（一个前驱、多个后继）</td><td>家谱、目录树、二叉树</td><td>第 5 章</td></tr>
-      <tr><td><b>图型结构</b></td><td>n : n（多对多）</td><td>地铁网、社交关系</td><td>第 6 章</td></tr>
-    </tbody>
-  </table></div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>存储结构（4 类）</th><th>怎么放</th><th>优点</th><th>缺点</th></tr></thead>
-    <tbody>
-      <tr><td><b>顺序存储</b></td><td>一块连续空间，逻辑相邻物理也相邻</td><td>可随机存取、省空间</td><td>插删要搬家、大小固定</td></tr>
-      <tr><td><b>链式存储</b></td><td>结点散落，靠指针相连</td><td>插删只改指针、动态扩容</td><td>不能随机存取、指针费空间</td></tr>
-      <tr><td><b>索引存储</b></td><td>主表 + 索引表（关键字 → 地址）</td><td>查找快</td><td>索引表额外占空间</td></tr>
-      <tr><td><b>散列存储</b></td><td>由关键字直接算出地址</td><td>查找 $O(1)$</td><td>有冲突、不支持有序遍历</td></tr>
-    </tbody>
-  </table></div>
-  <div class="mnemonic"><b>口诀：</b>逻辑四类<b>集线树图</b>；存储四类<b>顺链索散</b></div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：概念判断题 30 秒定生死</h3>
-  <div class="sop">
-    <div class="st"><b>先问自己：</b>这句话描述的是「<b>谁挨着谁</b>」还是「<b>在内存里怎么摆</b>」？前者是逻辑，后者是存储。</div>
-    <div class="st"><b>看到"与计算机无关 / 独立于机器"</b> → 一定选<b>逻辑结构</b>。</div>
-    <div class="st"><b>看到"最小单位"</b> → <b>数据项</b>；「基本单位」→ <b>数据元素</b>；「数据的集合」→ 数据结构。</div>
-    <div class="st"><b>看到"逻辑顺序 = 存储顺序"</b> → 这是<b>顺序存储</b>才成立的，链表不成立 → 判断题答<b>错</b>。</div>
-  </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：同一份逻辑，三种存法</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">这段代码没有任何算法，它只想让你看清一件事：<b>「线性表」这个逻辑结构，既可以用数组实现，也可以用链表实现</b>——
-  逻辑结构是"需求"，存储结构是"实现方案"。这也解释了为什么第 2 章要花整整一章讲"顺序表 vs 链表"。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：把「数据元素」当成最小单位。</b>
-  这是 5 套卷里出现次数最多的判断/选择题陷阱（2019-20 选 1、2020-21 判 1、2016-17 判 1 都在考它）。
-  <b>数据项才是最小单位。</b></div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：把「数据的逻辑结构」答成「存储方式」。</b>
-  填空题标准答案是「<b>数据元素之间逻辑关系的总体</b>」或「数据的组织形式」。只写"数据的存储方式"零分。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：以为"数据结构 = 数据类型"。</b>
-  数据类型是编程语言的概念（int、float），数据结构讨论的是<b>关系 + 操作</b>。两者不是一回事。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 下列叙述中正确的是：A. 数据元素是数据的最小单位　B. 数据项是数据的基本单位　C. 数据结构是带有结构的各数据项的集合　D. 一些表面上很不相同的数据可以有相同的逻辑结构</summary>
-    <div class="ex-body">
-      <p><b>答案 D</b>。A、B 把两个概念说反了；C 应为「<b>数据元素</b>的集合」，不是数据项。</p>
-      <p>D 为什么对？「学生表」和「图书表」内容完全不同，但<b>逻辑结构都是线性表</b>——这正是"逻辑结构独立于具体数据"的体现。</p>
-      <p class="small muted">这是 2019-20 单选 1 原题，四个选项全是从教材概念里挑出来的"半对半错"句子。</p>
-    </div>
-  </details>
-  <details class="ex"><summary>例 2 ｜ 判断题：线性表的逻辑顺序与存储顺序总是一致的。</summary>
-    <div class="ex-body">
-      <p><b>错。</b>只有<b>顺序存储</b>时才一致；<b>链式存储</b>时逻辑上相邻的两个元素，物理地址可以隔得很远。</p>
-      <p class="small muted">2016 春判断 2 原题。这类题的关键是意识到"线性表"只规定了逻辑关系，没规定存法。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s1-1-q1" data-ans="C">
-    <div class="q-head"><span class="qn">1</span><span>以下关于数据结构的说法，正确的是（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>数据的存储结构与计算机无关</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>数据的逻辑结构分为顺序结构和链式结构</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>数据的逻辑结构分为线性结构和非线性结构</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>顺序存储的插入删除比链式存储更方便</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>A 说反了（存储结构才依赖计算机）；B 把存储结构的分类安到了逻辑结构上；D 说反了（顺序存储插删要移动大量元素）。C 正是 2018-19 判断 3 的考点。</div>
-  </div>
-</section>
-
-<section class="mod" data-k="ref">
-  <h3 class="mt"><i>🔗</i>关联往年真题</h3>
-  <a class="examref" href="#/exam/2020_2021"><span class="yr">2020-21</span><span class="qt">选 1「与计算机无关的是逻辑结构」+ 填 1「逻辑结构是指…」</span><span class="ar">→</span></a>
-  <a class="examref" href="#/exam/2019_2020"><span class="yr">2019-20</span><span class="qt">选 1：数据元素 / 数据项 / 逻辑结构 四个选项辨析</span><span class="ar">→</span></a>
-  <a class="examref" href="#/exam/2018_2019"><span class="yr">2018-19</span><span class="qt">判 3：逻辑结构分为线性结构和非线性结构</span><span class="ar">→</span></a>
-  <a class="examref" href="#/exam/2016_2017"><span class="yr">2016-17</span><span class="qt">填 1 + 判 1（数据元素是数据的最小单位）</span><span class="ar">→</span></a>
-</section>
-`
-  },
-
-  /* ---------------- 1.2 算法与五特性 ---------------- */
-  "s1-2": {
-    codes: {
-      c1: {
-        name: "algorithm_vs_program.c", hl: [4, 6], src: String.raw`/* 这是算法：满足有穷性（循环 n 次后一定停） */
-int sumTo(int n) {
-    int s = 0;
-    for (int i = 1; i <= n; i++) s += i;
-    return s;
-}
-
-/* 这不是算法：违背"有穷性"（n 有限但循环永不停止） */
-void notAlgorithm(void) {
-    int i = 0;
-    while (1) { i++; }      /* 死循环 —— 程序可以这样，算法不行 */
-}
-
-/* 也不是算法：违背"确定性"（同样的输入可能给出不同结果） */
-int notDeterministic(void) {
-    return rand();          /* 结果不确定 */
-}`
-      },
-      c2: {
-        name: "five_features.c", hl: [3, 5], src: String.raw`/* 用求最大公约数检验五特性 */
-int gcd(int m, int n)
-{   /* 输入：m、n（有 0 个或多个输入都行，本例 2 个） */
-    while (n != 0) {          /* 有穷性：每次 n 严格变小，必然终止 */
-        int r = m % n;        /* 确定性：同样的 m、n 一定算出同样的 r */
-        m = n;
-        n = r;                /* 可行性：取模、赋值都是基本运算能实现的 */
-    }
-    return m;                 /* 输出：至少一个输出 */
-}
-/* 五特性：有穷性、确定性、可行性、输入、输出 —— 缺一不可 */`
-      }
-    },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>⭐</i>考频雷达：低频但零成本</h3>
+  <h3 class="mt"><i>📐</i>1.3.2 递归式速判（主定理 + 递归树）</h3>
   <div class="prose">
-    <p>直接考的不多，但一旦考就是 1~2 分的白给题：</p>
-    <ul>
-      <li><b>2016-17 单 1</b>：算法的计算量的大小称为计算的（<b>复杂性</b>）</li>
-      <li><b>2019-20 判 1</b>：算法的优劣与算法描述语言无关，与所用计算机有关（<b>错</b>，都无关）</li>
-      <li>五特性本身：常作为选择题的干扰项出现（"算法必须有输入"是经典错误选项）</li>
-    </ul>
-  </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：菜谱 vs 做菜</h3>
-  <div class="analogy">
-    <span class="em">🍳</span>
-    <div class="tx"><b>算法是菜谱，程序是做出来的那道菜。</b><br>
-    同一份菜谱（算法），可以用中餐灶、电磁炉、柴火灶（不同语言/机器）做出来，味道（结果）应该一样。<br>
-    菜谱必须<b>写得完</b>（有穷性）、<b>步骤不含糊</b>（确定性）、<b>家里做得到</b>（可行性）、
-    <b>说清要什么食材</b>（输入，可以不要）、<b>最后得有菜上桌</b>（输出，必须有）。</div>
-  </div>
-  <div class="prose">
-    <p>这张类比能直接解掉两个常见陷阱：</p>
-    <ul>
-      <li><b>「算法必须有输入」→ 错。</b>菜谱可以"用冰箱里现有的东西随便炒"，即 <b>0 个输入</b>也合法（比如"输出 1 到 100 的和"）。但<b>输出必须有</b>，否则做它干嘛。</li>
-      <li><b>「程序 = 算法」→ 错。</b>程序可以永不终止（操作系统就是个死循环），<b>算法必须有穷</b>。</li>
-    </ul>
+<p><b>直觉</b>：递归复杂度看“每次把问题切成几块、每块多大、切之前/合并要花多少”。</p>
+<ul>
+<li><b>主定理（分治型，$a\ge1,b&gt;1$）</b>：$T(n)=aT(n/b)+O(n^d)$，比较 $d$ 与 $\log_b a$：<br>• $d&gt;\log_b a$：$T(n)=O(n^d)$（合并代价占主导）；<br>• $d=\log_b a$：$T(n)=O(n^d\log n)$（每层总代价相同，共 $\log_b n$ 层）；<br>• $d&lt;\log_b a$：$T(n)=O(n^{\log_b a})$（叶子数量占主导）。</li>
+<li><b>减治型（每次只减 1）</b>：$T(n)=T(n-1)+O(1)\Rightarrow O(n)$；$T(n)=2T(n-1)+O(1)\Rightarrow O(2^n)$。</li>
+</ul>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>递归式</th><th>速判过程</th><th>结果</th></tr></thead><tbody>
+<tr><td>$T(n)=T(n-1)+O(1)$，$T(1)=O(1)$</td><td>展开 $n-1$ 层，每层 $O(1)$</td><td>$O(n)$</td></tr>
+<tr><td>$T(n)=2T(n-1)+O(1)$</td><td>递归树每层翻倍：$1+2+4+\cdots+2^{n-1}=2^n-1$</td><td>$O(2^n)$</td></tr>
+<tr><td>$T(n)=T(n/2)+O(1)$</td><td>$a=1,b=2,d=0$，$\log_2 1=0=d$</td><td>$O(\log n)$</td></tr>
+<tr><td>$T(n)=T(n/2)+O(n)$</td><td>$a=1,b=2,d=1$，$d&gt;\log_2 1=0$</td><td>$O(n)$</td></tr>
+<tr><td>$T(n)=2T(n/2)+O(1)$</td><td>$a=2,b=2,d=0$，$\log_2 2=1&gt;d$</td><td>$O(n)$</td></tr>
+<tr><td>$T(n)=2T(n/2)+O(n)$</td><td>$a=2,b=2,d=1$，$d=\log_2 2=1$</td><td>$O(n\log n)$</td></tr>
+<tr><td>$T(n)=2T(n/2)+O(n^2)$</td><td>$a=2,b=2,d=2$，$d&gt;\log_2 2=1$</td><td>$O(n^2)$</td></tr>
+</tbody></table></div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：$T(n)=2T(n/2)+O(n)$ 不是 $O(n^2)$！每层合并总代价都是 $n$，一共 $\log_2 n$ 层，所以是 $O(n\log n)$。$T(n)=T(n-1)+O(1)$ 是 $O(n)$ 不是 $O(1)$。</div></div></div></div>
   </div>
 </section>
 
 <section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：五特性 + 四条设计目标</h3>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>特性</th><th>含义</th><th>反例（考法）</th></tr></thead>
-    <tbody>
-      <tr><td><b>有穷性</b></td><td>执行<b>有穷步</b>之后结束，每步都在有穷时间内完成</td><td>死循环 = 不是算法</td></tr>
-      <tr><td><b>确定性</b></td><td>每条指令含义明确、无二义；同样输入必得同样输出</td><td>输出随机数、依赖未定义行为</td></tr>
-      <tr><td><b>可行性</b></td><td>每步都能用基本运算执行有穷次实现</td><td>"求 π 的精确值"（无穷步）</td></tr>
-      <tr><td><b>输入</b></td><td><b>0 个或多个</b></td><td>陷阱：说"必须有输入"是错的</td></tr>
-      <tr><td><b>输出</b></td><td><b>1 个或多个</b>（必须有）</td><td>陷阱：说"可以没有输出"是错的</td></tr>
-    </tbody>
-  </table></div>
+  <h3 class="mt"><i>📐</i>1.3.3 最好、最坏、平均时间复杂度</h3>
   <div class="prose">
-    <h4>评价算法好坏的四个维度（不是"五特性"，别混）</h4>
-    <ul>
-      <li><b>正确性</b>：能得出正确结果（最基本）</li>
-      <li><b>可读性</b>：别人看得懂</li>
-      <li><b>健壮性</b>：输入非法数据时能合理处理，不崩</li>
-      <li><b>高效性</b>：<b>时间复杂度 + 空间复杂度</b> ← 这就是填空题问的"两个方面"</li>
-    </ul>
+<p><b>直觉</b>：同样一段查找代码，运气好第一个就找到，运气差找到表尾或找不到；考试分别问：</p>
+<ul>
+<li><b>最好情况</b>：最有利输入下的复杂度；</li>
+<li><b>最坏情况</b>：最不利输入下的复杂度（最常用，保证上限）；</li>
+<li><b>平均情况</b>：所有可能输入等概率出现时的期望复杂度（通常需先声明“等概率假设”）。</li>
+</ul>
+<p><b>顺序查找例子</b>（在长度 $n$ 的数组 <code>a[0..n-1]</code> 中找 <code>e</code>）：</p>
+<div class="code-slot" data-code="c1"></div>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>情况</th><th>比较次数</th><th>复杂度</th></tr></thead><tbody>
+<tr><td>最好（<code>a[0]==e</code>）</td><td>$1$</td><td>$O(1)$</td></tr>
+<tr><td>最坏（<code>a[n-1]==e</code> 或找不到）</td><td>$n$</td><td>$O(n)$</td></tr>
+<tr><td>平均（查找成功且等概率落在每个位置）</td><td>$\frac{1+2+\cdots+n}{n}=\frac{n+1}{2}$</td><td>$O(n)$</td></tr>
+<tr><td>平均（查找成功/不成功各 $1/2$ 概率且等概率）</td><td>不成功要比较 $n$ 次，$\frac{1}{2}\cdot\frac{n+1}{2}+\frac{1}{2}\cdot n$</td><td>仍为 $O(n)$</td></tr>
+</tbody></table></div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：真题判断“算法的时间复杂度取决于问题的规模和待处理问题的初态”是<b>对</b>的（同一顺序查找，最好/最坏次数不同）；但答平均复杂度时必须写清概率假设，不能想当然认为平均一定比最坏好一个量级。</div></div></div></div>
   </div>
-  <div class="mnemonic"><b>口诀：</b>五特性「<b>有确可，入可零，出必有</b>」；四目标「<b>正可健高</b>」</div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：判断"这是不是算法"</h3>
-  <div class="sop">
-    <div class="st">看<b>会不会停</b>：有没有明确的终止条件？没有 → 违背有穷性。</div>
-    <div class="st">看<b>结果唯一吗</b>：同样的输入跑两次结果一样吗？不一样 → 违背确定性。</div>
-    <div class="st">看<b>每步做不做得到</b>：有没有"求精确值""无限精度"这类做不到的操作？有 → 违背可行性。</div>
-    <div class="st">看<b>有没有输出</b>：只算不输出 → 违背输出特性。<b>输入可以是 0 个，不算错。</b></div>
-  </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：三段对照，一眼看出谁不是算法</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">中段那个死循环在操作系统里是正常的（事件循环），但作为"算法"它不合格——<b>有穷性是算法与程序的分界线</b>。</p></div>
-  <div class="code-slot" data-code="c2"></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：「算法必须有输入」。</b>
-  错。输入可以是 <b>0 个</b>（如"输出 1+2+…+100 的结果"），但<b>输出至少 1 个</b>。这两个字每年都换着考。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：把「五特性」和「四个评价目标」混为一谈。</b>
-  五特性是"算不算算法"，四目标是"算法好不好"。填空题问"算法分析的两个方面"答的是<b>时间复杂度与空间复杂度</b>（属于四目标里的高效性）。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：认为「算法优劣与所用计算机有关」。</b>
-  2019-20 判断 1 就考这句，答案是<b>错</b>——与语言、机器都无关，评价的是算法本身。</div></div>
 </section>
 
 <section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 下列关于算法的说法，错误的是：A. 算法必须有输出　B. 算法必须有输入　C. 算法必须在有穷步内结束　D. 算法的每一步必须确定无二义</summary>
-    <div class="ex-body"><p><b>答案 B。</b>输入可以为 0 个，输出必须 ≥ 1 个。</p></div>
-  </details>
-  <details class="ex"><summary>例 2 ｜ 判断：算法的计算量大小称为计算的复杂性。</summary>
-    <div class="ex-body">
-      <p><b>对。</b>这是 2016-17 单选 1 的原句（答案"复杂性"）。它和"时间复杂度"是一回事的不同说法。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s1-2-q1" data-ans="D">
-    <div class="q-head"><span class="qn">1</span><span>算法分析的目的是（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>找出数据结构的合理性</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>研究算法中的输入和输出的关系</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>分析算法的易懂性和文档性</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>分析算法的效率以求改进</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>算法分析 = 估计算法所需的<b>时间与空间</b>资源，目的是判断优劣、指导改进。这正是"两个方面"那句话的另一种问法。</div>
+  <h3 class="mt"><i>🧪</i>1.3.4 14 道复杂度速算练习（步步拆解，禁止跳步）</h3>
+  <div class="prose">
+<div class="formula"><p>以下每题都按“① 找基本语句 → ② 设循环变量/列频度 → ③ 求和 → ④ 取最高阶”四步走。</p></div>
+<h4>练习 1：单层循环</h4>
+<div class="code-slot" data-code="c2"></div>
+<p><b>步步拆解</b>：① 基本语句 <code>sum += i;</code>；② <code>i</code> 从 1 到 $n$ 每次加 1，共执行 $n$ 次，频度 $f(n)=n$；③ 已是单项式；④ 取最高阶得 $T(n)=O(n)$。 <b>答案</b>：$O(n)$。 ⚠️ 坑：<code>i&lt;=n</code> 与 <code>i&lt;n</code> 只差常数次，复杂度不变。</p>
+<h4>练习 2：双层独立循环（矩阵加法/乘法雏形）</h4>
+<div class="code-slot" data-code="c3"></div>
+<p><b>步步拆解</b>：① 基本语句是最内层赋值；② 外层 $i$ 跑 $n$ 次，对每个 $i$ 内层 $j$ 跑 $n$ 次，频度 $f(n)=n\times n=n^2$；③ 最高阶是 $n^2$；④ $T(n)=O(n^2)$。 <b>答案</b>：$O(n^2)$。 ⚠️ 坑：若内层上限是 <code>m</code> 不是 <code>n</code>，则 $O(mn)$，两个变量都要保留。</p>
+<h4>练习 3：内层依赖外层（上三角）</h4>
+<div class="code-slot" data-code="c4"></div>
+<p><b>步步拆解</b>：① 基本语句 <code>x++;</code>；② 外层固定 $i$ 时，内层 $j$ 从 1 到 $i$，执行 $i$ 次；③ 总频度</p>
+<div class="formula">$$f(n)=\sum_{i=1}^{n}i=1+2+\cdots+n=\frac{n(n+1)}{2}=\frac{1}{2}n^2+\frac{1}{2}n$$</div>
+<p>④ 去掉低阶项 $\frac{1}{2}n$ 和系数 $\frac{1}{2}$，得 $T(n)=O(n^2)$。验证 $n=3$：$1+2+3=6=\frac{3\times4}{2}$。 <b>答案</b>：$O(n^2)$。 ⚠️ 坑：看到两层循环不要一律 $O(n^2)$，若内层固定 $i$ 次且外层到 $n$ 就是 $O(n^2)$；但内层若是 <code>j&lt;=sqrt(n)</code> 就是 $O(n\sqrt n)$，必须写出求和。</p>
+<h4>练习 4：三层相关循环（课件例 2 原题）</h4>
+<div class="code-slot" data-code="c5"></div>
+<p><b>步步拆解</b>：① 基本语句 <code>x=x+1;</code>；② 对固定的 $i,j$，最内层 $k$ 跑 $j$ 次，所以先对 $j$ 求和得 $\sum_{j=1}^{i}j=\frac{i(i+1)}{2}$；③ 再对 $i$ 求和：</p>
+<div class="formula">$$f(n)=\sum_{i=1}^{n}\frac{i(i+1)}{2}=\frac{1}{2}\left(\sum_{i=1}^{n}i^2+\sum_{i=1}^{n}i\right)=\frac{1}{2}\left[\frac{n(n+1)(2n+1)}{6}+\frac{n(n+1)}{2}\right]=\frac{n(n+1)(n+2)}{6}$$</div>
+<p>代入 $n=3$：$i=1$ 贡献 1 次，$i=2$ 贡献 $1+2=3$ 次，$i=3$ 贡献 $1+2+3=6$ 次，总 $10=\frac{3\times4\times5}{6}$ ✓；④ 最高次为 $n^3$，$T(n)=O(n^3)$。 <b>答案</b>：$O(n^3)$。 ⚠️ 坑：不要误算成 $O(n^2)$；关键在第三层 $k$ 跑到 $j$，不是每个 $(i,j)$ 只执行一次。</p>
+<h4>练习 5：倍增循环（<code>i*=2</code>，高频题）</h4>
+<div class="code-slot" data-code="c6"></div>
+<p><b>步步拆解</b>：① 基本语句 <code>x++;</code>；② 设循环执行了 $t$ 次，第 $k$ 次执行后 $i=2^k$（$k=0,1,\dots,t-1$ 时进入循环）；继续条件为 $i\le n$，最后一次进入时 $2^{t-1}\le n$，即 $t-1\le\log_2 n$，所以 $t=\lfloor\log_2 n\rfloor+1$；③ 频度 $\lfloor\log_2 n\rfloor+1$；④ 常数 $+1$ 忽略，$T(n)=O(\log n)$。 验证 $n=8$：$i=1,2,4,8$ 共 4 次 $=\lfloor\log_2 8\rfloor+1=4$ ✓；$n=7$：$i=1,2,4$ 共 3 次 $=\lfloor\log_2 7\rfloor+1=3$ ✓。 <b>答案</b>：$O(\log n)$（底数默认 2）。 ⚠️ 坑：写成 $O(\log_2 n)$ 也可以，但不要写 $O(n\log n)$；如果循环体里还套了一层 $O(n)$ 的循环，才升级为 $O(n\log n)$。</p>
+<h4>练习 6：三倍增长循环（<code>x=x*3</code>）</h4>
+<div class="code-slot" data-code="c7"></div>
+<p><b>步步拆解</b>：① 基本语句 <code>x=x*3;</code>；② 第 $k$ 次执行后 $x=3^k$，只要 $3^{k-1}&lt;n$ 就会执行第 $k$ 次；设执行 $t$ 次后首次满足 $3^t\ge n$，则 $t=\lceil\log_3 n\rceil$；③ 频度 $\lceil\log_3 n\rceil$；④ 用换底公式 $\log_3 n=\frac{\log_2 n}{\log_2 3}=\frac{1}{\log_2 3}\log_2 n$，只差常数系数，$T(n)=O(\log n)$。 验证 $n=27$：$x=1\to3\to9\to27$，循环执行 3 次 $=\log_3 27$ ✓；$n=10$：$1\to3\to9\to27$，执行 3 次 $=\lceil\log_3 10\rceil=3$ ✓。 <b>答案</b>：$O(\log n)$。 ⚠️ 坑：底数 3 不影响 Big-O 写法，但手算次数时要用 $\log_3 n$，别写成 $\log_2 n$ 的具体数值。</p>
+<h4>练习 7：倍增外层 + 线性内层</h4>
+<div class="code-slot" data-code="c8"></div>
+<p><b>步步拆解</b>：① 基本语句 <code>s++;</code>；② 外层按练习 5 共执行 $\lfloor\log_2 n\rfloor+1$ 轮；固定每轮外层，内层 $j$ 从 1 到 $n$ 执行 $n$ 次；③ 总频度 $f(n)=n(\lfloor\log_2 n\rfloor+1)=n\log_2 n+n$；④ 去掉低阶 $n$，保留最高阶 $n\log_2 n$，$T(n)=O(n\log n)$。 <b>答案</b>：$O(n\log n)$。 ⚠️ 坑：这是“外层对数、内层线性”，乘起来是 $n\log n$，不要写成 $O(n^2)$ 或 $O(\log n)$。</p>
+<h4>练习 8：平方根循环</h4>
+<div class="code-slot" data-code="c9"></div>
+<p><b>步步拆解</b>：① 基本语句 <code>x++;</code>；② 外层条件 $i^2\le n$ 即 $i\le\lfloor\sqrt n\rfloor$，共 $\lfloor\sqrt n\rfloor$ 轮；每轮内层执行 $n$ 次；③ 总频度 $f(n)=n\lfloor\sqrt n\rfloor\le n\sqrt n=n^{3/2}$；④ 取最高阶得 $T(n)=O(n\sqrt n)$。 <b>答案</b>：$O(n\sqrt n)$。 ⚠️ 坑：不要漏乘内层的 $n$；若只有外层单层平方根循环，则是 $O(\sqrt n)$。</p>
+<h4>练习 9：条件过滤循环</h4>
+<div class="code-slot" data-code="c10"></div>
+<p><b>步步拆解</b>：① 基本语句是 <code>x++</code>（<code>if</code> 判断本身也执行 $n^2$ 次，同阶或更高但同阶）；② 固定 $i$ 时，$j$ 满足 $0\le j&lt;n-i$，共 $n-i$ 个；③ 总执行次数</p>
+<div class="formula">$$f(n)=\sum_{i=0}^{n-1}(n-i)=n+(n-1)+\cdots+1=\frac{n(n+1)}{2}$$</div>
+<p>④ 最高阶 $n^2$，$T(n)=O(n^2)$。验证 $n=2$：$(i,j)=(0,0),(0,1),(1,0)$ 共 3 次 $=\frac{2\times3}{2}$ ✓。 <b>答案</b>：$O(n^2)$。 ⚠️ 坑：即使 <code>if</code> 让次数减半，仍与 $n^2$ 同阶，不要把 $\frac12 n^2$ 写成 $O(n)$。</p>
+<h4>练习 10：二分查找</h4>
+<div class="code-slot" data-code="c11"></div>
+<p><b>步步拆解</b>：① 基本语句是循环体内的比较与更新；② 设查找区间长度为 $L$，每轮比较后区间长度至多变为 $\lfloor L/2\rfloor$；第 $k$ 轮后长度 $\le n/2^k$；③ 当区间长度降到 1 以下（或找到）停止，令 $n/2^k\approx1$ 得 $k\approx\log_2 n$，精确最多 $\lfloor\log_2 n\rfloor+1$ 次（顺序表/有序表折半查找真题：$n$ 个记录最大比较次数为 $\lfloor\log_2 n\rfloor+1$）；④ $T(n)=O(\log n)$。 <b>答案</b>：$O(\log n)$。 ⚠️ 坑：二分查找的前提是<b>有序顺序表</b>（链表不能随机取中点，不能直接二分）；比较次数公式 $\lfloor\log_2 n\rfloor+1$ 是填空题常考。</p>
+<h4>练习 11：线性递归 <code>T(n)=T(n-1)+O(1)</code></h4>
+<div class="code-slot" data-code="c12"></div>
+<p><b>步步拆解</b>：① 设 $T(n)$ 为执行 <code>f(n)</code> 的时间；② 递归式 $T(n)=T(n-1)+O(1)$，展开：</p>
+<div class="formula">$$T(n)=T(n-1)+c=T(n-2)+2c=\cdots=T(1)+(n-1)c=O(n)$$</div>
+<p>③ 调用栈深度为 $n$；④ 时间 $T(n)=O(n)$，递归栈空间 $O(n)$。 <b>答案</b>：时间 $O(n)$，空间（递归栈）$O(n)$。 ⚠️ 坑：别看到递归就以为 $O(2^n)$，只递归调用一次且规模减 1 是线性；但空间不是 $O(1)$，每层调用栈保存现场。</p>
+<h4>练习 12：分治递归 <code>T(n)=2T(n/2)+O(n)</code></h4>
+<div class="code-slot" data-code="c13"></div>
+<p><b>步步拆解</b>：① 设 $T(n)$ 为执行 <code>f(n)</code> 的时间；② 两次子调用各 $T(n/2)$，循环 $n$ 次，得</p>
+<div class="formula">$$T(n)=2T(n/2)+O(n)$$</div>
+<p>③ 用主定理：$a=2,b=2,d=1$，$\log_2 a=\log_2 2=1=d$，属于相等情形，乘一个 $\log$ 因子：$O(n^1\log_2 n)=O(n\log n)$； 也可用<b>递归树</b>验证：第 0 层合并代价 $n$，第 1 层两个子问题各 $n/2$ 共 $n$，第 $k$ 层共 $2^k\cdot\frac{n}{2^k}=n$，共 $\log_2 n$ 层，总 $n\log_2 n$。 <b>答案</b>：$O(n\log n)$。 ⚠️ 坑：每层总代价相同，所以是 $n\log n$，不是 $n^2$；同样形式也是归并排序、快速排序平均情况的时间复杂度。</p>
+<h4>练习 13：指数递归 <code>T(n)=2T(n-1)+O(1)</code></h4>
+<div class="code-slot" data-code="c14"></div>
+<p><b>步步拆解</b>：① 设 $T(n)$ 为执行时间；② $T(n)=2T(n-1)+c$，$T(1)=c$；③ 迭代展开：</p>
+<div class="formula">$$T(n)=2T(n-1)+c=2[2T(n-2)+c]+c=2^2T(n-2)+2c+c=\cdots=2^{n-1}T(1)+(2^{n-1}-1)c=O(2^n)$$</div>
+<p>④ 递归调用树共有约 $2^{n-1}$ 个叶子，每层节点数翻倍；空间为递归深度 $O(n)$。 <b>答案</b>：时间 $O(2^n)$，空间 $O(n)$。 ⚠️ 坑：这是“每次调用两次、规模只减 1”，所以指数级；不要和练习 12 的 $T(n)=2T(n/2)+O(n)$ 混淆，后者规模减半，是 $n\log n$。</p>
+<h4>练习 14：顺序段取最大阶 + 双指针遍历</h4>
+<div class="code-slot" data-code="c15"></div>
+<p><b>步步拆解</b>：① 第一段基本语句 <code>x++</code> 频度 $n$；② 第二段 <code>y++</code> 频度 $n^2$；③ 两段是顺序关系，总执行时间 $T(n)=O(n)+O(n^2)$，取最高阶 $O(n^2)$；④ 第三段遍历单链表每个结点访问一次（<code>p=p-&gt;next</code> 走 $n$ 次），$O(n)$；单链表找倒数第 k 个用双指针也是一次遍历 $O(n)$。 <b>答案</b>：前两段合计 $O(n^2)$；链表遍历 $O(n)$。 ⚠️ 坑：顺序段落相加取最大阶而不是相乘；只有嵌套才相乘。</p>
   </div>
 </section>
-`
-  },
 
-  /* ---------------- 1.4 空间复杂度 ---------------- */
+<section class="mod" data-k="pit">
+  <h3 class="mt"><i>⚠️</i>1.3.5 复杂度练习易错汇总</h3>
+  <div class="prose">
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑 1</b>：循环条件是 <code>&lt;</code> 还是 <code>&lt;=</code>、初值从 0 还是 1 开始，通常只影响常数项，但<b>求和上下限</b>会影响是否出现 $n(n+1)/2$ 这类因子，答题时最好写出求和式再化简。 <b>⚠️ 易错坑 2</b>：底数不同不影响 Big-O（$\log_2 n,\log_3 n,\ln n$ 都是 $O(\log n)$），但题目若问“循环体执行多少次”要老老实实按底数算。 <b>⚠️ 易错坑 3</b>：递归式先看“调用几次”和“规模怎么变”：一次调用规模减 1 → $O(n)$；两次调用规模减 1 → $O(2^n)$；两次调用规模减半 + 线性合并 → $O(n\log n)$。 <b>⚠️ 易错坑 4</b>：问“平均时间复杂度”若没有给概率模型，默认按等概率或直接答最坏/平均同阶 $O(n)$，并注明假设。</div></div></div></div>
+  </div>
+</section>`
+  },
+  /* ==================== s1-4 空间复杂度 ==================== */
   "s1-4": {
     codes: {
-      c1: {
-        name: "space_o1.c", hl: [3, 4], src: String.raw`/* 空间 O(1)：只用了几个临时变量，与 n 无关 —— 叫"原地工作" */
-void reverseArray(int a[], int n)
-{
-    for (int i = 0, j = n - 1; i < j; i++, j--) {   /* ★只有 i、j、t 三个变量 */
-        int t = a[i]; a[i] = a[j]; a[j] = t;
-    }
-}
-/* 不管 n 是一万还是一亿，额外空间始终是这 3 个 int */`
-      },
-      c2: {
-        name: "space_on.c", hl: [4], src: String.raw`/* 空间 O(n)：额外开了一个和 n 同规模的数组 —— 这叫"辅助空间" */
-void mergeTwo(int a[], int b[], int c[], int n, int m)
-{
-    int *tmp = (int *)malloc(sizeof(int) * (n + m));   /* ★额外 n+m 个单元 */
-    /* ……归并过程…… */
-    free(tmp);
-}
-/* 归并排序就是典型：时间 O(n log n)，空间 O(n) —— 用空间换时间 */`
-      },
-      c3: {
-        name: "space_recursion.c", hl: [3], src: String.raw`/* 递归的空间 = 递归深度 × 每帧大小，不要写成 O(1) */
-int fact(int n)
-{
-    if (n <= 1) return 1;     /* ★每层调用占一帧，共 n 帧 → 空间 O(n) */
-    return n * fact(n - 1);
-}
-
-/* 对照：二分查找递归版，深度 log₂n → 空间 O(log n)
-   而它的循环版只用了 low/high/mid 三个变量 → 空间 O(1) */`
-      }
+      c1: { name: "s1_4_code1.c", src: String.raw`for (i = 0; i < n / 2; i++) {
+    int t = a[i];              // 只借用 1 个临时变量
+    a[i] = a[n - i - 1];
+    a[n - i - 1] = t;
+}` },
+      c2: { name: "s1_4_code2.c", src: String.raw`for (i = 0; i < n; i++) b[i] = a[n - i - 1];
+for (i = 0; i < n; i++) a[i] = b[i];` }
     },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>⭐</i>考频雷达：2 分填空 + 算法题最后一问</h3>
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>1.4.1 定义与原地工作</h3>
   <div class="prose">
-    <ul>
-      <li><b>2019-20 填 1</b>：算法分析的两个主要方面是 ______ 和空间复杂度（答：时间复杂度）</li>
-      <li><b>2018-19 填 1</b>：算法分析的两个主要方面是时间复杂度和 ______（答：空间复杂度）</li>
-      <li><b>算法大题第 4 问</b>：说明你所设计算法的时空复杂度（2~3 分）——这一问几乎每年都问</li>
-    </ul>
-    <p class="small muted">同一句话，正着问、反着问，两年各考一次。<b>这 2 分必须拿满。</b></p>
-  </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：空间复杂度数的是「借来的桌子」</h3>
-  <div class="analogy">
-    <span class="em">🪑</span>
-    <div class="tx"><b>你在教室整理一堆试卷。</b><br>
-    如果<b>就在原桌上</b>把两堆试卷倒过来放——只借了一个"临时空位"（几个变量），这叫 <b>$O(1)$，原地工作</b>。<br>
-    如果<b>另搬一张大桌子</b>，把 n 份试卷先摊到新桌上再收——借的空间随试卷数量增长，这叫 <b>$O(n)$ 辅助空间</b>。</div>
-  </div>
-  <div class="prose">
-    <p><b>关键</b>：空间复杂度数的是「<b>额外</b>借的空间」，<b>不数输入数据本身占的那块</b>。
-    输入数组 <code>a[n]</code> 是题目给的，不算你的开销；你为了排序新建的 <code>tmp[n]</code> 才算。</p>
+<p><b>直觉</b>：空间复杂度看算法运行时<b>额外借用了多少辅助空间</b>（不算输入数据本身占的空间、不算程序代码本身），记作 $S(n)=O(f(n))$。如果只用常数个临时变量（几个 <code>int</code>、几个指针），就叫<b>原地工作</b>，$S(n)=O(1)$。</p>
+<p><b>算法 1：原地逆序（只用 1 个临时变量）</b>：</p>
+<div class="code-slot" data-code="c1"></div>
+<p>辅助空间只有 <code>t</code>、<code>i</code> 两个变量：$S(n)=O(1)$，时间 $O(n)$。</p>
+<p><b>算法 2：另开一个数组 <code>b[n]</code></b>：</p>
+<div class="code-slot" data-code="c2"></div>
+<p>辅助数组 <code>b</code> 需要 $n$ 个元素：$S(n)=O(n)$，时间 $O(n)$。注意算法 2 的 <code>a[i] = b[i]</code> 不是原地交换，必须额外数组。</p>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：空间复杂度只算<b>辅助空间</b>，输入数组 <code>a</code> 本身不算；但函数里 <code>malloc/new</code> 出来的辅助数组、递归调用栈的深度要算。真题 2018-2019 填空“算法分析的两个主要方面是时间复杂度和<b>空间复杂度</b>”。</div></div></div></div>
   </div>
 </section>
 
 <section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：三种典型情况</h3>
-  <div class="formula">
-    <div class="lab">空间复杂度的定义</div>
-    $$S(n) = O\big(g(n)\big)\quad\text{——只统计「除输入以外」的辅助空间}$$
-    <div class="note">所以「就地逆置」「冒泡排序」「堆排序」都是 $O(1)$；「归并排序」「辅助数组去重」都是 $O(n)$。</div>
-  </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>情形</th><th>空间</th><th>典型算法</th><th>怎么判断</th></tr></thead>
-    <tbody>
-      <tr><td>只用了若干个变量</td><td class="c">$O(1)$</td><td>就地逆置、冒泡、选择、堆排、快排（递归栈另算）</td><td>数一数循环里新开的变量个数，与 n 无关</td></tr>
-      <tr><td>开了与 n 同规模的数组/链表</td><td class="c">$O(n)$</td><td>归并排序、辅助数组去重、建新表</td><td>找 <code>malloc(sizeof(T) * n)</code> 这类语句</td></tr>
-      <tr><td>递归调用</td><td class="c">$O(\text{深度})$</td><td>阶乘 $O(n)$、二分 $O(\log n)$、快排平均 $O(\log n)$、最坏 $O(n)$</td><td><b>递归深度 × 每帧大小</b></td></tr>
-    </tbody>
-  </table></div>
-  <div class="formula">
-    <div class="lab">常见复杂度对照（时间与空间一起记）</div>
-    <p style="margin:6px 0;font-size:13.8px">
-    排序：插入/冒泡/选择/希尔/堆 → 时间见总表，<b>空间全是 $O(1)$</b>（堆排也是！）<br>
-    归并 → 时间 $O(n\log n)$，<b>空间 $O(n)$</b>（唯一一个要大空间的）<br>
-    快排 → 时间平均 $O(n\log n)$，<b>空间 $O(\log n)$（递归栈）</b>
-    </p>
-  </div>
-  <div class="mnemonic"><b>口诀：</b>「<b>归并费空间，其余都就地</b>；快排看栈深，log 到 n」</div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：三步写出空间复杂度</h3>
-  <div class="sop">
-    <div class="st"><b>划掉输入：</b>题目给的数组、链表本身不算，只看你<b>新申请</b>的。</div>
-    <div class="st"><b>数新申请：</b>有没有 <code>malloc/new</code>？申请了几个？是不是与 n 有关？</div>
-    <div class="st"><b>看递归：</b>有递归就加上「深度 × 每帧」。<b>纯循环的算法一般就是 $O(1)$。</b></div>
-  </div>
+  <h3 class="mt"><i>📐</i>1.4.2 递归与动态数组的空间复杂度</h3>
   <div class="prose">
-    <p><b>答题模板（直接背，2 分到手）</b>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>场景</th><th>空间复杂度</th><th>说明</th></tr></thead><tbody>
+<tr><td>顺序表插入/删除/查找</td><td>$O(1)$</td><td>只移动原数组元素，不额外开数组</td></tr>
+<tr><td>链表建立/遍历</td><td>$O(1)$ 辅助（若不计链表结点本身）</td><td>只借用几个指针变量</td></tr>
+<tr><td>递归阶乘 <code>Fact(n)</code></td><td>$O(n)$</td><td>每层调用栈保存参数和返回地址，共 $n$ 层</td></tr>
+<tr><td>递归斐波那契（朴素）</td><td>$O(n)$</td><td>递归深度 $n$，不是 $O(2^n)$</td></tr>
+<tr><td>汉诺塔 <code>hanoi(n)</code></td><td>$O(n)$</td><td>递归栈深度 $n$（时间 $O(2^n)$）</td></tr>
+<tr><td>数组逆序算法 1 / 算法 2</td><td>$O(1)$ / $O(n)$</td><td>原地工作 vs 辅助数组</td></tr>
+<tr><td>链表删除绝对值相同结点（2019-2020 算法题）</td><td>辅助数组 $t[n+1]$ 为 $O(n)$</td><td>用空间换时间，时间 $O(m)$（$m$ 为链表长度）；注：该年参考答案文字写“空间复杂度为 $O(1)$”与所开 $n+1$ 数组矛盾，按定义应为 $O(n)$，本文以定义为准并注明</td></tr>
+</tbody></table></div>
+<div class="formula"><p><b>提示</b>：真题参考答案若与定义矛盾，主观题按教材定义写清“辅助数组大小 $n+1$，故辅助空间 $O(n)$”；如果只写复杂度分值很小，重点写清算法思想与代码。</p></div>
   </div>
-  <div class="formula">
-    <div class="lab">算法题第 4 问的标准句式</div>
-    <p style="margin:6px 0;font-size:13.8px">
-    「该算法对长度为 $m$ 的链表进行<b>一趟扫描</b>，时间复杂度为 $O(m)$；<br>
-    仅使用了<b>常数个</b>指针变量（或：申请了大小为 $n+1$ 的辅助数组），空间复杂度为 $O(1)$（或 $O(n)$）。」
-    </p>
-    <div class="note">2019-20 / 2020-21 官方答案就是这么写的，阅卷按"时间一句 + 空间一句"给分。</div>
+</section>`
+  },
+  /* ==================== s1-5 本章题眼、考前 3 分钟速记与自测 ==================== */
+  "s1-5": {
+    codes: {
+      c1: { name: "s1_5_code1.c", src: String.raw`for (int i = 1; i <= n; i *= 2)
+    for (int j = 1; j <= n; j++)
+        x++;` },
+      c2: { name: "s1_5_code2.c", src: String.raw`int i = 1, s = 0;
+while (i <= n) {
+    for (int j = 1; j <= i; j++) s++;
+    i = i * 3;
+}` }
+    },
+    html: String.raw`<section class="mod" data-k="freq">
+  <h3 class="mt"><i>🔥</i>1.5 本章题眼对照表</h3>
+  <div class="prose">
+<div class="tb-wrap"><table class="tb"><thead><tr><th>看到题眼关键词</th><th>秒选/秒答</th><th>依据</th></tr></thead><tbody>
+<tr><td>“数据的最小单位”</td><td>数据项（<b>不是</b>数据元素）</td><td>数据元素是基本单位</td></tr>
+<tr><td>“与计算机无关的结构”</td><td>逻辑结构</td><td>逻辑结构独立于存储</td></tr>
+<tr><td>“逻辑结构唯一/存储结构不唯一”</td><td>对</td><td>同一逻辑结构可有顺序/链式等多种存储</td></tr>
+<tr><td>“栈和队列逻辑结构相同但数据结构不同”</td><td>运算不同</td><td>数据结构三要素含运算</td></tr>
+<tr><td>“栈/队列/串/数组属于什么结构”</td><td>线性结构（栈/队列是操作受限的线性表）</td><td>逻辑结构一对一</td></tr>
+<tr><td>“算法的 5 特性”</td><td>有穷性、确定性、可行性、输入（0+）、输出（1+）</td><td>程序可有穷也可死循环，算法必须有穷</td></tr>
+<tr><td>“求时间复杂度步骤”</td><td>找最深层基本语句 → 算频度 → 取最高阶去系数</td><td>$T(n)=O(f(n))$</td></tr>
+<tr><td>“<code>i*=2</code> / <code>x*=3</code> / 二分查找”</td><td>$O(\log n)$</td><td>每轮规模变 1/2 或 1/3</td></tr>
+<tr><td>“两层独立循环”</td><td>$O(n^2)$；乘起来</td><td>频度 $n\cdot n$</td></tr>
+<tr><td>“内层到 <code>i</code> 或三层到 <code>j</code>”</td><td>列求和 $\frac{n(n+1)}2$、$\frac{n(n+1)(n+2)}6$</td><td>仍为 $O(n^2)$、$O(n^3)$</td></tr>
+<tr><td>“$T(n)=T(n-1)+O(1)$”</td><td>$O(n)$</td><td>减治，展开 $n$ 层</td></tr>
+<tr><td>“$T(n)=2T(n/2)+O(n)$”</td><td>$O(n\log n)$</td><td>主定理 $d=\log_b a$ / 递归树每层 $n$</td></tr>
+<tr><td>“$T(n)=2T(n-1)+O(1)$”</td><td>$O(2^n)$</td><td>每次翻倍，叶子约 $2^n$</td></tr>
+<tr><td>“查找平均比较次数（等概率成功）”</td><td>$(n+1)/2$，复杂度 $O(n)$</td><td>等差求和除 $n$</td></tr>
+<tr><td>“逆序数组最少空间”</td><td>$O(1)$（原地首尾交换）</td><td>只借 1 个临时变量</td></tr>
+<tr><td>“递归调用栈空间”</td><td>$O(\text{递归深度})$</td><td>阶乘 $O(n)$，汉诺塔 $O(n)$</td></tr>
+<tr><td>“原地工作”</td><td>$S(n)=O(1)$</td><td>辅助空间常数个变量</td></tr>
+<tr><td>“顺序存储地址公式”</td><td>$\mathrm{Loc}(a_i)=\mathrm{Loc}(a_1)+(i-1)c$</td><td>随机存取 $O(1)$</td></tr>
+</tbody></table></div>
   </div>
 </section>
 
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：三种空间的实拍对比</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">① 就地逆置：<b>$O(1)$</b>。这是第 2 章单链表逆置的空间分析原型。</p></div>
-  <div class="code-slot" data-code="c2"></div>
-  <div class="prose"><p class="small">② 归并：<b>$O(n)$</b>。<b>「用空间换时间」</b>这个词就是从这来的。</p></div>
-  <div class="code-slot" data-code="c3"></div>
-  <div class="prose"><p class="small">③ 递归：很多人写代码时忘了这一项，把 $O(n)$ 说成 $O(1)$，白白丢分。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：把输入数组算进空间复杂度。</b>
-  「对数组 a[n] 排序，空间复杂度是多少？」若只是原地排序，答案是 <b>$O(1)$</b>，不是 $O(n)$——<b>a 是题目给的，不是算法借的。</b></div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：忽略递归栈。</b>
-  归并排序的递归版空间是 $O(n)$（辅助数组）+ $O(\log n)$（栈），取大的仍是 $O(n)$；
-  但快排的 $O(\log n)$ 完全来自栈，漏掉就错了。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：以为"空间复杂度小"一定更好。</b>
-  哈希表用 $O(n)$ 空间换来 $O(1)$ 查找；辅助数组去重也是空间换时间。<b>考试问"能不能更高效"，往往就是暗示你用空间换时间。</b>
-  2019-20 算法题的标准答案第一句就是「可以考虑用空间换时间的方法」。</div></div>
+<section class="mod" data-k="ref">
+  <h3 class="mt"><i>🎯</i>1.6 🎯 考前 3 分钟速记</h3>
+  <div class="prose">
+<ol>
+<li><b>数据 &gt; 数据元素 &gt; 数据项</b>：数据元素是基本单位，数据项是最小单位。</li>
+<li><b>逻辑结构 4 类</b>：集合、线性（一对一）、树形（一对多）、图形（多对多）；<b>存储结构</b>：顺序、链式、索引、散列；逻辑结构唯一，存储不唯一，运算实现依赖存储。</li>
+<li><b>数据结构三要素</b>：逻辑结构、存储结构、数据的运算；栈与队列逻辑结构相同，运算规则不同（LIFO vs FIFO），都是操作受限的线性表。</li>
+<li><b>算法 5 特性</b>：有穷性、确定性、可行性、输入（0 个或多个）、输出（<b>至少 1 个</b>）；算法≠程序。</li>
+<li><b>复杂度三步</b>：找最深层基本语句 → 写频度求和式 → 只留最高阶、去系数。</li>
+<li><b>循环速判</b>：每次 <code>+1</code> 线性；<code>i*=2</code>/<code>i/=2</code>/<code>x*=3</code> 对数 $O(\log n)$；两层独立相乘；内层依赖外层的求和；顺序段相加取最大阶。</li>
+<li><b>必背求和</b>：$\sum_{i=1}^{n}i=\frac{n(n+1)}2$；$\sum_{i=1}^{n}i^2=\frac{n(n+1)(2n+1)}6$；三层 $i\le j\le k$ 为 $\frac{n(n+1)(n+2)}6=O(n^3)$。</li>
+<li><b>递归速判</b>：$T(n)=T(n-1)+O(1)=O(n)$；$T(n)=2T(n-1)+O(1)=O(2^n)$；$T(n)=T(n/2)+O(1)=O(\log n)$；$T(n)=2T(n/2)+O(n)=O(n\log n)$。</li>
+<li><b>最好/最坏/平均</b>：顺序查找最好 $O(1)$、最坏 $O(n)$、平均（等概率成功）$\frac{n+1}2=O(n)$；时间复杂度取决于问题规模和输入初态。</li>
+<li><b>空间复杂度只算辅助空间</b>：原地工作 $O(1)$；递归看深度 $O(\text{深度})$；辅助数组 $O(\text{数组长度})$。</li>
+</ol>
+  </div>
 </section>
 
 <section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 单链表原地逆置的时间与空间复杂度分别是？</summary>
-    <div class="ex-body">
-      <p><b>时间 $O(n)$，空间 $O(1)$。</b></p>
-      <p>时间：每个结点访问一次。空间：只用了 <code>p</code>、<code>q</code> 两个指针，与 n 无关。</p>
-      <p class="small muted">注意别写成 $O(n)$ 空间——<b>没有任何新结点被申请</b>，只是把 next 箭头反了个方向。</p>
-    </div>
-  </details>
-  <details class="ex"><summary>例 2 ｜ 顺序表删除所有值为 x 的元素（要求空间 $O(1)$），怎么做？</summary>
-    <div class="ex-body">
-      <p>用「<b>双指针覆盖法</b>」：<code>k</code> 记录保留元素个数，遍历时把不等于 x 的元素往前挪到 <code>a[k++]</code>，最后 <code>length = k</code>。</p>
-      <p>时间 $O(n)$（一趟），空间 $O(1)$（只用 k）。<b>这比"发现一个就整体前移"的 $O(n^2)$ 写法好得多</b>，也是算法题常见加分点。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s1-4-q1" data-ans="B">
-    <div class="q-head"><span class="qn">1</span><span>对 n 个元素进行归并排序，其空间复杂度为（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>$O(1)$</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>$O(n)$</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>$O(\log n)$</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>$O(n\log n)$</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>归并需要一个与原数组等长的辅助数组来暂存合并结果，故为 $O(n)$。<b>这是八大排序里唯一空间不是 $O(1)$ 的（基数排序另算 $O(n+r)$）。</b></div>
-  </div>
-</section>
-`
-  }
+  <h3 class="mt"><i>🧪</i>1.7 🧪 自测题（8 题，附答案与简解）</h3>
+  <div class="quiz" data-q="s1-5-q1" data-ans="C">
+  <div class="q-head"><span class="qn">1</span><span>【选择】下列关于数据结构的说法，正确的是（ ）。</span></div>
 
+  <div class="q-opts">
+    <button class="q-opt" data-k="A"><span class="k">A</span><span>数据项是数据的基本单位</span></button>
+    <button class="q-opt" data-k="B"><span class="k">B</span><span>数据的逻辑结构与计算机的存储方式密切相关</span></button>
+    <button class="q-opt" data-k="C"><span class="k">C</span><span>栈和队列的逻辑结构相同，都是线性结构，只是运算规则不同</span></button>
+    <button class="q-opt" data-k="D"><span class="k">D</span><span>顺序存储结构的逻辑结构与物理结构一定不同</span></button>
+  </div>
+  <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
+  <div class="q-exp"><b>解析：</b><b>C</b>。A 错：数据元素是基本单位，数据项是最小单位；B 错：逻辑结构与计算机无关；D 错：顺序存储可以实现逻辑相邻=物理相邻，也可以不同（如顺序表存储的是线性逻辑结构，二者在顺序表中一致，但“一定不同”错误）。</div>
+</div>
+<details class="ex"><summary>第 2 题（填空） ｜ 数据结构的三要素是：逻辑结构、______ 和 ______。</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p><b>存储结构（物理结构）</b>、<b>数据的运算</b>。</p>
+  </div>
+</details>
+<div class="quiz" data-q="s1-5-q2" data-ans="B">
+  <div class="q-head"><span class="qn">3</span><span>【选择】下列程序段的时间复杂度是（ ）。</span></div>
+<div style="padding:0 15px 6px"><div class="code-slot" data-code="c1"></div></div>
+  <div class="q-opts">
+    <button class="q-opt" data-k="A"><span class="k">A</span><span>$O(n)$</span></button>
+    <button class="q-opt" data-k="B"><span class="k">B</span><span>$O(n\log n)$</span></button>
+    <button class="q-opt" data-k="C"><span class="k">C</span><span>$O(n^2)$</span></button>
+    <button class="q-opt" data-k="D"><span class="k">D</span><span>$O(\log n)$</span></button>
+  </div>
+  <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
+  <div class="q-exp"><b>解析：</b><b>B</b>。外层 <code>i*=2</code> 共 $\lfloor\log_2 n\rfloor+1$ 轮，内层 $n$ 次，频度 $n(\lfloor\log_2 n\rfloor+1)=O(n\log n)$。</div>
+</div>
+<details class="ex"><summary>第 4 题（计算） ｜ 写出下列程序段的时间复杂度，并写出基本语句的频度 $f(n)$。</summary>
+  <div class="ex-body">
+<div class="code-slot" data-code="c2"></div>
+<p><b>参考答案与解析：</b></p><p>外层 $i=1,3,9,\dots$，执行 $t=\lfloor\log_3 n\rfloor+1$ 轮；第 $k$ 轮（$i=3^k$，$k=0,1,\dots,t-1$）内层执行 $i$ 次，故</p>
+<div class="formula">$$f(n)=1+3+9+\cdots+3^{t-1}=\frac{3^t-1}{3-1}=\frac{3^{\lfloor\log_3 n\rfloor+1}-1}{2}=O(n)$$</div>
+<p>所以 $T(n)=O(n)$。⚠️ 关键：内层次数就是 $i$，而 $i$ 按几何级数增长，总和与最后一个 $i$ 同阶 $O(n)$，不是 $O(n\log_3 n)$。</p>
+  </div>
+</details>
+<details class="ex"><summary>第 5 题（填空） ｜ 已知递归方程 $T(n)=2T(n/2)+O(n)$（$T(1)=O(1)$），则 $T(n)=$ ______；若改为 $T(n)=T(n-1)+O(1)$，则 $T(n)=$ ______。</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p>$O(n\log n)$；$O(n)$。</p>
+  </div>
+</details>
+<details class="ex"><summary>第 6 题（计算） ｜ 在长度为 $n$ 的顺序表中进行等概率顺序查找（查找成功的 $n$ 个位置等概率），求最好、最坏、平均比较次数及平均时间复杂度。</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p>最好 $1$ 次，$O(1)$；最坏 $n$ 次（最后才找到或找不到），$O(n)$；平均 $\frac{1+2+\cdots+n}{n}=\frac{n+1}{2}$ 次，$O(n)$。</p>
+  </div>
+</details>
+<details class="ex"><summary>第 7 题（判断） ｜ （1）算法必须在有穷步内结束，程序也必须在有限步内结束。（2）算法可以没有输入，但必须有至少一个输出。（3）$O(n\log n)$ 一定比 $O(n^2)$ 的时间复杂度低。（4）用 $O(1)$ 辅助空间把数组逆序是可能的。</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p>（1）<b>错</b>，程序可以死循环/无限运行，算法必须有穷；（2）<b>对</b>；（3）通常对（$n$ 很大时 $n\log_2 n=o(n^2)$），注意复杂度比较是渐近意义；（4）<b>对</b>，首尾交换只需一个临时变量，$S(n)=O(1)$。</p>
+  </div>
+</details>
+<details class="ex"><summary>第 8 题（简答） ｜ 将一维数组 <code>a[0..n-1]</code> 中 $n$ 个数逆序存放，给出两种算法并分别说明时间复杂度和空间复杂度。真题 2018-2019 判断“算法的时间复杂度取决于问题的规模和待处理问题的初态”是否正确？为什么？</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p>算法 1：<code>for(i=0;i&lt;n/2;i++){ t=a[i]; a[i]=a[n-1-i]; a[n-1-i]=t; }</code>，时间 $O(n)$，空间 $O(1)$（原地工作）。 算法 2：另开 <code>b[n]</code>，先 <code>b[i]=a[n-1-i]</code>，再复制回 <code>a</code>，时间 $O(n)$，空间 $O(n)$。 真题判断：<b>正确</b>。时间复杂度不仅与问题规模 $n$ 有关，还与输入数据初态有关，例如顺序查找最好 $O(1)$、最坏/平均 $O(n)$；同规模下初态不同基本语句执行次数不同。</p>
+  </div>
+</details>
+</section>`
+  }
 });

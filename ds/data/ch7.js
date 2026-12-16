@@ -1,1198 +1,935 @@
 /* ============================================================
    data/ch7.js — 第 7 章 查找
+   由 scripts/ds-build/build-chapters.py 自动生成，请勿手改
    ============================================================ */
 window.DS_DATA = window.DS_DATA || {};
 window.DS_DATA.sections = Object.assign(window.DS_DATA.sections || {}, {
-
-  /* ==================== 7.1 概念与 ASL ==================== */
+  /* ==================== s7-1 查找的基本概念与题眼对照 ==================== */
   "s7-1": {
-    codes: {
-      c1: {
-        name: "asl.c", hl: [4, 5], src: String.raw`/* ASL（平均查找长度）= Σ(每个元素的比较次数 × 查找概率)
-   等概率时概率都是 1/n，所以：ASL = Σ(比较次数) / n */
-
-/* 例：3 个元素，比较次数分别为 1、2、3 */
-double aslSuccess(int cmp[], int n) {
-    int s = 0;
-    for (int i = 0; i < n; i++) s += cmp[i];
-    return (double)s / n;          /* ★分母是"元素个数" */
-}
-
-/* 失败 ASL：对每个"可能失败的入口"求比较次数再平均
-   ★★分母是"入口个数"：哈希表里是【模数 p】，不是表长！ */
-double aslFail(int cmp[], int p) {
-    int s = 0;
-    for (int i = 0; i < p; i++) s += cmp[i];
-    return (double)s / p;
-}`
-      }
-    },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>⭐</i>考频雷达：概念本身不考，但 ASL 是每年大题的落点</h3>
+    html: String.raw`<section class="mod" data-k="freq">
+  <h3 class="mt"><i>🔥</i>第 7 章 考频雷达与本章导读</h3>
   <div class="prose">
-    <ul>
-      <li><b>2019-20 填 9</b>：n 个元素顺序查找等概率下 ASL（<b>(n+1)/2</b>）</li>
-      <li><b>5 套大题</b>：哈希题必问 ASL 成功 / 失败（2016春、2016-17、2018-19、2019-20、2020-21）</li>
-    </ul>
+<div class="formula"><p><b>本章怎么考</b>：选择/填空必考“折半查找过程与判定树、ASL 计算、BST/AVL 性质、B 树定义、哈希冲突与 ASL”；综合应用题几乎每年必出一道<b>哈希表构造 + ASL 成功/失败</b>大题（2016 春、2016-2017、2018-2019、2019-2020、2020-2021 均出现）。本章所有手算题都能用同一套流程解决：<b>先画表/树 → 数每个元素的比较次数 → 求和 ÷ 个数</b>。</p></div>
   </div>
 </section>
 
 <section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：平均要翻几页</h3>
-  <div class="analogy">
-    <span class="em">📖</span>
-    <div class="tx"><b>ASL = 平均要比较几次才能找到。</b>就像"平均翻几页能查到这个词"。<br>
-    找第 1 个元素比 1 次，第 2 个比 2 次……第 n 个比 n 次，
-    <b>平均就是 (1+2+…+n)/n = (n+1)/2</b>。<br><br>
-    两个 ASL 要分清：<br>
-    · <b>ASL成功</b>：查找的 key <b>在表里</b>时，平均比几次<br>
-    · <b>ASL失败</b>：查找的 key <b>不在表里</b>时，平均比几次（一直比到"确定没有"为止）</div>
-  </div>
-</section>
-
-<section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：静态 vs 动态 + ASL 的定义</h3>
-  <div class="formula">
-    <div class="lab">ASL 的定义</div>
-    $$ASL=\sum_{i=1}^{n}P_i\times C_i \quad\xrightarrow{\text{等概率}}\quad ASL=\frac{1}{n}\sum_{i=1}^{n}C_i$$
-    <div class="note">$P_i$ 是查找第 i 个元素的概率，$C_i$ 是找到它需要的比较次数。<b>等概率时就是"比较次数求平均"。</b></div>
-  </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th></th><th>静态查找表</th><th>动态查找表</th></tr></thead>
-    <tbody>
-      <tr><td><b>操作</b></td><td>只查询、不修改</td><td>可插入、删除</td></tr>
-      <tr><td><b>典型结构</b></td><td>顺序表、有序表（折半）、分块</td><td>BST、AVL、B 树、哈希表</td></tr>
-      <tr><td><b>判断口诀</b></td><td>「只读」</td><td>「会改结构」</td></tr>
-    </tbody>
-  </table></div>
+  <h3 class="mt"><i>💡</i>7.1.1 概念直觉（大白话）</h3>
   <div class="prose">
-    <p><b>2019-20 判断 9</b>：「查找过程中若不存在则将其插入，这种方式既适合动态查找表又适合静态查找表」——
-    答案是<b>错</b>，因为<b>会修改表结构，只适合动态查找表</b>。</p>
-  </div>
-  <div class="mnemonic"><b>口诀：</b>「<b>成功除以元素数，失败除以入口数</b>」</div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：三步算 ASL</h3>
-  <div class="sop">
-    <div class="st"><b>列出每个元素的比较次数</b>（或每个地址的探测次数）。</div>
-    <div class="st"><b>求和</b>。</div>
-    <div class="st"><b>除以个数</b>：成功 → 元素个数 n；失败 → 入口个数（哈希表是<b>模数 p</b>）。</div>
-  </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：两个 ASL 的分母不同</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small"><b>两个函数的参数名就是答案</b>：成功是 <code>n</code>（元素个数），失败是 <code>p</code>（模数/入口数）。
-  这一点在第 7.9 节会展开成"全书第一送命题"。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：把"静态/动态"按"数据是否变化"判断。</b>
-  判断依据是<b>查找操作本身会不会改变表结构</b>，不是数据本身变不变。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：ASL 失败也除以元素个数。</b>
-  失败时根本没有"元素"可数，要按<b>入口</b>（哈希地址）平均。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 表中有 6 个元素，等概率查找，比较次数分别为 1,1,1,2,2,3，求 ASL成功。</summary>
-    <div class="ex-body">
-      <p>Σ = 1+1+1+2+2+3 = 10；ASL = 10/6 = <b>1.67</b>。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s7-1-q1" data-ans="B">
-    <div class="q-head"><span class="qn">1</span><span>下列查找方法中，属于<b>动态</b>查找的是（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>折半查找</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>二叉排序树查找</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>顺序查找</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>分块查找</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>BST 支持插入与删除，属于动态查找表；其余三种只查询、不改变结构。</div>
+<ul>
+<li><b>查找表</b>：一堆同类型记录放在一起。查找就是“给定 key，在表里找有没有、在哪”。</li>
+<li><b>静态查找表</b>：只查不改（顺序查找、折半查找、分块查找）。<b>动态查找表</b>：边查边改，查不到就插入、或者删除（BST、AVL、B 树、哈希表都可做成动态）。</li>
+<li><b>关键字</b>：记录里用来识别记录的数据项。能唯一标识的是<b>主关键字</b>，只能标识若干个的是<b>次关键字</b>（“关键字可以唯一标识”是错的，只有主关键字可以）。</li>
+<li><b>ASL（平均查找长度）</b>：平均要比较多少次关键字。</li>
+</ul>
+<div class="formula">$$ASL=\sum_{i=1}^{n} P_i C_i$$</div>
+<p>其中 $n$ 是记录个数，$P_i$ 是查第 $i$ 个记录的概率（等概率时 $P_i=\frac{1}{n}$），$C_i$ 是找到第 $i$ 个记录需要比较的次数。</p>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑：ASL 成功 vs ASL 失败是两个不同的量</b></div></div>
+<ul>
+<li><b>查找成功</b>：对所有 $n$ 个元素求和，分母是 $n$；$C_i$ 是找到第 $i$ 个元素的关键字比较次数。</li>
+<li><b>查找失败</b>：对“所有可能的失败位置”求和。顺序/折半/BST 的失败位置是空指针（或区间缺口），共 $n+1$ 个；哈希表是每个可能的哈希地址（或每个桶），通常是 $m$ 个（若 $H(key)=key\bmod p$ 且 $p&lt;m$，是 $p$ 个）。$C_i$ 是走到失败要比较几次。</li>
+<li>题目没写“成功/失败”时默认求成功；写了 <code>ASL_SUCC</code>/<code>ASL_UNSUCC</code> 要分别算。</li>
+</ul></div></div>
   </div>
 </section>
-`
+
+<section class="mod" data-k="freq">
+  <h3 class="mt"><i>🔥</i>7.1.2 题眼对照表</h3>
+  <div class="prose">
+<div class="tb-wrap"><table class="tb"><thead><tr><th>题眼关键词</th><th>秒选/秒判</th></tr></thead><tbody>
+<tr><td>只查不改、无序表、链表也能用</td><td>顺序查找，$O(n)$</td></tr>
+<tr><td>有序 + 顺序存储 + 快速定位</td><td>折半查找，$O(\log_2 n)$</td></tr>
+<tr><td>有序单链表</td><td>不能折半！只能顺序查找</td></tr>
+<tr><td>既快速查找又频繁插入删除、块间有序块内无序</td><td>分块查找</td></tr>
+<tr><td>查不到还要插入 / 动态生成表</td><td>BST、AVL、B 树、哈希表</td></tr>
+<tr><td>关键字与存储地址直接映射 $H(key)$</td><td>哈希表，理想 $O(1)$</td></tr>
+<tr><td>有 $n$ 个结点、互不相等</td><td>成功情形 $n$ 种、失败情形 $n+1$ 种</td></tr>
+<tr><td>折半查找判定树</td><td>内部结点 $n$ 个，外部（失败）结点 $n+1$ 个，深度 $\lfloor\log_2 n\rfloor+1$</td></tr>
+</tbody></table></div>
+  </div>
+</section>`
   },
-
-  /* ==================== 7.2 顺序查找 ==================== */
+  /* ==================== s7-2 线性表的查找：顺序、折半与分块查找 ==================== */
   "s7-2": {
     codes: {
-      c1: {
-        name: "seqsearch.c", hl: [4, 5], src: String.raw`/* 顺序查找（带哨兵）：把待查值放在 a[0]，从后往前找，省掉边界判断 */
-int Search_Seq(int a[], int n, int key)
-{
-    a[0] = key;                 /* ★哨兵：省掉 i>=1 的越界判断 */
-    int i = n;
-    while (a[i] != key) i--;    /* ★从后往前扫 */
-    return i;                   /* 返回 0 表示失败 */
-}
-/* ASL成功 = (n+1)/2；ASL失败 = n+1（比到哨兵）
-   时间 O(n)；对表是否有序没有要求 */
+      c1: { name: "search_seq.c", src: String.raw`typedef struct {
+    ElemType *R;      // 表基址，逻辑上使用 R[1..length]，R[0] 留作哨兵
+    int length;       // 表长 n
+} SSTable;
 
-/* 如果表是有序的，失败时可以提前结束：
-   一旦 a[i] < key 就说明不存在，不必扫到表头 —— ASL失败 降到约 n/2+... */`
-      }
+int Search_Seq(SSTable ST, KeyType key) {
+    // 在顺序表 ST 中查找关键字 key；成功返回下标(1..n)，失败返回 0
+    ST.R[0].key = key;                        // ① 把 key 放入 0 号单元作哨兵
+    int i = ST.length;                        // ② 从最后一个元素开始向前找
+    for (; ST.R[i].key != key; --i);          // ③ 不相等就继续前移，不用判断 i>0
+    return i;                                 // ④ 返回 i：若 i=0 说明只在哨兵处相等，即查找失败
+}` },
+      c2: { name: "search_bin.c", src: String.raw`// 非递归折半查找（教材算法 7.3）
+// 下标约定：ST.R 使用 1..ST.length；low/high 均为闭区间端点
+int Search_Bin(SSTable ST, KeyType key) {
+    int low = 1;                              // ① 左端点从 1 开始
+    int high = ST.length;                     // ② 右端点从 n 开始
+    while (low <= high) {                     // ③ 闭区间非空时继续（区间为空即失败）
+        int mid = (low + high) / 2;           // ④ 取中点，向下取整
+        if (key == ST.R[mid].key)             // ⑤ 与中间元素比较
+            return mid;                       //    相等：查找成功，返回位置
+        else if (key < ST.R[mid].key)         // ⑥ key 较小
+            high = mid - 1;                   //    去左半区 [low, mid-1]
+        else                                  // ⑦ key 较大
+            low = mid + 1;                    //    去右半区 [mid+1, high]
+    }
+    return 0;                                 // ⑧ 区间空了还没找到：失败返回 0
+}` },
+      c3: { name: "search_bin_rec.c", src: String.raw`// 递归折半查找：下标约定同上，R[1..n]，闭区间 [low, high]
+int Search_Bin_Rec(SSTable ST, KeyType key, int low, int high) {
+    if (low > high) return 0;                 // ① 递归出口：区间为空，失败
+    int mid = (low + high) / 2;               // ② 取中点（向下取整）
+    if (key == ST.R[mid].key)                 // ③ 相等：成功
+        return mid;
+    else if (key < ST.R[mid].key)             // ④ 到左半区递归
+        return Search_Bin_Rec(ST, key, low, mid - 1);
+    else                                      // ⑤ 到右半区递归
+        return Search_Bin_Rec(ST, key, mid + 1, high);
+}` }
     },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>⭐</i>考频雷达：1 道填空，公式送分</h3>
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>7.2.1 顺序查找（线性查找）</h3>
   <div class="prose">
-    <ul>
-      <li><b>2019-20 填 9</b>：n 个元素的查找表顺序查找，等概率下 ASL成功 = （<b>(n+1)/2</b>）</li>
-      <li><b>2018-19 选 6 类题</b>：链表适用于（<b>顺序</b>）查找——顺序查找是链表的唯一选择</li>
-    </ul>
-  </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：一排抽屉一个个拉</h3>
-  <div class="analogy">
-    <span class="em">🗄</span>
-    <div class="tx"><b>要找的东西可能在任何抽屉里，只能从第一个开始一个个拉开看。</b><br>
-    · 在最坏情况下要拉 n 次；<b>平均 n/2 次</b>（(n+1)/2）。<br>
-    · 好处：<b>不需要排序，也不要求连续存储</b>——链表也能用。<br>
-    · 坏处：慢，$O(n)$。<br><br>
-    <b>哨兵</b>是个小技巧：把要找的值先塞进 0 号抽屉，这样"拉到头"时一定拉得到，
-    <b>循环里就少了一句边界判断</b>。</div>
+<p><b>直觉</b>：从头到尾挨个比。可以把待查关键字放到表头 $R[0]$ 当“<b>哨兵</b>”，从后往前比，这样循环里不用每一步判断“下标是否越界”，因为 $R[0]$ 一定相等、一定会停。</p>
+<p><b>下标约定</b>：<code>SSTable</code> 的记录存在 <code>R[1..length]</code>，<code>R[0]</code> 做哨兵，从后往前查。</p>
+<div class="code-slot" data-code="c1"></div>
+<p><b>ASL 计算（等概率）</b>：</p>
+<ul>
+<li>查找成功：第 1 个元素比 1 次，第 2 个比 2 次，……，第 $n$ 个比 $n$ 次。</li>
+</ul>
+<div class="formula">$$ASL_{succ}=\frac{1}{n}\sum_{i=1}^{n}i=\frac{1+2+\cdots+n}{n}=\frac{n+1}{2}$$</div>
+<ul>
+<li>查找失败（带哨兵、从后往前）：表中 $n$ 个元素全部比完，最后还要和 $R[0]$ 的哨兵比 1 次，共 $n+1$ 次，所以 $ASL_{fail}=n+1$。<br>&gt; <b>两种口径</b>：若题目明确“不计哨兵的一次比较/从前往后查且不设哨兵”，失败只比较 $n$ 次即 $ASL_{fail}=n$。<b>带哨兵实现</b>按教材通常写 $n+1$；答大题时先看题目有没有设哨兵，写清假设即可。</li>
+</ul>
+<p><b>有序 vs 无序</b>：若查找概率相等，有序/无序的 $ASL_{succ}$ 都是 $\frac{n+1}{2}$；若概率不等且从前往后查，按概率从大到小排列的有序表 $ASL$ 更小。另外有序表查找失败可以在“第一个大于 key 的位置”提前停（比无哨兵全表扫描少），但带哨兵从后往前扫的实现仍会走到哨兵。</p>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：<code>for (i = n; i &gt; 0; --i)</code> 这种写法<b>不能</b>用哨兵省去边界判断；哨兵法的循环条件只写 <code>R[i].key != key</code>，返回 0 即失败。链表<b>不能</b>用折半查找，只能用顺序查找。</div></div></div></div>
   </div>
 </section>
 
 <section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：两个 ASL 与"有序时的优化"</h3>
-  <div class="formula">
-    <div class="lab">顺序查找的 ASL（等概率）</div>
-    $$ASL_{\text{成功}}=\frac{1+2+\dots+n}{n}=\frac{n+1}{2}\qquad ASL_{\text{失败}}=n+1$$
-    <div class="note">失败为什么是 n+1？因为要一直比到<b>哨兵</b>（第 0 个位置），共 n+1 次比较。</div>
+  <h3 class="mt"><i>📐</i>7.2.2 折半查找（二分/对分查找）</h3>
+  <div class="prose">
+<p><b>直觉</b>：在<b>有序顺序表</b>里，每次看中间元素：相等就成功；<code>key &lt; R[mid]</code> 就去左半区；<code>key &gt; R[mid]</code> 就去右半区。每次范围缩小一半。</p>
+<p><b>前提</b>：① 顺序存储结构（数组，能随机访问）；② 按关键字有序排列。缺一不可。</p>
+<p><b>下标约定</b>：记录放在 <code>R[1..n]</code>，初始 <code>low=1, high=n</code>，闭区间 <code>[low, high]</code>，所以循环条件 <code>low &lt;= high</code>；<code>mid = (low + high) / 2</code> 是<b>C 整数除法，即向下取整</b> $\lfloor(low+high)/2\rfloor$。</p>
+<div class="code-slot" data-code="c2"></div>
+<div class="code-slot" data-code="c3"></div>
+<h4>手算模板：low / high / mid 演算表</h4>
+<p>每轮写一行：<code>轮次 | low | high | mid | R[mid] | 比较结果 | 新区间</code>。终止条件：<code>low &gt; high</code> 即失败。</p>
+<h4>示例 1（奇数个元素，n=11）：查找 21（成功）与 70（失败）</h4>
+<p>有序表（下标 1~11）：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>下标</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th></tr></thead><tbody>
+<tr><td>值</td><td>5</td><td>13</td><td>19</td><td>21</td><td>37</td><td>56</td><td>64</td><td>75</td><td>80</td><td>88</td><td>92</td></tr>
+</tbody></table></div>
+<p><b>① 查 21（成功）</b>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>轮次</th><th>low</th><th>high</th><th>mid=⌊(low+high)/2⌋</th><th>R[mid]</th><th>比较</th><th>新区间</th></tr></thead><tbody>
+<tr><td>1</td><td>1</td><td>11</td><td>6</td><td>56</td><td>21&lt;56 → high=5</td><td>[1,5]</td></tr>
+<tr><td>2</td><td>1</td><td>5</td><td>3</td><td>19</td><td>21&gt;19 → low=4</td><td>[4,5]</td></tr>
+<tr><td>3</td><td>4</td><td>5</td><td>4</td><td>21</td><td>相等，成功</td><td>—</td></tr>
+</tbody></table></div>
+<p>比较序列：<b>56, 19, 21</b>，共 <b>3</b> 次，返回下标 4。</p>
+<p><b>② 查 70（失败）</b>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>轮次</th><th>low</th><th>high</th><th>mid</th><th>R[mid]</th><th>比较</th><th>新区间</th></tr></thead><tbody>
+<tr><td>1</td><td>1</td><td>11</td><td>6</td><td>56</td><td>70&gt;56 → low=7</td><td>[7,11]</td></tr>
+<tr><td>2</td><td>7</td><td>11</td><td>9</td><td>80</td><td>70&lt;80 → high=8</td><td>[7,8]</td></tr>
+<tr><td>3</td><td>7</td><td>8</td><td>7</td><td>64</td><td>70&gt;64 → low=8</td><td>[8,8]</td></tr>
+<tr><td>4</td><td>8</td><td>8</td><td>8</td><td>75</td><td>70&lt;75 → high=7</td><td>[8,7] 空</td></tr>
+</tbody></table></div>
+<p>此时 <code>low=8 &gt; high=7</code>，查找失败。比较序列：<b>56, 80, 64, 75</b>，共 <b>4</b> 次。</p>
+<p><b>③ 画判定树（内部结点=圆，失败外部结点=方）</b>：</p>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">                      (56)
+                    /      \
+                 (19)      (80)
+                /   \      /   \
+             (5)   (21) (64)  (88)
+               \      \    \     \
+               (13)  (37) (75)  (92)
+                  / \   / \   / \   / \
+                □  □ □  □ □  □ □  □ □  □   ← 12 个方形外部(失败)结点</pre>
+<div class="formula"><p>说明：结点左分支画“&lt;”，右分支画“&gt;”，空指针画成方形外部结点；某个内部结点只有右孩子时，左空指针对应一个方形失败结点（图中以斜线省略部分排列，关键是<b>外部结点总数 = n+1 = 12</b>）。</p></div>
+<p><b>④ ASL 计算</b>：</p>
+<ul>
+<li>成功：第 1 层 1 个（56），第 2 层 2 个（19,80），第 3 层 4 个（5,21,64,88），第 4 层 4 个（13,37,75,92）。</li>
+</ul>
+<div class="formula">$$ASL_{succ}=\frac{1\times1+2\times2+4\times3+4\times4}{11}=\frac{1+4+12+16}{11}=\frac{33}{11}=3$$</div>
+<ul>
+<li>失败：12 个外部结点，按上述失败演算逐项统计比较次数（从根走到空指针一共比较了几个内部结点）：</li>
+</ul>
+<div class="formula">$$C_{fail}: 3,4,4,3,4,4,3,4,4,3,4,4\quad\Rightarrow\quad ASL_{fail}=\frac{44}{12}=\frac{11}{3}\approx3.67$$</div>
+<div class="formula"><p>也可记规律：失败比较次数 = 该外部结点的<b>双亲内部结点</b>在判定树中的层数；本题失败要么 3 次要么 4 次。</p></div>
+<h4>示例 2（偶数个元素，n=10，体现向下取整）：查找 58（失败）</h4>
+<p>有序表 <code>{4, 6, 10, 12, 20, 30, 50, 70, 88, 100}</code>（下标 1~10）。<code>mid = ⌊(low+high)/2⌋</code> 永远取<b>左中位</b>，所以第一刀切在下标 5 的 20，不是下标 6 的 30。</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>轮次</th><th>low</th><th>high</th><th>mid</th><th>R[mid]</th><th>比较</th><th>新区间</th></tr></thead><tbody>
+<tr><td>1</td><td>1</td><td>10</td><td>⌊11/2⌋=5</td><td>20</td><td>58&gt;20 → low=6</td><td>[6,10]</td></tr>
+<tr><td>2</td><td>6</td><td>10</td><td>⌊16/2⌋=8</td><td>70</td><td>58&lt;70 → high=7</td><td>[6,7]</td></tr>
+<tr><td>3</td><td>6</td><td>7</td><td>⌊13/2⌋=6</td><td>30</td><td>58&gt;30 → low=7</td><td>[7,7]</td></tr>
+<tr><td>4</td><td>7</td><td>7</td><td>7</td><td>50</td><td>58&gt;50 → low=8</td><td>[8,7] 空</td></tr>
+</tbody></table></div>
+<p>比较序列 <b>20, 70, 30, 50</b>，共 4 次，失败。（与 2019-2020、2020-2021 真题选择题答案一致：20，70，30，50。）</p>
+<p><b>ASL</b>（判定树层数：第 1 层 20；第 2 层 6,70；第 3 层 4,10,30,88；第 4 层 12,50,100）：</p>
+<div class="formula">$$ASL_{succ}=\frac{1+2\times2+3\times4+4\times3}{10}=\frac{1+4+12+12}{10}=\frac{30}{10}=3$$</div>
+<div class="formula">$$ASL_{fail}=\frac{3+3+3+4+4+3+4+4+3+4+4}{11}=\frac{39}{11}\approx3.55$$</div>
+<div class="formula"><p><b>向下取整对判定树形状的影响</b>：<code>mid=⌊(low+high)/2⌋</code> 使偶数长度区间的中点偏向左边，所以<b>左子树结点数比右子树少 1</b>（示例 2 根结点 20 的左子树 4 个、右子树 5 个）。如果写成 <code>⌈(low+high)/2⌉</code> 或向上取整，根会变成 30，判定树形状和某个元素的比较路径都会改变。<b>题目没特别说明一律按向下取整</b>；画判定树时递归地对左右子区间用同样公式。</p></div>
+<h4>示例 3（教材习题，n=12）：画判定树 + 路径 + ASL</h4>
+<p>有序表 <code>{3, 4, 5, 7, 24, 30, 42, 54, 63, 72, 87, 95}</code>（下标 1~12），求判定树、查 54/90 的比较序列、成功与失败 ASL。</p>
+<p>递归取 mid：<code>mid=⌊(1+12)/2⌋=6 → 30</code>；左 <code>[1,5]</code> mid=3 → 5；左 <code>[1,2]</code> mid=1 → 3（右孩子 4）；右 <code>[4,5]</code> mid=4 → 7；右 <code>[7,12]</code> mid=9 → 63；左 <code>[7,8]</code> mid=7 → 42（右孩子 54）；右 <code>[10,12]</code> mid=11 → 87（左孩子 72，右孩子 95）。</p>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">                   (30)
+                 /      \
+              (5)        (63)
+             /   \      /    \
+          (3)    (7)  (42)   (87)
+            \      \    \    /   \
+            (4)   (24) (54) (72) (95)</pre>
+<ul>
+<li>查 <b>54</b>：<code>30 → 63 → 42 → 54</code>，比较 4 次，成功。</li>
+<li>查 <b>90</b>：<code>30 → 63 → 87 → 95</code>，最后 <code>90&lt;95</code> 走左空指针，比较 4 次，失败。</li>
+<li>成功 ASL：第 1 层 1 个（30），第 2 层 2 个（5,63），第 3 层 4 个（3,7,42,87），第 4 层 5 个（4,24,54,72,95），共 12 个结点。</li>
+</ul>
+<div class="formula">$$ASL_{succ}=\frac{1\times1+2\times2+4\times3+5\times4}{12}=\frac{1+4+12+20}{12}=\frac{37}{12}\approx3.08$$</div>
+<ul>
+<li>失败 ASL（13 个外部结点，逐项比较次数：<code>3,4,4,3,4,4,3,4,4,4,4,4,4</code>）：</li>
+</ul>
+<div class="formula">$$ASL_{fail}=\frac{49}{13}\approx3.77$$</div>
+<h4>折半查找性能公式与结论</h4>
+<ul>
+<li>判定树深度 $d=\lfloor\log_2 n\rfloor+1$；成功比较次数 = 该结点所在层数，$\le d$。</li>
+<li>等概率成功 ASL 近似为 $ASL\approx\log_2(n+1)-1$；当 $n=2^{k}-1$ 满树时 $ASL=\frac{1}{n}\sum_{i=1}^{k} i2^{i-1}=\frac{(k-1)2^k+1}{2^k-1}\approx k-1$。</li>
+<li>失败结点数 $n+1$；失败路径长度（比较次数）为 $d$ 或 $d-1$。</li>
+<li>时间复杂度 $O(\log_2 n)$；<b>只适用于顺序存储的有序表</b>，链表不能折半。</li>
+</ul>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：</div></div>
+<ol>
+<li><code>low &lt;= high</code> 不是 <code>&lt;</code>；更新是 <code>high = mid - 1</code> / <code>low = mid + 1</code>，写反或写成 <code>mid</code> 会死循环。</li>
+<li>下标从 1 开始时，若题目下标从 0 开始，<code>mid</code> 和路径会变化，务必先确认下标体系。</li>
+<li>失败结点是<b>方形外部结点</b>，数量是 $n+1$ 不是 $n$；失败 ASL 的分母是 $n+1$。</li>
+<li>只有有序顺序表能折半；有序链表的 ASL 仍是 $\frac{n+1}{2}$。</li>
+</ol></div></div>
   </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>情形</th><th>ASL失败</th><th>说明</th></tr></thead>
-    <tbody>
-      <tr><td>无序表 + 哨兵</td><td class="c">$n+1$</td><td>必须扫完整个表</td></tr>
-      <tr><td><b>有序表</b>（可提前终止）</td><td class="c">$\approx \dfrac{n}{2}+\dfrac{n}{n+1}$</td><td>一旦发现 a[i] &lt; key 就停</td></tr>
-    </tbody>
-  </table></div>
-  <div class="prose"><p class="small muted">教材给的有序表失败 ASL 是 $\frac{n}{2}+\frac{n}{n+1}$（不同教材写法略有差异），
-  考试若只问"无序顺序查找"，答 <b>n+1</b> 即可。</p></div>
-  <div class="mnemonic"><b>口诀：</b>「<b>成功 (n+1)/2，失败 n+1</b>」</div>
 </section>
 
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：数比较次数</h3>
-  <div class="sop">
-    <div class="st"><b>成功：</b>第 i 个元素要比 i 次（从 1 数到 i）。</div>
-    <div class="st"><b>失败：</b>无序表要比 n 次（都看完）+ 1 次（哨兵）= n+1。</div>
-    <div class="st"><b>求平均：</b>成功除以 n，失败不用除（只有一种失败情形，就是从表头比到表尾）。</div>
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>7.2.3 分块查找（索引顺序查找）</h3>
+  <div class="prose">
+<p><b>直觉</b>：把表分成若干块，要求<b>块间有序、块内无序</b>（前一块的最大关键字 &lt; 后一块的最小关键字）。另建一张<b>索引表</b>，每项存“该块最大关键字 + 该块起始地址”。查找时先在索引表里定位块，再在块内顺序查找。</p>
+<p><b>课件例</b>：3 块，每块 6 个记录（共 18 个），索引表：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>块号</th><th>最大关键字</th><th>起始地址</th></tr></thead><tbody>
+<tr><td>1</td><td>22</td><td>1</td></tr>
+<tr><td>2</td><td>48</td><td>7</td></tr>
+<tr><td>3</td><td>86</td><td>13</td></tr>
+</tbody></table></div>
+<p><b>查找过程</b>：</p>
+<ol>
+<li>在索引表中查 key 落在哪一块：索引表有序，可<b>顺序查找</b>也可<b>折半查找</b>；</li>
+<li>确定块后，在该块内<b>顺序查找</b>（块内无序）。</li>
+</ol>
+<p><b>ASL 公式</b>：$ASL_{bs}=L_b+L_w$（$L_b$：索引表平均查找长度；$L_w$：块内平均查找长度）。</p>
+<p>若 $n$ 个记录分成 $b$ 块、每块 $s$ 个（$b=\lceil n/s\rceil$），块内和索引表都用顺序查找：</p>
+<div class="formula">$$L_w=\frac{s+1}{2},\qquad L_b=\frac{b+1}{2},\qquad ASL_{bs}=\frac{b+1}{2}+\frac{s+1}{2}=\frac{1}{2}\left(\frac{n}{s}+s\right)+1$$</div>
+<p>最优块长 $s=\sqrt{n}$ 时 $ASL\approx\sqrt{n}+1$。</p>
+<div class="formula"><p><b>口径说明</b>：课件例子 $n=9, s=3$ 写 $ASL_{bs}=3.5$（其口径为 $\frac{n/s+s+1}{2}$ 或索引查找不把最后一次比较计入），而严蔚敏教材常见公式代入得 $\frac{3+1}{2}+\frac{3+1}{2}=4$。考试时先写 $ASL=L_b+L_w$，再按题目/课件给定公式代入；重点是“索引表比较 + 块内比较”。索引表若用折半查找，$L_b\approx\log_2(b+1)-1$，$ASL\approx\log_2(n/s+1)+\frac{s}{2}$。</p></div>
+<ul>
+<li>课件例：$n=9,s=3$，分块约 $3.5$，折半 $3.1$，顺序 $5$。</li>
+<li>优缺点：插入删除容易（块内无序，不用大量移动）；要额外索引表空间且初始需排序；适合既要快速查找又经常动态变化的表。</li>
+</ul>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：分块查找是“块间有序、块内无序”，不要和整体有序混淆；索引表中存的是<b>每块的最大关键字</b>与起始地址；块内只能用顺序查找。</div></div></div></div>
   </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：哨兵写法</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">哨兵的作用只有一个：<b>把"数组越界判断"和"值相等判断"合并成一次比较</b>，
-  循环体少一句、快一倍。这是工程技巧，也是教材喜欢考的小点。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：把 ASL失败 也除以 n。</b>
-  失败只有一种情形（比完全表），不需要平均。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：以为顺序查找要求表有序。</b>
-  <b>不要求</b>——这正是它相对折半的唯一优势（也是链表只能用它的原因）。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 长度为 10 的顺序表，顺序查找的 ASL成功 与 ASL失败 分别是？</summary>
-    <div class="ex-body">
-      <p>ASL成功 = (10+1)/2 = <b>5.5</b>；ASL失败 = 10+1 = <b>11</b>。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s7-2-q1" data-ans="A">
-    <div class="q-head"><span class="qn">1</span><span>对 n 个元素的查找表进行顺序查找，等概率下查找成功的平均查找长度为（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>(n+1)/2</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>n/2</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>n</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>log₂n</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>(1+2+…+n)/n = (n+1)/2。<b>2019-20 填空 9 原题。</b>注意与"顺序表插入平均移动 n/2"区分。</div>
-  </div>
-</section>
-`
+</section>`
   },
-
-  /* ==================== 7.3 折半查找 ==================== */
+  /* ==================== s7-3 二叉排序树（BST） ==================== */
   "s7-3": {
     codes: {
-      c1: {
-        name: "bsearch.c", hl: [4, 5, 6], src: String.raw`/* 折半查找：要求【顺序存储 + 有序】 */
-int Binary_Search(int a[], int n, int key)
-{
-    int low = 0, high = n - 1, mid;
-    while (low <= high) {
-        mid = (low + high) / 2;             /* ★取中间 */
-        if (a[mid] == key) return mid;      /* 找到 */
-        else if (a[mid] > key) high = mid - 1;  /* ★去左半区 */
-        else low = mid + 1;                 /* ★去右半区 */
-    }
-    return -1;                              /* 失败 */
-}
-/* 判定树是一棵平衡二叉树，高度 = ⌈log₂(n+1)⌉
-   最大比较次数 = ⌊log₂n⌋ + 1
-   ASL成功 ≈ log₂(n+1) − 1 */`
-      },
-      c2: {
-        name: "judge_tree.c", hl: [3], src: String.raw`/* 判定树：把 mid 作为根，递归画出左右子区间，就是一棵二叉排序树 */
-/* 例：n=10（下标 1..10），mid = ⌊(1+10)/2⌋ = 5 → 根是第 5 个元素
-   左子树 [1..4]，mid=2 → 第 2 个元素；右子树 [6..10]，mid=8 → 第 8 个元素
-   继续分下去，得到的判定树高度 ⌈log₂11⌉ = 4，即最多比较 4 次 */
-
-/* 判定树的用途：
-   ① 直接看出最大比较次数 = 树高
-   ② 数出每层的结点数，就能算 ASL成功 = Σ(层号 × 该层结点数)/n */`
-      }
-    },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>🔥</i>考频雷达：5 套全中，最稳的 1~2 分</h3>
-  <div class="prose">
-    <ul>
-      <li><b>2016-17 填 10</b>：n 个记录的有序表折半查找，最大比较次数（<b>⌊log₂n⌋+1</b>）</li>
-      <li><b>2018-19 选 9</b>：长度 16 的有序表查不存在元素，最多比较（<b>5</b>）次</li>
-      <li><b>2019-20 选 13</b>：折半查找要求（<b>顺序存储 + 有序</b>）</li>
-      <li><b>2019-20 选 14 / 2020-21 选 14</b>：查 58 的比较序列（<b>20,70,30,50</b>）——<b>两年同题</b></li>
-      <li><b>2016 春 填 3</b>：有序表折半查 20 与 11 的比较次数</li>
-    </ul>
-  </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：猜数字游戏</h3>
-  <div class="analogy">
-    <span class="em">🎯</span>
-    <div class="tx"><b>"我想了个 1~100 的数，你猜，我告诉你大了还是小了。"</b><br>
-    最聪明的猜法：<b>每次猜中间</b>（50 → 25/75 → …），最多 7 次必中。<br>
-    因为每猜一次，<b>范围就砍一半</b>：100 → 50 → 25 → 12 → 6 → 3 → 1，7 次到 1。<br><br>
-    这就是折半查找，$2^7=128>100$ ⇒ 最多 7 次（$\lfloor\log_2 100\rfloor+1=7$）。</div>
-  </div>
-</section>
-
-<section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：判定树与三个数字</h3>
-  <div class="formula">
-    <div class="lab">折半查找的三个关键数字</div>
-    <p style="margin:6px 0;font-size:14px">
-    <b>判定树高度</b> $=\lceil\log_2(n+1)\rceil$<br>
-    <b>最大比较次数</b> $=\lfloor\log_2 n\rfloor+1$（等于树高）<br>
-    <b>$ASL_{\text{成功}}$</b> $\approx \log_2(n+1)-1$
-    </p>
-    <div class="note"><b>问"复杂度"答 $O(\log n)$；问"次数"答具体整数。</b>这两个问题两个答案，别混（第 1.3 节的坑又出现了）。</div>
-  </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>前提</th><th>为什么</th></tr></thead>
-    <tbody>
-      <tr><td><b>必须顺序存储</b></td><td>要能 $O(1)$ 跳到中间元素；<b>链表做不到</b></td></tr>
-      <tr><td><b>必须有序</b></td><td>靠"比大小"决定往哪半边找</td></tr>
-    </tbody>
-  </table></div>
-  <div class="prose">
-    <p><b>判定树怎么画？</b>把每次的 <code>mid</code> 当根：第一次的 mid 是总根，然后左半区、右半区各递归。
-    画出来是一棵<b>平衡二叉树</b>，<b>第 k 层结点对应"比较了 k 次才找到"的元素</b>。</p>
-  </div>
-  <div class="mnemonic"><b>口诀：</b>「<b>折半必须顺序且有序；次数 = log₂n 向下取整 + 1</b>」</div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：写出查找过程（真题原题）</h3>
-  <div class="sop">
-    <div class="st"><b>标出下标</b>（1~n 或 0~n−1，看题目）。</div>
-    <div class="st"><b>算 mid</b>：<code>mid = ⌊(low+high)/2⌋</code>（向下取整）。</div>
-    <div class="st"><b>比大小</b>：相等 → 成功；key 更小 → <code>high = mid−1</code>；更大 → <code>low = mid+1</code>。</div>
-    <div class="st"><b>重复到 low &gt; high</b>，把每次比较的元素按顺序写出来。</div>
-  </div>
-  <div class="prose">
-    <p><b>真题演算（查 58）</b>：有序表 {4,6,10,12,20,30,50,70,88,100}，下标 1~10。</p>
-    <p>mid=⌊(1+10)/2⌋=5 → <b>20</b>（58&gt;20，low=6）；mid=⌊(6+10)/2⌋=8 → <b>70</b>（58&lt;70，high=7）；
-    mid=⌊(6+7)/2⌋=6 → <b>30</b>（58&gt;30，low=7）；mid=7 → <b>50</b>（58&gt;50，low=8）；
-    low=8&gt;high=7 → <b>失败</b>。</p>
-    <p>比较序列 = <b>20, 70, 30, 50</b> ✔（2019-20 与 2020-21 连续两年考这题）</p>
-  </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：折半查找 + 判定树</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">三处黄色行是全部要点：<b>取中间</b>、<b>去左半</b>（high=mid−1）、<b>去右半</b>（low=mid+1）。
-  写成 <code>high=mid</code> 会死循环——这是最经典的错误。</p></div>
-  <div class="code-slot" data-code="c2"></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：<code>high = mid</code> 而不是 <code>mid-1</code>。</b>
-  当区间只剩 2 个元素时会死循环。<b>必须 ±1</b>。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：以为链表也能折半。</b>
-  折半必须能"一步跳到中间"，链表只能顺序走 ⇒ <b>不能用</b>（2019-20 选 13）。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：最大比较次数少算 1。</b>
-  n=16 时是 5 次（不是 4）。公式 $\lfloor\log_2 16\rfloor+1=5$。<b>2018-19 选 9 就考这个。</b></div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 对 1000 个元素的有序表折半查找，最多比较几次？</summary>
-    <div class="ex-body">
-      <p>$\lfloor\log_2 1000\rfloor+1=9+1=$ <b>10</b> 次。（$2^9=512<1000<1024=2^{10}$）</p>
-    </div>
-  </details>
-  <details class="ex"><summary>例 2 ｜ 长度为 11 的有序表，其折半查找判定树的高度是多少？</summary>
-    <div class="ex-body">
-      <p>$\lceil\log_2(11+1)\rceil=\lceil\log_2 12\rceil=$ <b>4</b>。</p>
-      <p class="small muted">验证：11 个元素的判定树，前 3 层最多 1+2+4=7 个，还剩 4 个要放第 4 层 ⇒ 高度 4 ✔</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s7-3-q1" data-ans="B">
-    <div class="q-head"><span class="qn">1</span><span>已知一个长度为 16 的顺序表，元素按关键字有序排列，采用折半查找一个<b>不存在</b>的元素，比较次数最多是（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>4</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>5</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>6</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>7</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>$\lfloor\log_2 16\rfloor+1=4+1=5$。查不存在的元素也要比到叶子（或外部结点），
-    次数同样是树高。<b>2018-19 单选 9 原题。</b></div>
-  </div>
-</section>
-
-<section class="mod" data-k="ref">
-  <h3 class="mt"><i>🔗</i>关联往年真题</h3>
-  <a class="examref" href="#/exam/2020_2021"><span class="yr">2020-21</span><span class="qt">选 14：查 58 的比较序列（20,70,30,50）</span><span class="ar">→</span></a>
-  <a class="examref" href="#/exam/2019_2020"><span class="yr">2019-20</span><span class="qt">选 13 折半前提 + 选 14 查 58 序列</span><span class="ar">→</span></a>
-  <a class="examref" href="#/exam/2018_2019"><span class="yr">2018-19</span><span class="qt">选 9：长度 16 查不存在元素的最多比较次数（5）</span><span class="ar">→</span></a>
-</section>
-`
-  },
-
-  /* ==================== 7.4 分块查找 ==================== */
-  "s7-4": {
-    codes: {
-      c1: {
-        name: "block.c", hl: [4, 5], src: String.raw`/* 分块查找（索引顺序查找）：块间有序、块内无序 */
-/* 结构：把表分成 b 块，每块 s 个元素；建一张索引表，记录每块的"最大关键字"和"起始地址" */
-
-/* 查找分两步：
-   ① 在【索引表】里确定目标在哪一块（索引表有序，可折半；块少也可顺序）
-   ② 在【块内】顺序查找                                          */
-
-/* ASL = ASL索引 + ASL块内
-   顺序查索引：(b+1)/2；块内顺序：(s+1)/2
-   ⇒ ASL ≈ (b+1)/2 + (s+1)/2 = (b+s)/2 + 1
-   当 b = s = √n 时取最小值 ⇒ ASL ≈ √n + 1  */
-
-/* 例：n=100，分成 10 块每块 10 个 → ASL = (10+1)/2 + (10+1)/2 = 11 */`
-      }
-    },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>📌</i>考频雷达：真题未直接考，但大纲在列</h3>
-  <div class="prose">
-    <ul>
-      <li>5 套真题没有单独考分块查找，但复习提纲写了「静态查找：顺序查找、折半查找、分块查找」</li>
-      <li>常与"三种静态查找的 ASL 比较"一起出选择题</li>
-      <li>核心结论只有一个：<b>最佳块长 = √n，此时 ASL ≈ √n + 1</b></li>
-    </ul>
-  </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：先查目录，再翻正文</h3>
-  <div class="analogy">
-    <span class="em">📚</span>
-    <div class="tx"><b>查字典：先按拼音找到"L"那一叠，再在这一叠里一页页翻。</b><br>
-    · <b>块间有序</b>：L 开头的词一定在 L 那叠里，不用看别的叠（这就是"索引表"）。<br>
-    · <b>块内无序</b>：L 那叠内部不用排好，一个个翻就行。<br><br>
-    所以分块查找 = <b>折半的优点（块间可快速定位）+ 顺序的优点（块内不用排序）</b>，
-    代价是要多存一张索引表。</div>
-  </div>
-</section>
-
-<section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：ASL 公式与最佳分块</h3>
-  <div class="formula">
-    <div class="lab">分块查找的 ASL</div>
-    $$ASL=\underbrace{\frac{b+1}{2}}_{\text{索引表（顺序）}}+\underbrace{\frac{s+1}{2}}_{\text{块内（顺序）}}=\frac{b+s}{2}+1$$
-    <div class="note">n 个元素分 b 块、每块 s 个，则 $n=bs$。由均值不等式，<b>$b=s=\sqrt{n}$ 时 $b+s$ 最小</b>，
-    此时 $ASL\approx\sqrt{n}+1$。</div>
-  </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>查找方法</th><th>存储要求</th><th>ASL成功</th><th>量级</th></tr></thead>
-    <tbody>
-      <tr><td>顺序查找</td><td>无要求</td><td>$(n+1)/2$</td><td class="c">$O(n)$</td></tr>
-      <tr><td><b>分块查找</b></td><td>块间有序 + 索引表</td><td>$\frac{b+s}{2}+1$</td><td class="c">$O(\sqrt n)$</td></tr>
-      <tr><td>折半查找</td><td>顺序 + 有序</td><td>$\approx\log_2(n+1)-1$</td><td class="c">$O(\log n)$</td></tr>
-    </tbody>
-  </table></div>
-  <div class="mnemonic"><b>口诀：</b>「<b>块间有序、块内无序；块长取根号，ASL 约根号</b>」</div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：三步</h3>
-  <div class="sop">
-    <div class="st"><b>看索引表找块</b>：目标值 ≤ 某块的"最大关键字"就落在这一块。</div>
-    <div class="st"><b>块内顺序找</b>：从该块起始地址往后扫。</div>
-    <div class="st"><b>算 ASL</b>：$(b+1)/2+(s+1)/2$，注意 b 是块数、s 是每块元素数。</div>
-  </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：ASL 计算与最佳分块</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">这段说明一件事：<b>分块查找的"最优"是算出来的</b>——$b=s=\sqrt n$。
-  考试若问"1000 个元素最佳分块"，答 32 块 × 32 个（$\sqrt{1000}\approx31.6$）。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：以为"块内有序"。</b>
-  分块查找只要求<b>块间</b>有序，块内可以无序（这正是它的价值）。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：ASL 忘了加两次。</b>
-  要算"查索引"+"块内"两段，漏一段就少一半。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 100 个元素分 10 块，用顺序查找索引表，ASL 是多少？如何分块最优？</summary>
-    <div class="ex-body">
-      <p>b=10, s=10 ⇒ ASL = (10+1)/2 + (10+1)/2 = 5.5+5.5 = <b>11</b>。</p>
-      <p>最优分块：$b=s=\sqrt{100}=10$，<b>本例已经是最优</b>，ASL ≈ √100+1 = 11 ✔</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s7-4-q1" data-ans="C">
-    <div class="q-head"><span class="qn">1</span><span>分块查找要求数据（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>全部有序</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>全部无序</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>块间有序、块内可无序</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>块间无序、块内有序</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>块间必须有序（才能用索引定位），块内随意。这是分块查找与折半的本质区别。</div>
-  </div>
-</section>
-`
-  },
-
-  /* ==================== 7.5 BST ==================== */
-  "s7-5": {
-    codes: {
-      c1: {
-        name: "bst.c", hl: [4, 5, 9], src: String.raw`/* 二叉排序树：左子树全部 < 根 < 右子树全部 */
+      c1: { name: "insertbst.c", src: String.raw`// 二叉排序树结点定义
 typedef struct BSTNode {
-    int key;
-    struct BSTNode *lchild, *rchild;
+    ElemType data;                       // 关键字域（可带其他信息）
+    struct BSTNode *lchild, *rchild;     // 左、右孩子指针
 } BSTNode, *BSTree;
 
-/* 查找：比根小往左，比根大往右 */
-BSTNode *BST_Search(BSTree T, int key)
-{
-    while (T != NULL && key != T->key) {
-        if (key < T->key) T = T->lchild;   /* ★小了往左 */
-        else              T = T->rchild;   /* ★大了往右 */
-    }
-    return T;                               /* NULL 表示没找到 */
+// 递归查找：T 为根，key 为待查关键字；成功返回结点指针，失败返回 NULL
+BSTree SearchBST(BSTree T, KeyType key) {
+    if (T == NULL || T->data.key == key)  // ① 空树失败；或根结点命中
+        return T;
+    else if (key < T->data.key)           // ② 比根小：去左子树找
+        return SearchBST(T->lchild, key);
+    else                                  // ③ 比根大：去右子树找
+        return SearchBST(T->rchild, key);
 }
 
-/* 插入：找到空位置挂上去（一定插在叶子位置） */
-bool BST_Insert(BSTree &T, int key)
-{
-    if (T == NULL) {                        /* ★找到空位，建结点 */
-        T = (BSTNode *)malloc(sizeof(BSTNode));
-        T->key = key;  T->lchild = T->rchild = NULL;
-        return true;
+// 插入：指针的指针 T 指向根指针；若 key 已存在则返回 0(不插)，插入成功返回 1
+Status InsertBST(BSTree *T, ElemType e) {
+    if (*T == NULL) {                     // ① 找到空的位置：新建结点作为叶子
+        *T = (BSTNode *)malloc(sizeof(BSTNode));
+        (*T)->data = e; (*T)->lchild = (*T)->rchild = NULL;
+        return 1;
     }
-    if (key == T->key) return false;        /* 已存在，不插 */
-    else if (key < T->key) return BST_Insert(T->lchild, key);
-    else                   return BST_Insert(T->rchild, key);
+    if (e.key == (*T)->data.key)          // ② 树中已有相同 key：不再插入
+        return 0;
+    else if (e.key < (*T)->data.key)      // ③ 比当前结点小：递归插入左子树
+        return InsertBST(&((*T)->lchild), e);
+    else                                  // ④ 比当前结点大：递归插入右子树
+        return InsertBST(&((*T)->rchild), e);
 }
-/* 中序遍历 BST 一定得到【升序】序列 —— 这是最重要的性质 */`
-      }
+
+// 在二叉树中删除关键字为 key 的结点（指针的指针，便于修改父结点孩子指针）
+Status DeleteBST(BSTree *T, KeyType key) {
+    if (*T == NULL) return 0;             // ① 空树：删除失败
+    if (key == (*T)->data.key)            // ② 找到待删结点：按三种情况删除
+        return Delete(T);
+    else if (key < (*T)->data.key)        // ③ 去左子树删
+        return DeleteBST(&((*T)->lchild), key);
+    else                                  // ④ 去右子树删
+        return DeleteBST(&((*T)->rchild), key);
+}
+
+// 删除根为 *p 的结点：三种情况
+Status Delete(BSTree *p) {
+    BSTree q, s;
+    if ((*p)->rchild == NULL) {           // 情况 A：缺右子树（含叶子）：用左孩子顶替
+        q = *p; *p = (*p)->lchild; free(q);
+        return 1;
+    }
+    else if ((*p)->lchild == NULL) {      // 情况 B：缺左子树：用右孩子顶替
+        q = *p; *p = (*p)->rchild; free(q);
+        return 1;
+    }
+    else {                                // 情况 C：左右子树都有
+        q = *p; s = (*p)->lchild;         //   也可以去右子树找最小；这里用左子树最大
+        while (s->rchild != NULL) {       //   找到左子树中最大的结点 s（中序前驱）
+            q = s; s = s->rchild;
+        }
+        (*p)->data = s->data;             //   用 s 的值覆盖待删结点的值
+        if (q != *p) q->rchild = s->lchild; // s 的左孩子接替 s（s 无右孩子）
+        else q->lchild = s->lchild;       // 若 s 就是左孩子
+        free(s);                          // 释放 s 结点
+        return 1;
+    }
+}` }
     },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>🔥</i>考频雷达：3 套考过，含一道 9 分操作题</h3>
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>7.3.1 二叉排序树（BST）</h3>
   <div class="prose">
-    <ul>
-      <li><b>2016-17 操作 4（9 分）</b>：依次输入 (30,15,28,20,10,12,68,35,50) 构造 BST，要求画出全过程</li>
-      <li><b>2020-21 选 15</b>：四个插入序列中，构造出的 BST 与众不同的是哪个（答案 B）</li>
-      <li><b>2016 春 判 4</b>：中序遍历 BST 得到升序序列（<b>对</b>）</li>
-      <li><b>2019-20 判 9 / 2020-21 判 6、判 9</b>：BST 删除后重插、动态/静态查找表</li>
-    </ul>
+<p><b>直觉</b>：左子树所有结点 &lt; 根 &lt; 右子树所有结点，且左右子树也各是 BST。<b>中序遍历 BST 一定得到递增有序序列</b>（选择题高频）。查找像二分：比根小去左、比根大去右。</p>
+<div class="formula"><p>定义细节：课件写“右子树均大于等于根”、“左子树均小于根”（允许右子树有相等关键字）；严蔚敏常见定义左 &lt; 根 &lt; 右（不允许重复）。构造题若给重复关键字，按题目约定；一般默认关键字互不相同，$n$ 个结点有 $n$ 种成功情形、$n+1$ 种失败情形。</p></div>
+<p><b>下标/结点约定</b>：二叉链表，结点含 <code>data, lchild, rchild</code>；空指针 <code>NULL</code> 表示失败。</p>
+<div class="code-slot" data-code="c1"></div>
+<h4>BST 逐步构造（示例：从空树插入序列）</h4>
+<p>依次插入 <code>45, 24, 53, 12, 37, 93, 28, 40, 50, 60, 55, 70</code>：每个新关键字从根开始比较，小往左、大往右，走到空指针处挂成<b>叶子</b>；已存在则不插。</p>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">最终形态：
+                45
+              /      \
+            24        53
+           /  \      /   \
+         12    37   50    93
+              / \         /
+             28  40     60
+                      /  \
+                     55   70</pre>
+<div class="formula"><p>每次插入的 aha 点：<b>插入的元素一定成为叶结点</b>；同一个关键字集合，<b>插入次序不同，生成的 BST 形态不同</b>（例如 <code>40,24,12,37,55</code> 与 <code>12,24,37,40,55</code> 形态不同但中序都是 <code>12,24,37,40,55</code>）。极端情况按升序插入 <code>1,2,3,...,n</code> 会退化成单支树（右斜链），查找退化为 $O(n)$。</p></div>
+<h4>BST 查找、ASL 与失败位置</h4>
+<p>在上述 12 个结点的 BST 中查找：</p>
+<ul>
+<li>查 40：<code>45 → 24 → 37 → 40</code>，比较 4 次成功；</li>
+<li>查 55：<code>45 → 53 → 93 → 60 → 55</code>（55&gt;53 去右子树 93；55&lt;93 去左子树 60；55&lt;60 去左孩子 55），比较 5 次成功；</li>
+<li>查 38：<code>45 → 24 → 37 → 40 → 28</code> 后下一步到空指针，比较 5 次失败。</li>
+</ul>
+<p><b>ASL</b>：层数即比较次数。第 1 层 1 个（45），第 2 层 2 个（24,53），第 3 层 4 个（12,37,50,93），第 4 层 3 个（28,40,60），第 5 层 2 个（55,70）。</p>
+<div class="formula">$$ASL_{succ}=\frac{1+2\times2+4\times3+3\times4+2\times5}{12}=\frac{1+4+12+12+10}{12}=\frac{39}{12}=3.25$$</div>
+<ul>
+<li>失败 ASL：空指针共 $n+1=13$ 个，按“比较次数=空指针双亲结点层数”逐个数求和再除以 13 即可（模板同折半）。</li>
+<li>性能：最好情况形态匀称，与折半判定树相似，$ASL\approx\log_2 n$；最坏单支树 $ASL=\frac{n+1}{2}$，时间复杂度 $O(n)$。</li>
+</ul>
+<h4>BST 删除的三种情况（必考画图）</h4>
+<p>设待删结点为 <code>p</code>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>情况</th><th>条件</th><th>做法</th></tr></thead><tbody>
+<tr><td>① 叶子结点</td><td>左右子树都空</td><td>直接把父结点指向它的指针置空并释放</td></tr>
+<tr><td>② 只有一个孩子</td><td>缺左或缺右</td><td>用它的<b>左孩子或右孩子</b>直接顶替它的位置</td></tr>
+<tr><td>③ 左右子树都有</td><td>两边非空</td><td>用它的<b>中序前驱</b>（左子树最大）或<b>中序后继</b>（右子树最小）的值替换它，再删除那个前驱/后继结点（它必然是叶子或只有一边孩子，转成情况①②）</td></tr>
+</tbody></table></div>
+<p><b>逐步示例</b>（基础树由序列 <code>50,30,70,20,40,60,80,35,45,55,65,75,85</code> 构造：根 50，左 30(左20,右40)，右 70；40 的左 35、右 45；70 的左右子树分别为 60(左右55,65)、80(左右75,85)）：</p>
+<ol>
+<li><b>删叶子 20</b>：把 30 的左指针置空即可。</li>
+</ol>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">     30                     30
+    /  \                   /  \
+   20  40      →          ×   40</pre>
+<ol>
+<li><b>删单孩子结点</b>（例如在树中再插入 38，它成为 35 的右孩子；删 35 时 35 只有右孩子 38）：让 40 的左指针直接指向 38。</li>
+</ol>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">       40                     40
+      /  \                   /  \
+    35   45      →         38   45
+      \
+      38</pre>
+<ol>
+<li><b>删两孩子 30</b>（原树中左 20、右 40，40 的左孩子 35 是叶子）：中序后继 = 右子树最小 = 35。用 35 的值覆盖 30，再删除原来的 35 叶子（因为它没有孩子，直接删）。</li>
+</ol>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">        30                       35
+       /  \                     /  \
+     20    40      →          20    40
+          /  \                        \
+        35   45                        45</pre>
+<p>也可用中序前驱 = 左子树最大 = 20 覆盖 30，再删原 20 叶子，结果同样合法（BST 形态不唯一）。</p>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：删除有两个孩子的结点时，<b>不能直接把左子树根或右子树根拿上来</b>，必须用“中序前驱/后继”替换，才能保持中序有序；替换后要删除的是前驱/后继原来的结点，不是把值留在原地。</div></div></div></div>
   </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：一本会"自动排序"的字典</h3>
-  <div class="analogy">
-    <span class="em">🌲</span>
-    <div class="tx"><b>BST 的规则只有一句话：左边都比根小，右边都比根大。</b><br>
-    · 查找：像猜数字，比根小就往左走，比根大就往右走——<b>每走一步砍掉一半</b>（如果树够平衡）。<br>
-    · 插入：一路比较走到空位，挂在叶子上。<br>
-    · <b>中序遍历</b>（左根右）：因为"左都小、右都大"，所以输出一定是<b>从小到大</b>。<br><br>
-    但注意：<b>BST 不一定平衡</b>。如果按 1,2,3,4,5 顺序插入，树会退化成一条链——查找又变成 $O(n)$。</div>
-  </div>
-</section>
-
-<section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：三种操作 + 一条性质</h3>
-  <div class="formula">
-    <div class="lab">BST 的核心性质</div>
-    $$\text{中序遍历 BST}\ \Longrightarrow\ \text{升序序列}\qquad
-    \text{平均查找}\ O(\log n),\ \text{最坏}\ O(n)$$
-    <div class="note">最坏情况就是"退化成单支树"（插入序列本身有序时）。<b>这正是 AVL 要解决的问题。</b></div>
-  </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>操作</th><th>做法</th><th>复杂度</th></tr></thead>
-    <tbody>
-      <tr><td><b>查找</b></td><td>比根小往左、大往右</td><td>$O(\text{树高})$</td></tr>
-      <tr><td><b>插入</b></td><td>查找失败的位置就是插入位置（一定在叶子）</td><td>$O(\text{树高})$</td></tr>
-      <tr><td><b>删除 · 叶子</b></td><td>直接删</td><td>$O(\text{树高})$</td></tr>
-      <tr><td><b>删除 · 只有一棵子树</b></td><td>用子树顶替它的位置</td><td>$O(\text{树高})$</td></tr>
-      <tr><td><b>删除 · 有两棵子树</b></td><td>用<b>中序前驱</b>（左子树最大）或<b>中序后继</b>（右子树最小）顶替，再删那个替代者</td><td>$O(\text{树高})$</td></tr>
-    </tbody>
-  </table></div>
-  <div class="prose">
-    <p><b>2020-21 判断 6</b>「BST 删除某结点后又将其插入，所得树与原树相同」——<b>错</b>。
-    若删的是有两棵子树的结点，替代者会改变结构，重新插入后位置不同。</p>
-  </div>
-  <div class="mnemonic"><b>口诀：</b>「<b>左小右大，中序升序；插入必在叶，删除看孩子数</b>」</div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：构造 BST（2016-17 那道 9 分题）</h3>
-  <div class="sop">
-    <div class="st"><b>第一个数就是根。</b>(30,15,28,20,10,12,68,35,50) → 根是 <b>30</b>。</div>
-    <div class="st"><b>后续每个数，从根开始比较</b>：小往左、大往右，走到空位就挂上。</div>
-    <div class="st"><b>每一步都画一次树</b>（题目要求"详细过程"，每插一个画一次才给满分）。</div>
-    <div class="st"><b>最后中序遍历验算</b>：应该得到升序序列。</div>
-  </div>
-  <div class="prose">
-    <p><b>完整过程</b>：</p>
-    <p class="small">30；15（&lt;30，左）；28（&lt;30 左→&gt;15 右）；20（&lt;30 左→&gt;15 右→&lt;28 左）；
-    10（&lt;30 左→&lt;15 左）；12（&lt;30 左→&lt;15 左→&gt;10 右）；68（&gt;30 右）；35（&gt;30 右→&lt;68 左）；
-    50（&gt;30 右→&lt;68 左→&gt;35 右）。</p>
-    <p><b>中序验算</b>：10,12,15,20,28,30,35,50,68 —— 升序 ✔</p>
-  </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：查找与插入</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">注意 <code>BST_Insert</code> 的形参是 <code>BSTree &amp;T</code>——因为它要修改指针本身（把新结点挂上去）。
-  又是 0.3 节那个知识。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：以为 BST 一定平衡。</b>
-  按有序序列插入会退化成链，查找变 $O(n)$。<b>BST 只保证"有序"，不保证"平衡"。</b></div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：把"中序升序"记成"先序升序"。</b>
-  是<b>中序</b>（左根右）。2016 春判断 4 就考这句。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：删除有两个孩子的结点时直接删。</b>
-  必须用中序前驱/后继顶替，否则树会断。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 依次插入 50,30,70,20,40,60,80，画出 BST，并写出查找 40 的比较序列。</summary>
-    <div class="ex-body">
-      <p>结构：50 为根；30、70 为左右孩子；20、40 是 30 的左右孩子；60、80 是 70 的左右孩子。这恰好是一棵<b>满二叉树</b>。</p>
-      <p>查找 40：50 → 30 → 40，共 <b>3</b> 次。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s7-5-q1" data-ans="A">
-    <div class="q-head"><span class="qn">1</span><span>对二叉排序树进行（　　）遍历，可以得到按关键字升序排列的序列。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>中序</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>先序</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>后序</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>层序</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>中序是"左根右"，而 BST 左子树全小于根、右子树全大于根，所以输出必然升序。<b>2016 春判断 4 原句。</b></div>
-  </div>
-</section>
-`
+</section>`
   },
-
-  /* ==================== 7.6 AVL ==================== */
-  "s7-6": {
+  /* ==================== s7-4 平衡二叉树（AVL 树） ==================== */
+  "s7-4": {
     codes: {
-      c1: {
-        name: "avl.c", hl: [6, 7], src: String.raw`/* 平衡二叉树：|左子树高 - 右子树高| <= 1，且左右子树也都是 AVL */
+      c1: { name: "height.c", src: String.raw`// AVL 结点定义：增加 height 或 bf（平衡因子）
 typedef struct AVLNode {
-    int key, height;                  /* height 存以该结点为根的子树高度 */
+    ElemType data;
     struct AVLNode *lchild, *rchild;
+    int height;                          // 结点高度：叶结点为 1，空为 0
 } AVLNode, *AVLTree;
 
-int Height(AVLTree T) { return T ? T->height : 0; }
-int BF(AVLTree T) { return T ? Height(T->lchild) - Height(T->rchild) : 0; }  /* 平衡因子 */
-
-/* 四种失衡及对应旋转（口诀见正文）：
-   LL（左孩子的左子树太高）→ 右旋一次
-   RR（右孩子的右子树太高）→ 左旋一次
-   LR（左孩子的右子树太高）→ 先左旋再右旋
-   RL（右孩子的左子树太高）→ 先右旋再左旋 */
-
-/* 高度为 h 的 AVL 最少结点数递推：N(h) = N(h-1) + N(h-2) + 1
-   N(1)=1, N(2)=2 ⇒ 1,2,4,7,12,20,33,54,88,…  （h=8 时 54） */`
-      }
-    },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>⭐</i>考频雷达：填空考"最少结点"，选择考"旋转类型"</h3>
-  <div class="prose">
-    <ul>
-      <li><b>2020-21 填 8</b>：高度为 8 的平衡二叉树，结点数至少有（<b>54</b>）个</li>
-      <li><b>复习提纲点名</b>：「二叉平衡树的构建：平衡因子，构建二叉排序树过程中进行调整（LL，RR，LR，RL）」</li>
-      <li>408 高频：给一个插入序列，问"插入后属于哪种旋转"</li>
-    </ul>
-  </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：歪了就"掰正"</h3>
-  <div class="analogy">
-    <span class="em">⚖️</span>
-    <div class="tx"><b>AVL 就是"会自我纠正的 BST"。</b><br>
-    每次插入后检查：<b>左右子树高度差</b>（平衡因子）是否超过 1？超了就<b>旋转</b>把它掰正。<br><br>
-    为什么要掰？因为 BST 一旦退化成链，查找就慢成 $O(n)$。
-    <b>AVL 保证树高始终是 $O(\log n)$，所以查找稳定在 $O(\log n)$。</b><br><br>
-    代价：每次插入/删除可能要旋转，代码复杂、常数大。<b>所以是"用一点时间换稳定的性能"。</b></div>
-  </div>
-</section>
-
-<section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：四种失衡与旋转口诀</h3>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>类型</th><th>怎么判断</th><th>怎么转</th></tr></thead>
-    <tbody>
-      <tr><td><b>LL</b></td><td>新结点插在<b>左孩子的左子树</b>，导致左左偏高</td><td><b>右旋</b>一次</td></tr>
-      <tr><td><b>RR</b></td><td>插在<b>右孩子的右子树</b></td><td><b>左旋</b>一次</td></tr>
-      <tr><td><b>LR</b></td><td>插在<b>左孩子的右子树</b></td><td><b>先左旋（把它变成 LL）再右旋</b></td></tr>
-      <tr><td><b>RL</b></td><td>插在<b>右孩子的左子树</b></td><td><b>先右旋（变成 RR）再左旋</b></td></tr>
-    </tbody>
-  </table></div>
-  <div class="mnemonic"><b>口诀：</b>「<b>哪边高，往反方向转；名字里的第二个字母决定先转哪边</b>」<br>
-  LL/RR 转一次，LR/RL 转两次（先把它掰成 LL/RR 的样子）</div>
-  <div class="formula">
-    <div class="lab">高度 h 的 AVL 最少结点数（2020-21 填空 8）</div>
-    $$N(h)=N(h-1)+N(h-2)+1,\qquad N(1)=1,\ N(2)=2$$
-    <div class="note">序列：1, 2, 4, 7, 12, 20, 33, <b>54</b>, 88 ……
-    <b>h=8 时是 54</b>。这个数列和斐波那契很像，只多了一个 +1。</div>
-  </div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：插入后判断要不要转</h3>
-  <div class="sop">
-    <div class="st"><b>先按 BST 规则插入</b>，从上往下找空位挂上。</div>
-    <div class="st"><b>从插入点往上回溯</b>，算每个祖先的平衡因子（左高−右高）。</div>
-    <div class="st"><b>找到第一个 |BF| &gt; 1 的结点</b>（最小失衡子树根），看新结点在它的哪一侧的哪一侧。</div>
-    <div class="st"><b>按类型旋转</b>：LL 右旋、RR 左旋、LR 先左后右、RL 先右后左。</div>
-    <div class="st"><b>旋转后检查</b>：中序序列必须仍是有序的（旋转不改变中序）。</div>
-  </div>
-  <div class="prose">
-    <p><b>例</b>：依次插入 3, 2, 1。插入 1 后，结点 3 的 BF = 2（左高 2、右高 0）→ 新结点在 3 的<b>左孩子的左子树</b> → <b>LL 型，右旋一次</b>，
-    2 成为根，3 变成 2 的右孩子。</p>
-  </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：平衡因子与四种旋转</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">考试不会让你写旋转代码（太长），但<b>要能看图说出"这是 LR 型，先左旋再右旋"</b>。
-  代码只是帮你理解"旋转到底改了什么指针"。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：把 LR 的旋转顺序写成"先右后左"。</b>
-  LR = <b>先左旋（对左孩子）</b>再右旋（对失衡结点）。记法：名字里<b>后一个字母 R</b> 对应"先左旋"。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：高度 h 的 AVL 最少结点算成 $2^{h-1}$。</b>
-  那是"最多"或"完全二叉树"的数。AVL 的"最少"是 1,2,4,7,12,20,33,54 这个数列。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：以为旋转会破坏 BST 性质。</b>
-  旋转<b>不改变中序序列</b>，所以 BST 性质一定保持。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 依次插入 1,2,3,4,5，画出每次插入后的 AVL 树。</summary>
-    <div class="ex-body">
-      <p>1；插入 2 → 1(右2)；插入 3 → 1-2-3 右右偏高（RR）→ 左旋 → <b>2(左1, 右3)</b>；</p>
-      <p>插入 4 → 挂在 3 的右边，2 的 BF=−2（RR）→ 左旋 → <b>2(左1, 右3(右4))</b>；</p>
-      <p>插入 5 → 3 的 BF=−2（RR）→ 左旋 → <b>2(左1, 右4(左3,右5))</b>。</p>
-    </div>
-  </details>
-  <details class="ex"><summary>例 2 ｜ 高度为 5 的平衡二叉树最少有多少个结点？</summary>
-    <div class="ex-body">
-      <p>N(1)=1, N(2)=2, N(3)=4, N(4)=7, N(5)=<b>12</b>。</p>
-      <p class="small muted">递推：N(5)=N(4)+N(3)+1 = 7+4+1 = 12 ✔</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s7-6-q1" data-ans="C">
-    <div class="q-head"><span class="qn">1</span><span>高度为 8 的平衡二叉树，其结点数至少有（　　）个。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>128</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>33</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>54</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>88</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>N(h)=N(h-1)+N(h-2)+1，序列 1,2,4,7,12,20,33,<b>54</b>。<b>2020-21 填空 8 原题。</b>
-    128 是"高度 8 的完全二叉树最少结点数"，两者别混。</div>
-  </div>
-</section>
-
-<section class="mod" data-k="ref">
-  <h3 class="mt"><i>🔗</i>关联往年真题</h3>
-  <a class="examref" href="#/exam/2020_2021"><span class="yr">2020-21</span><span class="qt">填空 8：高度 8 的 AVL 最少结点数（54）</span><span class="ar">→</span></a>
-</section>
-`
-  },
-
-  /* ==================== 7.7 B 树 ==================== */
-  "s7-7": {
-    codes: {
-      c1: {
-        name: "btree.c", hl: [5, 6], src: String.raw`/* m 阶 B 树的五条硬性规定（判断/填空常考） */
-/* ① 每个结点最多 m 棵子树、m-1 个关键字
-   ② 根结点：至少 2 棵子树（除非整棵树只有根，此时可以 0 个关键字）
-   ③ 非根非叶结点：至少 ⌈m/2⌉ 棵子树、⌈m/2⌉-1 个关键字
-   ④ 所有叶结点（失败结点）都在同一层 —— 绝对平衡
-   ⑤ 结点的关键字有序，且 k[i] 左侧子树的所有关键字 < k[i] < 右侧子树 */
-
-/* 为什么 B 树适合磁盘？
-   ① 树高低：m 阶 B 树的高度约为 log_m(n)，比二叉树的 log_2(n) 小得多
-   ② 一个结点存多个关键字，正好对应磁盘"一次读一个块"
-   ③ 所以查一个关键字只需读很少几次磁盘 —— 减少 I/O 才是关键 */
-
-/* B+ 树的区别：
-   ① 只有叶结点存实际数据（或指向数据的指针），内部结点只做索引
-   ② 叶结点之间用链表串起来，支持范围查询
-   ③ 所有关键字都出现在叶结点中（内部结点的关键字会重复出现） */`
-      }
-    },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>📌</i>考频雷达：本校真题未直接考，大纲在列</h3>
-  <div class="prose">
-    <ul>
-      <li>5 套真题没有出现 B 树，但复习提纲写了「B 树概念」，PPT 里 B 树 8 处、B+ 树 12 处</li>
-      <li>常见考法：<b>m 阶 B 树的关键字个数范围</b>、<b>B 树与 B+ 树的区别</b>（选择题）</li>
-    </ul>
-  </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：一棵"矮胖"的查找树</h3>
-  <div class="analogy">
-    <span class="em">🌳</span>
-    <div class="tx"><b>二叉树是"瘦高个"，B 树是"矮胖子"。</b><br>
-    为什么矮胖好？因为<b>磁盘读一次很慢</b>（寻道 + 旋转，毫秒级），而内存比较很快（纳秒级）。<br>
-    所以：<b>宁可一次读进来一大块（一个结点存几百个关键字），也不要多读几次</b>。<br><br>
-    一棵 100 阶的 B 树，3 层就能存下百万级数据 —— <b>查一个关键字只要 3 次磁盘读</b>。
-    二叉树要 20 层，就是 20 次磁盘读。</div>
-  </div>
-</section>
-
-<section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：m 阶 B 树的"数字范围"</h3>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>结点类型</th><th>子树数</th><th>关键字数</th></tr></thead>
-    <tbody>
-      <tr><td><b>根结点</b></td><td>2 ~ m</td><td>1 ~ m−1</td></tr>
-      <tr><td><b>非根非叶</b></td><td>$\lceil m/2\rceil$ ~ m</td><td>$\lceil m/2\rceil-1$ ~ m−1</td></tr>
-      <tr><td><b>叶结点（失败结点）</b></td><td>0</td><td>0（都在同一层）</td></tr>
-    </tbody>
-  </table></div>
-  <div class="formula">
-    <div class="lab">关键关系：关键字数 = 子树数 − 1</div>
-    $$n_{\text{子树}}=n_{\text{关键字}}+1$$
-    <div class="note">所以"m 阶"= <b>最多 m 棵子树</b> = <b>最多 m−1 个关键字</b>。这两个数差 1，是最容易记混的地方。</div>
-  </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th></th><th>B 树</th><th>B+ 树</th></tr></thead>
-    <tbody>
-      <tr><td>数据存在哪</td><td>每个结点都可存数据</td><td><b>只有叶结点存数据</b>，内部结点只做索引</td></tr>
-      <tr><td>关键字是否重复</td><td>不重复</td><td><b>内部结点的关键字会在叶子里再出现一次</b></td></tr>
-      <tr><td>叶结点是否相连</td><td>不相连</td><td><b>用链表串起来</b>（支持范围查询）</td></tr>
-      <tr><td>查找路径</td><td>可能在内部结点就找到</td><td><b>一定要走到叶子</b>（路径长度稳定）</td></tr>
-      <tr><td>典型用途</td><td>文件系统</td><td><b>数据库索引</b>（MySQL 的 InnoDB）</td></tr>
-    </tbody>
-  </table></div>
-  <div class="mnemonic"><b>口诀：</b>「<b>m 阶：最多 m 个子树、m−1 个关键字；根至少 2 个，其余至少一半</b>」</div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：算 m 阶 B 树的关键字范围</h3>
-  <div class="sop">
-    <div class="st"><b>先确定阶 m</b>（题目会说"5 阶 B 树"）。</div>
-    <div class="st"><b>每个结点最多</b> m−1 个关键字。</div>
-    <div class="st"><b>非根结点最少</b> ⌈m/2⌉−1 个关键字。</div>
-    <div class="st"><b>根结点最少</b> 1 个（除非树空）。</div>
-  </div>
-  <div class="prose">
-    <p><b>例：5 阶 B 树</b>——每个结点最多 4 个关键字、5 棵子树；除根外每个结点至少 ⌈5/2⌉−1 = <b>2</b> 个关键字、3 棵子树。</p>
-  </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：五条规定 + B/B+ 区别（注释即答案）</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">这段是"概念题答案卡"。<b>B 树考的都是"规定"，不是代码</b>——所以背这五条就够了。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：把"m 阶"当成"m 个关键字"。</b>
-  m 阶 = 最多 <b>m 棵子树</b> = 最多 <b>m−1 个关键字</b>。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：以为 B 树"不平衡"。</b>
-  B 树是<b>绝对平衡</b>的：所有叶结点（失败结点）都在同一层。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：把 B+ 树说成"B 树的变种，数据存在所有结点"。</b>
-  正好相反：<b>B+ 树只有叶子存数据</b>，内部结点纯索引。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 一棵 4 阶 B 树，每个结点最多和最少各有多少个关键字？</summary>
-    <div class="ex-body">
-      <p>最多 m−1 = <b>3</b> 个；非根结点最少 ⌈4/2⌉−1 = <b>1</b> 个；根最少 1 个。</p>
-    </div>
-  </details>
-  <details class="ex"><summary>例 2 ｜ 为什么数据库索引用 B+ 树而不是 B 树？</summary>
-    <div class="ex-body">
-      <p>三个原因：① 内部结点不存数据 → <b>同样大小的结点能存更多关键字 → 树更矮 → 磁盘 I/O 更少</b>；
-      ② 所有查询都要走到叶子 → <b>查找性能稳定</b>；③ 叶子有链表 → <b>范围查询（BETWEEN、ORDER BY）非常快</b>。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s7-7-q1" data-ans="B">
-    <div class="q-head"><span class="qn">1</span><span>一棵 m 阶 B 树中，每个结点最多含有（　　）个关键字。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>m</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>m−1</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>⌈m/2⌉</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>2m</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>m 阶 = 最多 m 棵子树；关键字数 = 子树数 − 1 ⇒ 最多 m−1 个。</div>
-  </div>
-</section>
-`
-  },
-
-  /* ==================== 7.8 哈希构造 ==================== */
-  "s7-8": {
-    codes: {
-      c1: {
-        name: "hash.c", hl: [4, 5, 8], src: String.raw`/* 哈希表：由关键字直接算出存储地址，理想情况 O(1) */
-#define M 13                      /* 表长 */
-int HT[M];
-
-int Hash(int key) { return key % 13; }   /* ★除留余数法：p 取不大于表长的最大质数 */
-
-/* ① 线性探测：冲突就往后一个个找 */
-int Insert_Linear(int key)
-{
-    int h = Hash(key), i = 0;
-    while (HT[(h + i) % M] != 0 && i < M) i++;   /* ★(h+i)%M 往后找 */
-    if (i == M) return -1;                        /* 表满 */
-    HT[(h + i) % M] = key;
-    return i + 1;                                 /* 返回比较次数 */
+int Height(AVLTree T) { return T ? T->height : 0; }              // 取高度
+int BalanceFactor(AVLTree T) { return T ? Height(T->lchild) - Height(T->rchild) : 0; } // BF=左高-右高
+void UpdateHeight(AVLTree T) {                                   // 更新结点高度
+    if (T) T->height = 1 + (Height(T->lchild) > Height(T->rchild)
+                            ? Height(T->lchild) : Height(T->rchild));
 }
 
-/* ② 平方探测：±1², ±2², …（2020-21 考的就是这个） */
-/*    H_i = (H(key) ± i²) % M     —— 能减少"堆积"，但可能探测不到所有位置 */
+// 右旋（LL 型用）：以 y 为轴，把 y 的左孩子 x 提上来；返回新的根 x
+AVLTree RotateRight(AVLTree y) {
+    AVLTree x = y->lchild;               // x 是 y 的左孩子，将成为新根
+    AVLTree T2 = x->rchild;              // 暂存 x 的右子树（旋转后要挂到 y 左边）
+    x->rchild = y;                       // x 的右孩子改为 y
+    y->lchild = T2;                      // y 的左孩子改为 T2
+    UpdateHeight(y);                     // 先更新原根 y 的高度
+    UpdateHeight(x);                     // 再更新新根 x 的高度
+    return x;                            // 返回旋转后的子树根
+}
 
-/* ③ 拉链法：每个地址挂一条链表，冲突就挂上去（不占用别的地址）
-   ④ 再散列：换一个哈希函数再算一次 */`
-      }
+// 左旋（RR 型用）：以 x 为轴，把 x 的右孩子 y 提上来；返回新的根 y
+AVLTree RotateLeft(AVLTree x) {
+    AVLTree y = x->rchild;               // y 是 x 的右孩子，将成为新根
+    AVLTree T2 = y->lchild;              // 暂存 y 的左子树（旋转后要挂到 x 右边）
+    y->lchild = x;                       // y 的左孩子改为 x
+    x->rchild = T2;                      // x 的右孩子改为 T2
+    UpdateHeight(x);                     // 先更新原根 x 的高度
+    UpdateHeight(y);                     // 再更新新根 y 的高度
+    return y;                            // 返回旋转后的子树根
+}
+// 记忆：LL 失衡调用 RotateRight(root)；RR 调用 RotateLeft(root)；
+// LR：root->lchild = RotateLeft(root->lchild); 再 RotateRight(root)；
+// RL：root->rchild = RotateRight(root->rchild); 再 RotateLeft(root)。` }
     },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>🔥</i>考频雷达：5 套全中，10~13 分大题</h3>
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>7.3.2 平衡二叉树（AVL 树）</h3>
   <div class="prose">
-    <ul>
-      <li><b>2016 春 计算 1（13 分）/ 2016-17 操作 1（13 分）</b>：H=key%13 线性探测、ht[0..13]、ASL 成功 + 失败</li>
-      <li><b>2018-19 综合 1（10 分）</b>：H=key%13 线性探测、ASL 成功 + 失败</li>
-      <li><b>2019-20 综合 2（10 分）</b>：H=(key×3)%11 线性探测、地址 0~10</li>
-      <li><b>2020-21 综合 2（10 分）</b>：H=key%7、表长 10、<b>平方探测</b>（首次改题型）</li>
-    </ul>
-    <p class="small muted"><b>年年必考，而且只考"构造 + 算 ASL"。</b>把本节和 7.9 节练透，这 10 分稳拿。</p>
+<p><b>直觉</b>：BST 怕“斜”，AVL 要求每个结点的左右子树高度差不超过 1，从而把树高压在 $O(\log_2 n)$。<b>平衡因子 BF = 左子树高度 − 右子树高度</b>，合法取值只有 $-1,0,1$。一旦插入后某结点 $|BF|\ge2$ 就失衡，需要旋转。旋转只调指针、<b>保持中序序列不变</b>。</p>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><p>注意：AVL 的平衡条件是<b>左右子树高度差的绝对值 ≤ 1</b>，不是“左右子树的结点数之差 ≤ 1”（判断题常考，后者是错的）。</p></div></div>
+<h4>四种旋转逐步画 + 记忆口诀</h4>
+<p>失衡结点记为 A，A 的左孩子 B（或右孩子 B），插入发生在 A 的哪一侧：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>类型</th><th>失衡特征（A 的 BF）</th><th>插入位置</th><th>操作</th><th>口诀</th></tr></thead><tbody>
+<tr><td><b>LL</b></td><td>A 的 BF 从 +1 变 +2</td><td>A 左孩子的左子树</td><td>以 B 为轴<b>顺时针右旋</b></td><td>“左左右旋”</td></tr>
+<tr><td><b>RR</b></td><td>A 的 BF 从 −1 变 −2</td><td>A 右孩子的右子树</td><td>以 B 为轴<b>逆时针左旋</b></td><td>“右右左旋”</td></tr>
+<tr><td><b>LR</b></td><td>A 的 BF 从 +1 变 +2</td><td>A 左孩子的右子树（C）</td><td>先以 C 左旋（逆时针）变 LL，再以 C 右旋（顺时针）</td><td>“左右先左后右”</td></tr>
+<tr><td><b>RL</b></td><td>A 的 BF 从 −1 变 −2</td><td>A 右孩子的左子树（C）</td><td>先以 C 右旋（顺时针）变 RR，再以 C 左旋（逆时针）</td><td>“右左先右后左”</td></tr>
+</tbody></table></div>
+<p><b>① LL 型（右旋）</b>——最简单的 <code>{30,20,10}</code>：插入 10 后 30 的 BF = +2。</p>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">      30 (BF+2)          20 (BF0)
+     /                   /  \
+   20  (BF+1)   右旋   10    30
+   /
+  10</pre>
+<p><b>② RR 型（左旋）</b>——<code>{10,20,30}</code>：插入 30 后 10 的 BF = −2。</p>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">  10 (BF-2)               20
+    \                    /  \
+    20 (BF-1)   左旋   10    30
+      \
+      30</pre>
+<p><b>③ LR 型（先左旋后右旋）</b>——<code>{16,3,7}</code>：插入 7 后 16 BF=+2，左孩子 3 的 BF=−1。</p>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">      16 (+2)            16                  7
+     /                  /                  /   \
+    3  (-1)  ①以7左旋  7      ②以7右旋    3     16
+     \                /
+      7              3</pre>
+<p><b>④ RL 型（先右旋后左旋）</b>——<code>{10,30,20}</code>：插入 20 后 10 BF=−2，右孩子 30 的 BF=+1。</p>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">   10 (-2)              10                   20
+     \                    \                 /  \
+     30 (+1)   ①以20右旋  20    ②以20左旋  10    30
+     /                      \
+    20                      30</pre>
+<h4>AVL 依次插入的逐步构造（3 个完整示例）</h4>
+<p><b>示例 A（课件例）</b>：依次插入 <code>13, 24, 37, 90, 53</code>。</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>步骤</th><th>插入</th><th>插入后树形态（括号内为 BF）</th><th>是否失衡/旋转</th><th>结果</th></tr></thead><tbody>
+<tr><td>1</td><td>13</td><td>13(0)</td><td>否</td><td>13</td></tr>
+<tr><td>2</td><td>24</td><td>13(−1)→右24(0)</td><td>否</td><td>13—右24</td></tr>
+<tr><td>3</td><td>37</td><td>13(−2)→24(−1)→37</td><td><b>RR</b>：对 13 以 24 为轴左旋</td><td>24(0) 左13 右37</td></tr>
+<tr><td>4</td><td>90</td><td>90 挂在 37 右，BF：24(−1),37(−1)</td><td>否</td><td>24 左13 右37(右90)</td></tr>
+<tr><td>5</td><td>53</td><td>53&lt;90 且 &gt;37，挂 90 左；37 的 BF=−2、右孩子 90 的 BF=+1 → <b>RL</b>：先对 90 以 53 右旋，再对 37 以 53 左旋</td><td>是：RL 旋转</td><td>最终 <b>24</b> 左13，右53，53 左37、右90</td></tr>
+</tbody></table></div>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">  最终：        24
+              /    \
+            13      53
+                   /  \
+                  37   90</pre>
+<p>成功 ASL：(1×1 + 2×2 + 3×2)/5 = (1+4+6)/5 = 11/5 = 2.2。</p>
+<p><b>示例 B</b>：依次插入 <code>16, 3, 7, 11, 9</code>。</p>
+<ol>
+<li>插 16 → 16；插 3 → 16 左3；插 7 → 16 BF=+2、3 BF=−1 → <b>LR</b>（先对 3 以 7 左旋，再对 16 以 7 右旋）→ 根 <b>7</b>，左 3，右 16。</li>
+<li>插 11 → 11&lt;16 且 &gt;7，挂在 16 左边：7(0) 左3 右16 左11。</li>
+<li>插 9 → 9&lt;11，挂在 11 左边；此时 16 BF=+2、左孩子 11 BF=+1 → <b>LL</b>：对 16 以 11 右旋 → 根 7，左 3、右 11；11 左 9、右 16。</li>
+</ol>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">      7                       7
+     / \                     / \
+    3  16   --LL(16)右旋--&gt;  3  11
+       /                       /  \
+      11                      9   16
+     /
+    9</pre>
+<p><b>示例 C</b>：依次插入 <code>4, 5, 6, 1, 2, 3, 7</code>。</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>步骤</th><th>插入</th><th>失衡/旋转</th><th>树形态（层序）</th></tr></thead><tbody>
+<tr><td>1~2</td><td>4,5</td><td>无</td><td>4 右5</td></tr>
+<tr><td>3</td><td>6</td><td><b>RR at 4</b>：左旋 5</td><td>5 左4 右6</td></tr>
+<tr><td>4</td><td>1</td><td>无</td><td>5 左(4 左1) 右6</td></tr>
+<tr><td>5</td><td>2</td><td><b>LR at 4</b>：先左旋 1，再右旋 4</td><td>5 左2(左1 右4) 右6</td></tr>
+<tr><td>6</td><td>3</td><td><b>LR at 5</b>：先左旋 2，再右旋 5</td><td>根4；左2(1,3)，右5(空,6)</td></tr>
+<tr><td>7</td><td>7</td><td>7 挂 6 右；<b>RR at 5</b>：左旋 6</td><td>根4；左2(1,3)，右6(5,7)（满二叉树）</td></tr>
+</tbody></table></div>
+<p>成功 ASL = (1 + 2×2 + 3×4)/7 = 17/7 ≈ 2.43。</p>
+<h4>最少结点数递推</h4>
+<p>设高度为 $h$ 的 AVL 树最少结点数为 $N_h$（空树高度 0，$N_0=0, N_1=1$）。为了让高度为 $h$、结点尽量少，根的一棵子树高 $h-1$，另一棵高 $h-2$：</p>
+<div class="formula">$$N_h = N_{h-1} + N_{h-2} + 1$$</div>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>h</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr></thead><tbody>
+<tr><td>$N_h$</td><td>0</td><td>1</td><td>2</td><td>4</td><td>7</td><td>12</td><td>20</td><td>33</td><td>54</td><td>88</td><td>143</td></tr>
+</tbody></table></div>
+<div class="formula"><p>真题（2020-2021 填空）：高度为 8 的平衡二叉树结点数至少有 <b>54</b> 个。 <b>⚠️ 易错坑</b>：$N_h$ 是“高度为 $h$ 的最少结点数”，不要与“最多结点数 $2^h-1$”混淆；高度定义有的教材按空树高度 0、单结点高度 1，本题即如此；若按叶层高度 0 计则整体差 1，读题先看高度定义。</p></div>
+<h4>AVL 旋转代码模板（右旋/左旋）</h4>
+<div class="code-slot" data-code="c1"></div>
+<div class="formula"><p>补充：AVL 的变种<b>红黑树</b>只需了解 5 条性质：根黑；外部叶结点黑；红结点的两个孩子都黑（不允许连续红）；每个结点到其所有子孙叶结点的路径上黑结点数相同；查找插入删除均 $O(\log n)$。C++ STL 的 <code>map/set</code>、Linux 内核都在用红黑树。</p></div>
   </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：按学号找宿舍</h3>
-  <div class="analogy">
-    <span class="em">🏠</span>
-    <div class="tx"><b>哈希 = "用学号直接算出宿舍号"。</b><br>
-    · 规则：宿舍号 = 学号 % 100（除留余数）。<br>
-    · 冲突：202415 和 202515 算出来都是 15 号房 —— <b>两个人抢一间</b>。<br>
-    · 解决冲突的办法：<br>
-    &nbsp;&nbsp;<b>线性探测</b>：15 号有人，就看 16、17……（排队往后挪）<br>
-    &nbsp;&nbsp;<b>平方探测</b>：15 有人，试 16（+1²）、14（−1²）、19（+2²）……（跳着找，减少扎堆）<br>
-    &nbsp;&nbsp;<b>拉链法</b>：15 号房里挂一串床位（一个地址挂一条链表）</div>
+</section>`
+  },
+  /* ==================== s7-5 B 树 / B+ 树与红黑树简述 ==================== */
+  "s7-5": {
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>7.3.3 B 树 / B+ 树</h3>
+  <div class="prose">
+<p><b>直觉</b>：数据在磁盘上，二叉排序树每层只存一个关键字，树高就高，访问外存次数多。B 树让一个结点存多个关键字、有多个孩子，树变“矮胖”；所有叶子在同一层，保证平衡。</p>
+<h4>m 阶 B 树定义（必背）</h4>
+<p>一棵 $m$ 阶 B 树满足：</p>
+<ol>
+<li>每个结点最多有 <b>$m$ 棵子树</b>（即最多 $m$ 个孩子），最多 <b>$m-1$ 个关键字</b>；</li>
+<li><b>根结点</b>（若非叶子）至少有 <b>2 棵子树</b>，至少 <b>1 个关键字</b>；</li>
+<li>除根外的非叶结点至少有 <b>$\lceil m/2\rceil$ 棵子树</b>，至少有 <b>$\lceil m/2\rceil-1$ 个关键字</b>；</li>
+<li>关键字在结点内按大小有序排列，且 $n$ 个关键字对应 $n+1$ 棵子树（$k_1&lt;...&lt;k_n$，子树 $pt_0$ 中关键字 $&lt;k_1$，$pt_i$ 中关键字在 $k_i$ 与 $k_{i+1}$ 之间，$pt_n$ 中关键字 $&gt;k_n$）；</li>
+<li>所有叶子（失败结点）都在同一层，并且不带信息（可视为空指针）。</li>
+</ol>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：判断题“m 阶 B 树中每个非终端结点至少有 $m/2$ 棵子树”是<b>错的</b>：根至少 2 棵；非根至少 <b>$\lceil m/2\rceil$</b> 棵；$m$ 为奇数时 $\lceil m/2\rceil=(m+1)/2\ne m/2$。关键字数每结点范围：根 $[1,m-1]$（子树 $[2,m]$）；非根 $[\lceil m/2\rceil-1,m-1]$（子树 $[\lceil m/2\rceil,m]$）。</div></div></div></div>
+<p><b>最少关键字计算（真题）</b>：高度为 2 的 5 阶 B 树最少关键字数？ $m=5,\ \lceil m/2\rceil=3$，非根最少关键字 $3-1=2$，根最少 1 个关键字、2 棵子树；第 2 层有 2 个非根结点，各至少 2 个关键字 → 最少 $1+2\times2=5$ 个（选 A.5）。一般高度为 $h$ 的 $m$ 阶 B 树最少关键字数：$1+2(\lceil m/2\rceil-1)(1+\lceil m/2\rceil+\cdots+\lceil m/2\rceil^{h-2})$。</p>
+<h4>B 树查找</h4>
+<p>从根出发，在结点内比较 key 与 $k_i$：相等成功；小于 $k_1$ 走 $pt_0$；介于 $k_i,k_{i+1}$ 走 $pt_i$；大于 $k_n$ 走 $pt_n$；走到叶结点（空指针）失败。查找时间取决于树高与结点内比较；$N$ 个关键字的 $m$ 阶 B 树最大高度 $h$ 满足 $N+1\ge 2\lceil m/2\rceil^{h-1}$，即</p>
+<div class="formula">$$h\le 1+\log_{\lceil m/2\rceil}\frac{N+1}{2}$$</div>
+<p>查找访问结点数不超过 $O(\log_m N)$（一次查找最多访问 $h$ 个结点）。</p>
+<h4>B 树插入（有空位直接插；满则分裂，可向上传递）</h4>
+<p><b>规则</b>：先像查找一样走到<b>最下层非叶结点</b>；若该结点关键字数 $&lt;m-1$，直接按序插入；若已满（$m-1$ 个），插入后共 $m$ 个，则<b>以中间关键字为界分裂</b>：中间关键字 $k_i$ 上移到双亲结点，左右两半分别成为两个结点；若没有双亲（分裂的是根），新建根、树高加 1。分裂可能沿父链一直传递到根。</p>
+<p><b>示例 1（m=3，逐步）</b>：依次插入 <code>10, 20, 30, 40, 50, 60, 70</code>（3 阶：每结点最多 2 个关键字）。</p>
+<ol>
+<li>插 10 → <code>[10]</code>；插 20 → <code>[10 20]</code>；</li>
+<li>插 30 → <code>[10 20 30]</code> 满溢出，中间 20 上移为新根，左右 <code>[10]</code>、<code>[30]</code>：</li>
+</ol>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">       [20]
+      /    \
+    [10]  [30]</pre>
+<ol>
+<li>插 40 → 走 20 右边，<code>[30 40]</code>；</li>
+<li>插 50 → 走右边 <code>[30 40 50]</code> 溢出，中间 40 上移到根 <code>[20 40]</code>，分裂为 <code>[30]</code>、<code>[50]</code>：</li>
+</ol>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">        [20 40]
+       /   |   \
+    [10] [30] [50]</pre>
+<ol>
+<li>插 60 → 右边 <code>[50 60]</code>；</li>
+<li>插 70 → 右边 <code>[50 60 70]</code> 溢出，中间 60 上移到根，根变成 <code>[20 40 60]</code> 也溢出，中间 40 上移为新根，左右 <code>[20]</code>、<code>[60]</code>：</li>
+</ol>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">            [40]
+          /      \
+       [20]      [60]
+      /    \     /    \
+    [10]  [30] [50]  [70]</pre>
+<div class="formula"><p>此例一次插入 70 导致<b>两层连续分裂</b>，树高由 2 变 3；但“插入一个关键字不一定新建结点，也不一定使树高加 1”（思考题常见）。</p></div>
+<p><b>示例 2（m=5，课件练习）</b>：5 阶 B 树最多 4 个关键字；插入序列 <code>(1,2,6,7,11,4,8,13,10,5,17,9,16,20,3,12,14,18,19,15)</code>。关键分裂点：</p>
+<ul>
+<li>插到 11 时 <code>[1 2 6 7 11]</code> 溢出，中间 6 上移为新根：根 <code>[6]</code>，孩子 <code>[1 2]</code>、<code>[7 11]</code>；</li>
+<li>插 10 时 <code>[7 8 11 13 10]</code> → 排序 <code>[7 8 10 11 13]</code>，中间 10 上移：根 <code>[6 10]</code>，孩子 <code>[1 2 4]</code>、<code>[7 8]</code>、<code>[11 13]</code>（此前已插 4,8,13）；</li>
+<li>插 20 时 <code>[11 13 16 17 20]</code> 溢出，中间 16 上移：根 <code>[6 10 16]</code>；</li>
+<li>插 3 时 <code>[1 2 3 4 5]</code> 溢出，中间 3 上移：根 <code>[3 6 10 16]</code>，孩子 <code>[1 2]</code>、<code>[4 5]</code>、<code>[7 8 9]</code>、<code>[11 13]</code>、<code>[17 20]</code>；</li>
+<li>插 15 时 <code>[11 12 13 14 15]</code> 溢出，中间 13 上移：根 <code>[3 6 10 13 16]</code> 溢出，中间 10 上移为新根：</li>
+</ul>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">最终（5 阶）              [10]
+              /              \
+         [3 6]                [13 16]
+       /    |    \           /    |     \
+     [1 2] [4 5] [7 8 9] [11 12][14 15][17 18 19 20]</pre>
+<p>（逐元素完全一致，已用脚本验证中序为 1..20。）</p>
+<h4>B 树删除（三种情况 + 可向上合并）</h4>
+<p><b>先处理非最下层</b>：若待删关键字不在最下层，为保持“中序有序”，用它<b>左子树的最大关键字</b>（直接前驱）或<b>右子树的最小关键字</b>（直接后继）$k$ 取代它，然后转到子树中删除 $k$（$k$ 一定在最下层），问题转化为删最下层关键字。</p>
+<p><b>删最下层关键字</b>（设最小关键字数 $min=\lceil m/2\rceil-1$）：</p>
+<ol>
+<li>所在结点关键字数 $&gt;min$：<b>直接删除</b>；</li>
+<li>关键字数 $=min$，但相邻兄弟结点关键字数 $&gt;min$：<b>借调</b>（父子交换）——兄弟的最小（或最大）关键字上移到双亲，双亲夹在它与待删结点之间的关键字下移到该结点；</li>
+<li>该结点与相邻兄弟关键字数都 $=min$：<b>合并</b>——删除 key 后，把该结点剩余关键字、双亲中对应的分隔关键字、兄弟结点的关键字合并成一个结点；若导致双亲关键字数不足，继续对双亲按上述规则处理（可能一直合并到根，树高减 1）。</li>
+</ol>
+<p><b>删除示例（m=3，$min=1$）</b>——初始树：</p>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">         [40]
+        /    \
+     [20]    [60]
+    /   \    /   \
+ [10 15][30][50 55][70 80]</pre>
+<ul>
+<li><b>情况 1 直接删 15</b>：叶 <code>[10 15]</code> 有 2 个关键字 $&gt;1$，删后为 <code>[10]</code>，其余不动。</li>
+<li><b>情况 2 借调删 30</b>：叶 <code>[30]</code> 仅 1 个，左兄弟 <code>[10 15]</code> 有 2 个 $&gt;1$。左兄弟最大 15 上移替换父结点中的 20，父结点 20 下移到待删结点 <code>[30]</code> 中变成 <code>[20]</code>：</li>
+</ul>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">删除30前：[40]→左[20]→孩子[10 15],[30]      删除30后：父[15]，左孩子[10]，右孩子[20]</pre>
+<ul>
+<li><b>情况 3 合并删 10</b>（配合变体树：左孩子 <code>[10]</code>、<code>[30]</code> 都只有 1 个关键字）：删 10 后该叶为空，与右兄弟 <code>[30]</code> + 父关键字 20 合并成 <code>[20 30]</code>；父结点 <code>[20]</code> 又变空，不足 $min$，与右兄弟 <code>[60]</code> + 根关键字 40 继续合并成 <code>[40 60]</code>（含孩子 <code>[20 30]</code>、<code>[50 55]</code>、<code>[70 80]</code>），原根空，新根为 <code>[40 60]</code>，<b>树高从 3 降为 2</b>：</li>
+</ul>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">删除前：                删除后：
+       [40]                [40 60]
+      /    \              /   |    \
+   [20]    [60]      [20 30][50 55][70 80]
+  /   \    /   \
+[10] [30][50 55][70 80]</pre>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：借调是“兄弟关键字上移、父关键字下移”，不是直接交换结点；合并时记得把<b>父结点的分隔关键字</b>一起并下来；删除的关键字在非最下层时要先“替换成前驱/后继”再删前驱/后继。</div></div></div></div>
+<h4>B 树 vs B+ 树对比表（必背）</h4>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>对比项</th><th>B 树</th><th>B+ 树</th></tr></thead><tbody>
+<tr><td>$n$ 个关键字对应子树数</td><td>$n+1$ 棵子树（关键字与子树交错）</td><td><b>$n$ 棵子树</b>（每个关键字对应一棵子树）</td></tr>
+<tr><td>关键字存放位置</td><td>每个结点都存关键字，各结点关键字<b>不重复</b></td><td><b>叶子结点包含全部关键字</b>；非叶结点中的关键字是索引，会重复出现在叶子中</td></tr>
+<tr><td>非叶结点内容</td><td>关键字 + 记录地址 + 子树指针</td><td>只存索引关键字 + 子树指针，<b>不含记录存储地址</b></td></tr>
+<tr><td>叶子结点</td><td>失败结点（不带信息）</td><td>包含全部关键字且指针指向记录；所有叶子用指针<b>链成单链表</b></td></tr>
+<tr><td>查找方式</td><td>从根走到某层结点命中即可</td><td>两个头指针：从根开始随机查找时必须<b>走到叶子</b>才算结束；或从最小叶子沿链表顺序查找</td></tr>
+<tr><td>适用场景</td><td>文件索引/数据库索引，兼顾随机查找</td><td>更适合文件索引和<b>范围查询</b>：内部结点小→磁盘读写代价低；任何查找都走根到叶→查询效率稳定；叶子链表方便范围扫描</td></tr>
+</tbody></table></div>
+<div class="formula"><p>判断题高频：B+ 树支持顺序查找（对，叶子链表）；B+ 树所有叶子在同一层（对）；B 树和 B+ 树结点都含关键字（对）；“B+ 树非叶结点也存记录地址”（错）。</p></div>
   </div>
 </section>
 
 <section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：四种冲突处理方法</h3>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>方法</th><th>公式</th><th>特点</th></tr></thead>
-    <tbody>
-      <tr><td><b>线性探测</b></td><td>$H_i=(H(key)+i)\bmod m$</td><td>简单；但会"<b>堆积</b>"（连续占满一片）</td></tr>
-      <tr><td><b>平方探测</b></td><td>$H_i=(H(key)\pm i^2)\bmod m$</td><td>减少堆积；<b>但未必能探测到所有位置</b></td></tr>
-      <tr><td><b>拉链法</b></td><td>同义词挂成链表</td><td>不占别的地址；<b>删除方便</b></td></tr>
-      <tr><td><b>再散列</b></td><td>换一个哈希函数重算</td><td>计算量大，少用</td></tr>
-    </tbody>
-  </table></div>
-  <div class="formula">
-    <div class="lab">哈希函数：除留余数法（考试只用这一种）</div>
-    $$H(key)=key\bmod p,\qquad p\le m\ \text{且}\ p\ \text{为质数}$$
-    <div class="note">$m$ 是表长。取质数是为了<b>让关键字分布更均匀</b>（合数会让某些位重复）。
-    <b>这个 $p$ 后面会决定"失败 ASL 的分母"</b>，务必记住它。</div>
-  </div>
+  <h3 class="mt"><i>📐</i>7.3.4 红黑树（拓展了解，非重点）</h3>
   <div class="prose">
-    <p><b>装填因子</b> $\alpha=\dfrac{n}{m}$（已存元素数 / 表长）。$\alpha$ 越大，冲突越多，ASL 越大。
-    <b>哈希表的 ASL 只与 $\alpha$ 有关，与表长无关</b>——这是"2016-17 判断 9"的考点（原句说"与处理冲突的方法无关"，答案是错）。</p>
+<p>红黑树是 AVL 的变种：① 每个结点红或黑；② 根黑；③ 所有外部叶结点（NULL）黑；④ 红结点的两个孩子都是黑（不允许连续红）；⑤ 任一结点到其所有子孙叶结点的路径上黑结点数相同。查找、插入、删除最坏均为 $O(\log n)$。应用：C++ STL <code>map/set</code>、Java <code>TreeMap/TreeSet</code>、Linux 内核。</p>
   </div>
-  <div class="mnemonic"><b>口诀：</b>「<b>除留余数取质数；线性往后、平方跳、拉链挂串</b>」</div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：构造哈希表（真题步骤）</h3>
-  <div class="sop">
-    <div class="st"><b>按题目给的哈希函数，逐个算 H(key)</b>，写在草稿上。</div>
-    <div class="st"><b>空位就放</b>；<b>冲突就按规则挪</b>（线性 +1,+2…；平方 ±1²,±2²…；拉链挂链表）。</div>
-    <div class="st"><b>每放一个就记下"比较了几次"</b>（探测次数），这是算 ASL 的原始数据。</div>
-    <div class="st"><b>画成表格</b>：地址 0~m−1 一行、关键字一行、比较次数一行。</div>
-  </div>
-  <div class="prose">
-    <p><b>真题演算（2016 春）</b>：关键字 (6,40,23,1,68,33,84,27,42,11,36,53)，H=key%13，线性探测，ht[0..13]。</p>
-    <p class="small">6→6；40→1；23→10；1→1 冲突→2；68→3；33→7；84→6 冲突→7 冲突→8；27→1 冲突→2→3→4；
-    42→3 冲突→4→5；11→11；36→10 冲突→11→12；53→1 冲突→2…→9。</p>
-    <p><b>表</b>：0空，1:40，2:1，3:68，4:27，5:42，6:6，7:33，8:84，9:53，10:23，11:11，12:36，13空</p>
-    <p><b>比较次数</b>：1,2,1,4,3,1,1,3,9,1,1,3（按关键字顺序）→ Σ=30，ASL成功 = 30/12 = <b>2.5</b> ✔ 与官方答案一致</p>
-  </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：线性探测 + 平方探测</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">注意 <code>(h + i) % M</code> 里的取模——<b>线性探测是环形的</b>，走到表尾会绕回 0。
-  这一点在手算时也要照做（2018-19 那题就有绕回）。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：平方探测写成 +1,+2,+3。</b>
-  那是线性探测。平方探测是 <b>±1², ±2², ±3²</b>，即 +1,−1,+4,−4,+9…</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：线性探测不取模。</b>
-  走到表尾要<b>绕回 0</b>（<code>% M</code>），否则会越界。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：以为"哈希表查找一定是 O(1)"。</b>
-  理想情况是 $O(1)$，但有冲突时要探测，实际是 $O(1+\alpha)$ 量级。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 4：把"比较次数"记成"地址"。</b>
-  ASL 要的是<b>比较次数</b>，不是最终存放的地址。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 关键字 {32,13,49,24,38,21,4,12}，H=(key×3)%11，线性探测，表长 11。构造哈希表。</summary>
-    <div class="ex-body">
-      <p>32→96%11=8；13→39%11=6；49→147%11=4；24→72%11=6 冲突→7；38→114%11=4 冲突→5；
-      21→63%11=8 冲突→9；4→12%11=1；12→36%11=3。</p>
-      <p><b>表</b>：0空，1:4，2空，3:12，4:49，5:38，6:13，7:24，8:32，9:21，10空</p>
-      <p class="small muted">这就是 2019-20 综合题 2 的原题（表长 0~10 共 11 个位置）。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s7-8-q1" data-ans="C">
-    <div class="q-head"><span class="qn">1</span><span>采用除留余数法构造哈希函数时，模数 p 通常取（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>任意正整数</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>表长 m 的倍数</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>不大于表长 m 的最大质数</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>2 的幂</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>取质数能让关键字散列更均匀；取 2 的幂或合数会让某些位重复，冲突集中。</div>
-  </div>
-</section>
-`
+</section>`
   },
-
-  /* ==================== 7.9 哈希 ASL ==================== */
-  "s7-9": {
+  /* ==================== s7-6 哈希表构造、冲突处理与 ASL 逐项计算 ==================== */
+  "s7-6": {
     codes: {
-      c1: {
-        name: "asl_hash.c", hl: [5, 9, 14], src: String.raw`/* 成功 ASL：对每个【已存元素】数它被找到需要比较几次，再除以【元素个数 n】 */
-double ASL_Succ(int cmp[], int n) {
-    int s = 0;
-    for (int i = 0; i < n; i++) s += cmp[i];
-    return (double)s / n;              /* ★分母 = 元素个数 */
-}
-
-/* 失败 ASL：对每个【可能的哈希地址】数"要比较几次才能确定它不在表里"，再除以【模数 p】 */
-double ASL_Fail(int HT[], int M, int p) {
-    int s = 0;
-    for (int h = 0; h < p; h++) {      /* ★只遍历 0..p-1 这 p 个入口 */
-        int i = 0;
-        while (HT[(h + i) % M] != 0) i++;   /* 一直比到遇到空位 */
-        s += i + 1;                    /* ★+1 是"最后那次遇到空位的比较" */
+      c1: { name: "searchhash.c", src: String.raw`// 开放定址（线性探测）哈希表查找：ht 为哈希表数组（0..m-1），空单元标记为 NULLKEY
+// 下标约定：table[0..m-1]，H(key)=key % p；返回找到的下标，失败返回 -1
+int SearchHash(KeyType *ht, int m, int p, KeyType key, int *count) {
+    int h0 = key % p;                        // ① 计算初始哈希地址（注意取模 p，不一定是 m）
+    int h = h0;                              // ② 当前探测地址
+    int c = 1;                               // ③ 比较次数计数（第一次比较算 1 次）
+    while (ht[h] != NULLKEY && ht[h] != key) { // ④ 单元非空且不是目标：继续探测
+        h = (h + 1) % m;                     //    线性探测下一个地址（循环绕回）
+        c++;                                 //    比较次数 +1
+        if (h == h0) break;                  //    绕一圈回到起点：说明表满且无 key
     }
-    return (double)s / p;              /* ★★分母 = 模数 p，不是表长 M！ */
-}
-/* 这一条就是全书第一送命题：表长 14、模数 13 时，分母写 13 */`
-      }
+    if (count) *count = c;                   // ⑤ 输出比较次数，供算 ASL 用
+    if (ht[h] == key) return h;              // ⑥ 找到，返回地址
+    return -1;                               // ⑦ 遇到空单元（或绕回）：查找失败
+}` }
     },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>🔥</i>考频雷达：5 套全中，且"失败 ASL"是压轴一问</h3>
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>7.4.1 基本概念与哈希函数构造</h3>
   <div class="prose">
-    <ul>
-      <li><b>2016 春（13 分）</b>：ASL成功 = 30/12 = 2.5；ASL失败 = 91/13 = 7</li>
-      <li><b>2018-19（10 分）</b>：ASL成功 = 16/10 = 1.6；ASL失败 = 35/13</li>
-      <li><b>2019-20（10 分）</b>：ASL成功 = 11/8 = 1.375；ASL失败 = 39/11</li>
-      <li><b>2020-21（10 分）</b>：只问 ASL成功 = 15/8</li>
-    </ul>
-    <p class="small muted"><b>每题都有"成功"这一问，"失败"考了 3 次。</b>而失败那一问的分母，就是全卷最容易丢分的地方。</p>
+<p><b>直觉</b>：哈希表不想“比较”，而是用一个函数 $H(key)$ 直接算出记录该放的地址 $Loc(i)=H(key_i)$。查找时同样算 $H(key)$ 去对应地址取，理想情况下<b>不比较或只比较 1 次，$O(1)$</b>。但不同关键字可能算出同一个地址，这就是<b>冲突</b>；具有相同函数值的两个关键字互称<b>同义词</b>。</p>
+<ul>
+<li><b>哈希函数</b>：把关键字映射为存储地址的转换函数。</li>
+<li><b>哈希表</b>：按哈希思想构造的查找表。</li>
+<li><b>冲突</b>：$key_1\ne key_2$ 但 $H(key_1)=H(key_2)$。冲突不可避免，只能选择好的哈希函数 + 冲突处理方法。</li>
+<li><b>装填因子（负载因子）</b>：$\alpha = \dfrac{n}{m}$（$n$：表中已存记录数；$m$：哈希表长度/槽数）。$\alpha$ 越大表越满，冲突可能性越大，平均查找长度越长。哈希表 ASL 取决于<b>哈希函数、冲突处理方法、装填因子 $\alpha$</b>，不直接取决于 $n$；既不是严格 $O(1)$ 也不是 $O(n)$，平均性能很好。</li>
+</ul>
+<h4>常用哈希函数构造方法</h4>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>方法</th><th>公式/做法</th><th>特点</th></tr></thead><tbody>
+<tr><td><b>直接定址法</b></td><td>$H(key)=a\cdot key+b$（$a,b$ 为常数）</td><td>不会冲突；要求地址连续，空间效率低。例：关键字 <code>{100,300,...,900}</code> 取 $H(key)=key/100$</td></tr>
+<tr><td><b>除留余数法</b>（最常用，必考）</td><td>$H(key)=key\bmod p$，设表长 $m$，取 $p\le m$ 且 $p$ 为<b>质数</b>（或不含小于 20 的质因子）</td><td>计算简单、分布较均匀；$p$ 选得不好冲突多</td></tr>
+<tr><td><b>数字分析法</b></td><td>抽取关键字中分布均匀的若干位</td><td>适合已知关键字集合、位数较多</td></tr>
+<tr><td><b>平方取中法</b></td><td>先算 $key^2$，取中间几位作地址</td><td>关键字各位分布不均时效果较好</td></tr>
+<tr><td><b>折叠法</b></td><td>把关键字分割成位数相同的几段，相加取和作地址</td><td>关键字位数多、无固定分布</td></tr>
+<tr><td><b>随机数法</b></td><td>$H(key)=random(key)$</td><td>关键字长度不等时适用</td></tr>
+</tbody></table></div>
+<p><b>除留余数法选取 $p$ 的原则</b>：$p\le m$ 且为质数，使关键字通过 $H$ 后分布均匀、冲突少。例如 $m=11$ 取 $p=11$；$m=16$ 常取 $p=13$（真题里出现过 $H(key)=key\bmod 13$、表长 14/16 的情况）。</p>
   </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：失败 ASL 到底在数什么？</h3>
-  <div class="analogy">
-    <span class="em">🎯</span>
-    <div class="tx"><b>假设你要找一个"不存在的学号"，会发生什么？</b><br>
-    先算哈希地址（比如算出 6 号房），去 6 号房看：<b>有人，但不是我要的</b> → 按规则看 7 号 → 还是不对 → 看 8 号……<br>
-    <b>直到遇到"空房间"才能确定：这人根本没住进来。</b><br><br>
-    所以"失败 ASL"数的是：<b>从每个可能的入口出发，走到第一个空位要经过几个房间</b>（含最后那个空房间）。</div>
-  </div>
-  <div class="prose">
-    <p><b>关键问题：从哪些入口出发？</b>只有<b>哈希函数能算出来的那些地址</b>。
-    H(key)=key%13 只能算出 0~12，共 <b>13 个入口</b>——所以分母是 13，不是表长 14。</p>
-  </div>
-</section>
-
-<section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：两个 ASL 的对错判据</h3>
-  <div class="formula">
-    <div class="lab">两个分母（全书最贵的一条）</div>
-    $$ASL_{\text{成功}}=\frac{\sum \text{每个元素的比较次数}}{\boxed{n\ (\text{元素个数})}}\qquad
-    ASL_{\text{失败}}=\frac{\sum \text{每个入口的探测次数}}{\boxed{p\ (\text{模数，不是表长！})}}$$
-    <div class="note"><b>铁证（2016 春真题）</b>：H(key)=key%13，哈希表 ht[0..13] —— <b>表长是 14</b>，
-    但官方答案的失败 ASL 写成 $\frac{1+13+12+\cdots+2}{13}=\frac{91}{13}=7$ —— <b>分母 13、共 13 项</b>。</div>
-  </div>
-  <div class="prose">
-    <h4>为什么 13 号单元不参与？</h4>
-    <p>因为 <code>key%13</code> 的结果永远落在 0~12，<b>13 号单元永远不会被直接散列到</b>。
-    它只能被"线性探测绕过来"占用，不是"入口"。<b>失败时要平均的是"入口"，不是"格子"。</b></p>
-  </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>题目给的条件</th><th>ASL成功分母</th><th>ASL失败分母</th></tr></thead>
-    <tbody>
-      <tr><td>H(key)=key%13，表长 14</td><td class="c">12（元素个数）</td><td class="c"><b>13</b>（模数）</td></tr>
-      <tr><td>H=key%7，表长 10</td><td class="c">8</td><td class="c"><b>7</b></td></tr>
-      <tr><td>H=(3key)%11，地址 0~10</td><td class="c">8</td><td class="c"><b>11</b></td></tr>
-      <tr><td>拉链法</td><td class="c">元素个数</td><td class="c">表长 m（每个地址一条链）</td></tr>
-    </tbody>
-  </table></div>
-  <div class="mnemonic"><b>口诀：</b>「<b>成功数人，失败数门</b>」—— 成功按"元素"平均，失败按"入口（模数）"平均</div>
 </section>
 
 <section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：失败 ASL 的完整算法</h3>
-  <div class="sop">
-    <div class="st"><b>先画出最终哈希表</b>（哪些地址有元素、哪些是空）。</div>
-    <div class="st"><b>对每个地址 h = 0 ~ p−1</b>：从 h 开始按探测规则往后数，<b>数到"遇到空位"为止</b>，把这个次数记下来（含最后那次空位比较）。</div>
-    <div class="st"><b>把这 p 个数加起来</b>。</div>
-    <div class="st"><b>除以 p</b>（模数），得到 ASL失败。</div>
-  </div>
+  <h3 class="mt"><i>🧭</i>7.4.2 冲突处理方法与逐步填表</h3>
   <div class="prose">
-    <p><b>真题演算（2018-19）</b>：表为 0空、1:27、2:40、3:3、4:29、5空、6:19、7:33、8:71、9空、10:23、11:11、12:36。</p>
-    <p>逐地址数（线性探测，遇空即停）：</p>
-    <p class="small">h=0：t[0] 空 → 1　　h=1：1,2,3,4,5空 → 5　　h=2：2,3,4,5 → 4　　h=3：3,4,5 → 3　　h=4：4,5 → 2<br>
-    h=5：5 空 → 1　　h=6：6,7,8,9空 → 4　　h=7：7,8,9 → 3　　h=8：8,9 → 2　　h=9：1<br>
-    h=10：10,11,12,0空 → 4　　h=11：11,12,0 → 3　　h=12：12,0 → 2</p>
-    <p>Σ = 1+5+4+3+2+1+4+3+2+1+4+3+2 = <b>35</b> ⇒ ASL失败 = 35/13 ≈ <b>2.69</b> ✔ 与官方答案 35/13 一致</p>
+<h4>① 开放定址法（开地址法）：冲突了就找下一个空地址</h4>
+<div class="formula">$$H_i=(H(key)+d_i)\bmod m,\qquad i=1,2,\dots,m-1$$</div>
+<p>$m$ 为表长，$d_i$ 为增量序列。只要表未填满，一定能找到空地址。</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>探测方式</th><th>增量序列 $d_i$</th><th>特点</th></tr></thead><tbody>
+<tr><td><b>线性探测</b></td><td>$1,2,3,\dots,m-1$（依次看后一个地址）</td><td>简单；表不满必能插入。缺点：<b>二次聚集（堆积）</b>——同义词占后面地址，导致后续非同义词也被迫后移，查找效率下降</td></tr>
+<tr><td><b>二次探测</b></td><td>$1^2,2^2,3^2,\dots$（有的教材写 $1^2,-1^2,2^2,-2^2,\dots$，<b>以题目给定为准</b>）</td><td>减少聚集；通常要求表长 $m$ 为某个 $4k+3$ 的质数（采用正负对称时）</td></tr>
+<tr><td><b>伪随机探测</b></td><td>伪随机数序列</td><td>较随机</td></tr>
+<tr><td><b>再哈希法</b></td><td>冲突时用另一个哈希函数再算地址，直到不冲突</td><td>不易产生聚集，但计算量增加</td></tr>
+</tbody></table></div>
+<p><b>线性探测填表手算步骤</b>（模板）：</p>
+<ol>
+<li>依次取关键字 $key$，算初始地址 $h=H(key)$，准备计数器 $c=1$；</li>
+<li>若 <code>table[h]</code> 空，放入，记该关键字比较次数 $c$；</li>
+<li>若被占且不等于 key，$h=(h+1)\bmod m$，$c++$，重复直到找到空位；</li>
+<li>全部填完后画表：<code>地址 0..m-1 | 关键字 | 成功比较次数</code>；每个关键字插入时的探测次数 = 查找成功时的比较次数（等于它离初始地址的移动步数+1）。</li>
+</ol>
+<p><b>线性探测删除问题（必考简答/选择）</b>：开地址法删除关键字时<b>不能直接把该单元清空</b>！否则会截断后面“探测链”，使本应探测经过该单元的查找提前遇到空单元而误判失败。正确做法是：</p>
+<ul>
+<li><b>懒惰删除/逻辑删除</b>：在被删位置放一个特殊标记（<b>墓碑 tombstone</b>，如 <code>DELETED</code> 状态），查找时遇到墓碑<b>继续往后探测</b>，遇到真正的 <code>EMPTY</code> 才失败；插入时可以复用墓碑位置（或记录首次墓碑位置）；</li>
+<li>或者删除后把后面的同簇元素依次重新哈希/搬移（实现较麻烦）。</li>
+</ul>
+<p>例：线性探测表中原表 <code>... [地址3]=24(初始地址1), [地址2]=27,...</code> 若删除地址1的14后直接置空，查找27（$H(27)=1$）会先在地址1看到空而误判不存在；留墓碑则可继续探到27。</p>
+<h4>② 链地址法（拉链法）：</h4>
+<ul>
+<li>设 $m$ 个桶（数组 <code>head[0..m-1]</code>），所有哈希地址相同的关键字链成一个单链表；新结点可前插或尾插。</li>
+<li>优点：非同义词不会冲突（不会争夺别的桶），<b>无聚集现象</b>；链表结点动态申请，适合表长不确定；删除方便（直接删链上结点，不影响其它链）。</li>
+<li>缺点：需要额外指针域；查找时需要沿链表比较。</li>
+<li>查找过程：算 $H(key)$ 找到桶，沿链表顺序比较，遇到 NULL 失败。</li>
+</ul>
+<h4>③ 哈希表查找流程与代码</h4>
+<div class="code-slot" data-code="c1"></div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：<b>初始地址用 $H(key)=key\bmod p$，线性探测移动和取表长用 $\bmod m$</b>，两者可能不同（如 $p=13,m=14/16$）；算 ASL 失败时，起点只能取哈希函数可能产生的初始地址（$0..p-1$），不是所有 $0..m-1$。若题目表长和模数相同则无此问题。</div></div></div></div>
   </div>
 </section>
 
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：两个分母的对比</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">把 <code>ASL_Fail</code> 里那个 <code>p</code> 记住：<b>它是模数，不是 <code>M</code>（表长）</b>。
-  代码里两个变量故意分开命名，就是为了提醒这件事。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑（这一节全是坑）</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：失败 ASL 除以表长。</b>
-  <b>全书第一送命题。</b>2016 春表长 14、模数 13，官方答案分母是 13。除以 14 就全错。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：数到最后"有元素"就停。</b>
-  必须数到<b>遇到空位</b>——空位才是"确定没有"的证据。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：忘了最后那次"遇到空位"的比较。</b>
-  比如 h=0 本身就是空，答案是 <b>1</b>（不是 0）。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 4：成功 ASL 除以表长。</b>
-  成功只对"已有的元素"平均，分母是<b>元素个数</b>（2019-20 是 8，不是 11）。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 5：线性探测绕回时忘了继续数。</b>
-  h=10 在 13 个格子的表里会走到 12 再绕到 0——<b>绕回也要算</b>，这正是 2018-19 那道题 h=10 得 4 的原因。</div></div>
+<section class="mod" data-k="sop">
+  <h3 class="mt"><i>🧭</i>7.4.3 ASL 成功/失败逐项计算模板（3 个以上完整示例）</h3>
+  <div class="prose">
+<p><b>统一模板</b>：</p>
+<ol>
+<li><b>画表</b>：列出地址 $0..m-1$（或 $0..p-1$），逐个关键字用指定哈希函数+冲突处理填表，记录每个关键字的<b>成功比较次数</b>；</li>
+<li><b>算成功 ASL</b>：</li>
+</ol>
+<div class="formula">$$ASL_{succ}=\frac{\sum_{key\in 表} C_{succ}(key)}{n}$$</div>
+<p>其中 $n$ 是关键字个数（不是表长 $m$）。</p>
+<ol>
+<li><b>算失败 ASL</b>：<br>• <b>开放定址（线性/二次探测）</b>：对<b>每个可能的初始哈希地址</b> $h_0$，从 $h_0$ 开始按同样探测序列走，直到遇到<b>空单元</b>为止，数一共探测了几个单元（空单元本身也算 1 次比较）；把所有 $h_0$ 的次数加起来 ÷ 初始地址个数（通常为 $p$ 或 $m$）。<br>• <b>链地址</b>：对每个桶，查找失败要比较整条链（以及最后的空指针，按教材口径为 <code>链长+1</code>），求和 ÷ 桶数 $m$。<br>• <b>折半/BST</b>：失败位置是 $n+1$ 个空指针/外部结点，逐个数每个失败位置比较了几次，求和 ÷ $(n+1)$。</li>
+</ol>
+<div class="formula"><p><b>关键区别表</b>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>结构</th><th>成功 ASL 分母</th><th>失败 ASL 分母</th><th>失败比较次数怎么数</th></tr></thead><tbody>
+<tr><td>顺序查找（带哨兵）</td><td>$n$</td><td>失败 $n+1$（不带哨兵口径 $n$）</td><td>$n+1$ 次或 $n$ 次</td></tr>
+<tr><td>折半查找</td><td>$n$</td><td>$n+1$</td><td>走到方形外部结点的路径上内部结点数</td></tr>
+<tr><td>BST</td><td>$n$</td><td>$n+1$</td><td>走到空指针路径上的结点数</td></tr>
+<tr><td>哈希（开放定址）</td><td>$n$</td><td>初始哈希地址个数（$p$ 或 $m$）</td><td>探测到第一个空单元的次数（含空单元）</td></tr>
+<tr><td>哈希（链地址）</td><td>$n$</td><td>桶数 $m$</td><td>沿链比较到 NULL 的次数（教材口径链长+1）</td></tr>
+</tbody></table></div></div>
+<h4>示例 1（线性探测，2019-2020 真题）：$H(key)=(key\times3)\bmod 11$，表长 $m=11$，地址 $0\sim10$</h4>
+<p>关键字依次为 <code>{32, 13, 49, 24, 38, 21, 4, 12}</code>，用<b>线性探测</b>解决冲突。</p>
+<p><b>逐步填表</b>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>关键字</th><th>初始地址 $H(k)$</th><th>冲突/探测过程</th><th>最终地址</th><th>成功比较次数</th></tr></thead><tbody>
+<tr><td>32</td><td>$96\bmod11=8$</td><td>8 空，直接放</td><td>8</td><td>1</td></tr>
+<tr><td>13</td><td>$39\bmod11=6$</td><td>6 空，直接放</td><td>6</td><td>1</td></tr>
+<tr><td>49</td><td>$147\bmod11=4$</td><td>4 空，直接放</td><td>4</td><td>1</td></tr>
+<tr><td>24</td><td>$72\bmod11=6$</td><td>6 被 13 占→7 空</td><td>7</td><td>2</td></tr>
+<tr><td>38</td><td>$114\bmod11=4$</td><td>4 被 49 占→5 空</td><td>5</td><td>2</td></tr>
+<tr><td>21</td><td>$63\bmod11=8$</td><td>8 被 32 占→9 空</td><td>9</td><td>2</td></tr>
+<tr><td>4</td><td>$12\bmod11=1$</td><td>1 空</td><td>1</td><td>1</td></tr>
+<tr><td>12</td><td>$36\bmod11=3$</td><td>3 空</td><td>3</td><td>1</td></tr>
+</tbody></table></div>
+<p><b>哈希表</b>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>地址</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr></thead><tbody>
+<tr><td>关键字</td><td>空</td><td>4</td><td>空</td><td>12</td><td>49</td><td>38</td><td>13</td><td>24</td><td>32</td><td>21</td><td>空</td></tr>
+<tr><td>成功比较次数</td><td>—</td><td>1</td><td>—</td><td>1</td><td>1</td><td>2</td><td>1</td><td>2</td><td>1</td><td>2</td><td>—</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>查找成功 ASL</b>：</li>
+</ul>
+<div class="formula">$$ASL_{succ}=\frac{1+1+1+2+1+2+1+2}{8}=\frac{11}{8}=1.375$$</div>
+<ul>
+<li><b>查找失败 ASL</b>：对每个初始地址 $0\sim10$ 从该地址开始往后探测直到空单元：</li>
+</ul>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>初始地址</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr></thead><tbody>
+<tr><td>探测经过的单元</td><td>0</td><td>1→2</td><td>2</td><td>3→4→5→6→7→8→9→10</td><td>4→5→6→7→8→9→10</td><td>5→6→7→8→9→10</td><td>6→7→8→9→10</td><td>7→8→9→10</td><td>8→9→10</td><td>9→10</td><td>10</td></tr>
+<tr><td>失败比较次数</td><td>1</td><td>2</td><td>1</td><td>8</td><td>7</td><td>6</td><td>5</td><td>4</td><td>3</td><td>2</td><td>1</td></tr>
+</tbody></table></div>
+<div class="formula">$$ASL_{fail}=\frac{1+2+1+8+7+6+5+4+3+2+1}{11}=\frac{40}{11}\approx3.636$$</div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 真题答案勘误说明</b>：2019-2020 真题参考答案表中“不成功比较次数”一行就是 <code>1,2,1,8,7,6,5,4,3,2,1</code>，但后面写成 $39/11=3.545$，逐项相加实际是 <b>40</b>，应为 $40/11$；同题在教材习题答案（第 7 题）中也给出 $40/11$。考试时按表逐项相加，不要照抄错误总分；若答题卡遇到原题可写 $40/11$ 并注明逐项和为 40（若按原卷给分口径可能仍认 39，注意保留计算过程）。</div></div></div></div>
+<h4>示例 2（线性探测，表长大于模数）：$H(key)=key\bmod 13$，表长 $m=14$（地址 $0\sim13$）</h4>
+<p>关键字（2016 春 / 2016-2017 真题）：<code>{6, 40, 23, 1, 68, 33, 84, 27, 42, 11, 36, 53}</code>，线性探测。</p>
+<p><b>逐步填表</b>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>关键字</th><th>$H(k)=k\bmod13$</th><th>探测过程</th><th>最终地址</th><th>成功次数</th></tr></thead><tbody>
+<tr><td>6</td><td>6</td><td>6 空</td><td>6</td><td>1</td></tr>
+<tr><td>40</td><td>1</td><td>1 空</td><td>1</td><td>1</td></tr>
+<tr><td>23</td><td>10</td><td>10 空</td><td>10</td><td>1</td></tr>
+<tr><td>1</td><td>1</td><td>1 占(40)→2 空</td><td>2</td><td>2</td></tr>
+<tr><td>68</td><td>3</td><td>3 空</td><td>3</td><td>1</td></tr>
+<tr><td>33</td><td>7</td><td>7 空</td><td>7</td><td>1</td></tr>
+<tr><td>84</td><td>6</td><td>6 占(6)→7 占(33)→8 空</td><td>8</td><td>3</td></tr>
+<tr><td>27</td><td>1</td><td>1→2→3→4 空（连续冲突 3 次）</td><td>4</td><td>4</td></tr>
+<tr><td>42</td><td>3</td><td>3 占(68)→4 占(27)→5 空</td><td>5</td><td>3</td></tr>
+<tr><td>11</td><td>11</td><td>11 空</td><td>11</td><td>1</td></tr>
+<tr><td>36</td><td>10</td><td>10 占(23)→11 占(11)→12 空</td><td>12</td><td>3</td></tr>
+<tr><td>53</td><td>1</td><td>1→2→3→4→5→6→7→8→9 空（8 次冲突，比较 9 次）</td><td>9</td><td>9</td></tr>
+</tbody></table></div>
+<p><b>表</b>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>地址</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>13</th></tr></thead><tbody>
+<tr><td>关键字</td><td>空</td><td>40</td><td>1</td><td>68</td><td>27</td><td>42</td><td>6</td><td>33</td><td>84</td><td>53</td><td>23</td><td>11</td><td>36</td><td>空</td></tr>
+<tr><td>成功次数</td><td>—</td><td>1</td><td>2</td><td>1</td><td>4</td><td>3</td><td>1</td><td>1</td><td>3</td><td>9</td><td>1</td><td>1</td><td>3</td><td>—</td></tr>
+</tbody></table></div>
+<div class="formula">$$ASL_{succ}=\frac{1+2+1+4+3+1+1+3+9+1+1+3}{12}=\frac{30}{12}=2.5$$</div>
+<p><b>失败 ASL</b>：注意哈希函数 $H=key\bmod13$ 只能产生初始地址 $0\sim12$（<b>分母是 13 不是表长 14</b>！）。 从 $h_0=0$：地址 0 为空，探测 1 次即失败。从 $h_0=1$ 开始：地址 1~12 都有关键字，需一直探测到地址 13 为空，共比较 13 次。之后起点每后移一位，需要探测的单元少 1 个，依次为 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2 次。</p>
+<div class="formula">$$C_{fail}(h_0=0..12)=(1,13,12,11,10,9,8,7,6,5,4,3,2)$$</div>
+<div class="formula">$$ASL_{fail}=\frac{1+13+12+11+10+9+8+7+6+5+4+3+2}{13}=\frac{91}{13}=7$$</div>
+<p>（与 2016 春真题参考答案一致。）</p>
+<h4>示例 3（二次探测）：$H(key)=key\bmod7$，表长 $m=10$，$d_i=1^2,2^2,3^2,\dots$</h4>
+<p>关键字（2020-2021 真题 / 教材习题）：<code>{9, 1, 23, 14, 55, 20, 84, 27}</code>，用<b>平方探测再散列</b>（本题增量取正平方 $1^2,2^2,3^2,\dots$）。</p>
+<p><b>逐步填表</b>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>关键字</th><th>$H(k)$</th><th>探测过程</th><th>最终地址</th><th>成功次数</th></tr></thead><tbody>
+<tr><td>9</td><td>$9\bmod7=2$</td><td>2 空</td><td>2</td><td>1</td></tr>
+<tr><td>1</td><td>1</td><td>1 空</td><td>1</td><td>1</td></tr>
+<tr><td>23</td><td>$23\bmod7=2$</td><td>2 占(9)→$(2+1^2)\bmod10=3$ 空</td><td>3</td><td>2</td></tr>
+<tr><td>14</td><td>0</td><td>0 空</td><td>0</td><td>1</td></tr>
+<tr><td>55</td><td>$55\bmod7=6$</td><td>6 空</td><td>6</td><td>1</td></tr>
+<tr><td>20</td><td>6</td><td>6 占(55)→7 空</td><td>7</td><td>2</td></tr>
+<tr><td>84</td><td>$84\bmod7=0$</td><td>0 占(14)→$0+1=1$ 占(1)→$0+4=4$ 空</td><td>4</td><td>3</td></tr>
+<tr><td>27</td><td>$27\bmod7=6$</td><td>6 占(55)→$6+1=7$ 占(20)→$6+4=0$ 占(14)→$6+9=15\bmod10=5$ 空</td><td>5</td><td>4</td></tr>
+</tbody></table></div>
+<p><b>表</b>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>地址</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th></tr></thead><tbody>
+<tr><td>关键字</td><td>14</td><td>1</td><td>9</td><td>23</td><td>84</td><td>27</td><td>55</td><td>20</td><td>空</td><td>空</td></tr>
+<tr><td>成功次数</td><td>1</td><td>1</td><td>1</td><td>2</td><td>3</td><td>4</td><td>1</td><td>2</td><td>—</td><td>—</td></tr>
+</tbody></table></div>
+<div class="formula">$$ASL_{succ}=\frac{1+1+1+2+3+4+1+2}{8}=\frac{15}{8}=1.875$$</div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：二次探测的增量序列有两种写法：① 正平方 $1^2,2^2,3^2,\dots$（本题及习题答案口径）；② 正负交替 $+1^2,-1^2,+2^2,-2^2,\dots$（部分教材/课件例，如 $H(3)=3$ 冲突→4→2）。<b>题目给哪种就用哪种</b>，结果不同。若本题用正负交替，27 会在 5 之前先探到 $6-4=2$ 等不同位置，ASL 也不同。</div></div></div></div>
+<h4>示例 4（链地址法）：$H(key)=key\bmod13$，表长 $m=16$</h4>
+<p>关键字（课件例）：<code>{19, 14, 23, 1, 68, 20, 84, 27, 55, 11, 10, 79}</code>。</p>
+<p><b>逐个入桶</b>（尾插，链表顺序为插入顺序）：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>桶地址</th><th>关键字链</th><th>链长</th></tr></thead><tbody>
+<tr><td>0</td><td>空</td><td>0</td></tr>
+<tr><td>1</td><td>14 → 1 → 27 → 79</td><td>4</td></tr>
+<tr><td>2</td><td>空</td><td>0</td></tr>
+<tr><td>3</td><td>68 → 55</td><td>2</td></tr>
+<tr><td>4</td><td>空</td><td>0</td></tr>
+<tr><td>5</td><td>空</td><td>0</td></tr>
+<tr><td>6</td><td>19 → 84</td><td>2</td></tr>
+<tr><td>7</td><td>20</td><td>1</td></tr>
+<tr><td>8</td><td>空</td><td>0</td></tr>
+<tr><td>9</td><td>空</td><td>0</td></tr>
+<tr><td>10</td><td>23 → 10</td><td>2</td></tr>
+<tr><td>11</td><td>11</td><td>1</td></tr>
+<tr><td>12~15</td><td>空</td><td>0</td></tr>
+</tbody></table></div>
+<p>验证：$19\bmod13=6,14\to1,23\to10,1\to1,68\to3,20\to7,84\to6,27\to1,55\to3,11\to11,10\to10,79\to1$。</p>
+<p><b>成功 ASL</b>：链上第 1 个结点比较 1 次，第 2 个比较 2 次……</p>
+<ul>
+<li>位于链第 1 位的关键字：14, 68, 19, 20, 23, 11 共 6 个 → 6 次；</li>
+<li>第 2 位：1, 55, 84, 10 共 4 个 → $2\times4=8$ 次；</li>
+<li>第 3 位：27 共 1 个 → 3 次；</li>
+<li>第 4 位：79 共 1 个 → 4 次。</li>
+</ul>
+<div class="formula">$$ASL_{succ}=\frac{1\times6+2\times4+3\times1+4\times1}{12}=\frac{21}{12}=1.75$$</div>
+<p>（与课件答案一致。）</p>
+<p><b>失败 ASL（教材口径）</b>：对每个桶，失败需把链上结点都比较完并判断空指针，即每个桶耗时 $len_i+1$：</p>
+<div class="formula">$$ASL_{fail}=\frac{\sum_{i=0}^{15}(len_i+1)}{16}=\frac{(0+1)\times10+(4+1)+(2+1)+(2+1)+(1+1)+(2+1)+(1+1)}{16}=\frac{10+5+3+3+2+3+2}{16}=\frac{28}{16}=1.75$$</div>
+<div class="formula"><p>有的教材对链地址法只统计关键字比较次数（不算最后的 NULL 判定），则失败 ASL $=\frac{\sum len_i}{16}=\frac{12}{16}=0.75$。考试按题目/教材口径：严蔚敏教材通常按“比较到空指针”计；若只问成功 ASL（真题多只问成功），不受影响。</p></div>
+<h4>示例 5（线性探测，教材习题/真题简表）：$H(key)=key\bmod13$，表长 $m=13$（2018-2019 真题）</h4>
+<p>关键字 <code>{19, 27, 23, 40, 3, 33, 71, 29, 11, 36}</code>。</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>地址</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th></tr></thead><tbody>
+<tr><td>关键字</td><td>空</td><td>27</td><td>40</td><td>3</td><td>29</td><td>空</td><td>19</td><td>33</td><td>71</td><td>空</td><td>23</td><td>11</td><td>36</td></tr>
+<tr><td>成功次数</td><td>—</td><td>1</td><td>2</td><td>1</td><td>2</td><td>—</td><td>1</td><td>1</td><td>3</td><td>—</td><td>1</td><td>1</td><td>3</td></tr>
+</tbody></table></div>
+<div class="formula">$$ASL_{succ}=\frac{1+2+1+2+1+1+3+1+1+3}{10}=\frac{16}{10}=1.6$$</div>
+<p>失败：$C_{fail}(0..12)=(1,5,4,3,2,1,4,3,2,1,4,3,2)$，$\sum=35$，$ASL_{fail}=\frac{35}{13}\approx2.69$。（与 2018-2019 真题参考答案一致。）</p>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 哈希易错坑汇总</b>：</div></div>
+<ol>
+<li>成功 ASL 的分母是<b>关键字个数 $n$</b>，不是表长 $m$；失败 ASL 的分母是<b>可能的初始哈希地址数</b>（常为模数 $p$，不一定等于表长 $m$）。</li>
+<li>线性探测移动时对 $m$ 取模，起始地址用 $H(key)$（可能是 $\bmod p$）。</li>
+<li>同一关键字比较次数 = 1 + 冲突移动的次数；失败计数要包括最后遇到的那个空单元。</li>
+<li>链地址法成功 ASL 按“结点在链中的位置”加权求和，不是按链长简单平均。</li>
+<li>哈希表删除不能直接置空，要留<b>墓碑/懒惰删除</b>。</li>
+</ol></div></div>
+  </div>
+</section>`
+  },
+  /* ==================== s7-7 考前 3 分钟速记与自测 ==================== */
+  "s7-7": {
+    html: String.raw`<section class="mod" data-k="ref">
+  <h3 class="mt"><i>🎯</i>7.5 第 7 章 🎯 考前 3 分钟速记</h3>
+  <div class="prose">
+<ol>
+<li>$ASL=\sum P_iC_i$；成功分母 $n$，失败分母：折半/BST 是 $n+1$，顺序查找带哨兵 $n+1$（不带哨兵 $n$），哈希开放定址是初始地址数 $p$（或 $m$）。</li>
+<li>顺序查找成功 $\frac{n+1}{2}$，带哨兵失败 $n+1$；链表只能用顺序查找。</li>
+<li>折半前提：<b>有序 + 顺序存储</b>；<code>mid=⌊(low+high)/2⌋</code> 向下取整；$d=\lfloor\log_2 n\rfloor+1$；成功判定树结点在第几层就比较几次；失败外部结点 $n+1$ 个；$ASL_{succ}\approx\log_2(n+1)-1$。</li>
+<li>分块：块间有序块内无序，$ASL=L_b+L_w$，先查索引表再查块内。</li>
+<li>BST：左&lt;根&lt;右，<b>中序递增</b>；插入一定成叶子；删除三情况（叶/单孩子/两孩子用中序前驱或后继顶替）；形态随插入次序变化，可退化成单支树，最坏 $\frac{n+1}{2}$。</li>
+<li>AVL：BF=左高−右高∈{-1,0,1}；LL 右旋、RR 左旋、LR 先左后右、RL 先右后左；最少结点 $N_h=N_{h-1}+N_{h-2}+1$（0,1,2,4,7,12,20,33,54…）。</li>
+<li>m 阶 B 树：最多 $m$ 子、$m-1$ 关键字；根至少 2 子/1 关键字；非根至少 $\lceil m/2\rceil$ 子、$\lceil m/2\rceil-1$ 关键字；插入满则中间关键字上移分裂；删除不足则借调（父下兄上）或合并（父关键字一起并下）。</li>
+<li>B+ 树：$n$ 关键字对应 $n$ 棵子树；叶子含全部关键字并链成单链表；非叶只做索引不含记录地址；查找必须走到叶；适合范围查询。</li>
+<li>哈希：除留余数 $H(key)=key\bmod p$，$p\le m$ 且质数；线性探测会堆积，二次探测减少堆积，链地址无堆积；删除用墓碑；$\alpha=n/m$。</li>
+<li>哈希 ASL 只与哈希函数、冲突处理、$\alpha$ 有关；平均 $O(1)$ 但不是严格 $O(1)$。</li>
+</ol>
+  </div>
 </section>
 
 <section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题（真题原题）</h3>
-  <details class="ex"><summary>例 1 ｜ 2016 春：12 个关键字、H=key%13、ht[0..13]、线性探测。求 ASL成功 与 ASL失败。</summary>
-    <div class="ex-body">
-      <p>比较次数（6,40,23,1,68,33,84,27,42,11,36,53）：1,1,1,2,1,1,3,4,3,1,3,9 ——<b>注意按关键字原序</b>。</p>
-      <p>Σ = 30 ⇒ ASL成功 = 30/12 = <b>2.5</b>。</p>
-      <p>失败：13 个入口，逐个数到空位：(1,13,12,11,10,9,8,7,6,5,4,3,2) ⇒ Σ = 91 ⇒ ASL失败 = 91/13 = <b>7</b>。</p>
-      <p class="small muted">这就是"分母 13 不是 14"的铁证。若除以 14 得 6.5，<b>判 0 分</b>。</p>
-    </div>
-  </details>
-  <details class="ex"><summary>例 2 ｜ 2020-21：8 个关键字、H=key%7、表长 10、平方探测。求 ASL成功。</summary>
-    <div class="ex-body">
-      <p>表：0:14、1:1、2:9、3:23、4:84、6:55、7:20、9:27。</p>
-      <p>比较次数：14:1、1:1、9:1、23:2、84:3、27:4、55:1、20:2 ⇒ Σ = <b>15</b>，ASL成功 = 15/8 = <b>1.875</b>。</p>
-      <p class="small muted">官方答案写 15/8 ✔。平方探测要注意 27 走了 6→7→0→9 共 4 次。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s7-9-q1" data-ans="B">
-    <div class="q-head"><span class="qn">1</span><span>哈希函数 H(key)=key%13，哈希表长度为 14（ht[0..13]），线性探测处理冲突。则计算<b>查找失败</b>的平均查找长度时，分母应为（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>14（表长）</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>13（模数）</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>12（元素个数）</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>15</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>哈希函数只能算出 0~12 这 <b>13 个入口</b>，13 号单元不是入口，不该平摊。
-    <b>2016 春真题的官方答案就是 91/13 = 7。</b>这是全书最容易丢分的 3 分。</div>
+  <h3 class="mt"><i>🧪</i>7.6 第 7 章 🧪 自测题（附答案与简解）</h3>
+  <div class="quiz" data-q="s7-7-q1" data-ans="D">
+  <div class="q-head"><span class="qn">1</span><span>【选择】适用于折半查找的表的存储方式及元素排列要求为（ ）。</span></div>
+
+  <div class="q-opts">
+    <button class="q-opt" data-k="A"><span class="k">A</span><span>链接存储、元素无序</span></button>
+    <button class="q-opt" data-k="B"><span class="k">B</span><span>链接存储、元素有序</span></button>
+    <button class="q-opt" data-k="C"><span class="k">C</span><span>顺序存储、元素无序</span></button>
+    <button class="q-opt" data-k="D"><span class="k">D</span><span>顺序存储、元素有序</span></button>
   </div>
-</section>
+  <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
+  <div class="q-exp"><b>解析：</b>折半必须能随机访问且有序。（2019-2020 真题原题）</div>
+</div>
+<div class="quiz" data-q="s7-7-q2" data-ans="A">
+  <div class="q-head"><span class="qn">2</span><span>【选择】在有序表 <code>{4,6,10,12,20,30,50,70,88,100}</code> 中折半查找元素 58，依次比较的元素是（ ）。</span></div>
 
-<section class="mod" data-k="ref">
-  <h3 class="mt"><i>🔗</i>关联往年真题</h3>
-  <a class="examref" href="#/exam/2016spring"><span class="yr">2016春</span><span class="qt">计算 1（13 分）：成功 2.5、失败 91/13=7（分母 13 的铁证）</span><span class="ar">→</span></a>
-  <a class="examref" href="#/exam/2018_2019"><span class="yr">2018-19</span><span class="qt">综合 1（10 分）：成功 1.6、失败 35/13</span><span class="ar">→</span></a>
-  <a class="examref" href="#/exam/2019_2020"><span class="yr">2019-20</span><span class="qt">综合 2（10 分）：成功 1.375、失败 39/11</span><span class="ar">→</span></a>
-  <a class="examref" href="#/exam/2020_2021"><span class="yr">2020-21</span><span class="qt">综合 2（10 分）：平方探测、成功 15/8</span><span class="ar">→</span></a>
-</section>
-`
+  <div class="q-opts">
+    <button class="q-opt" data-k="A"><span class="k">A</span><span>20,70,30,50</span></button>
+    <button class="q-opt" data-k="B"><span class="k">B</span><span>30,88,70,50</span></button>
+    <button class="q-opt" data-k="C"><span class="k">C</span><span>20,50</span></button>
+    <button class="q-opt" data-k="D"><span class="k">D</span><span>30,88,50</span></button>
+  </div>
+  <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
+  <div class="q-exp"><b>解析：</b>$mid_1=⌊(1+10)/2⌋=5→20$，58&gt;20 查 <code>[6,10]</code>；$mid=8→70$；58&lt;70 查 <code>[6,7]</code>；$mid=6→30$；58&gt;30 查 <code>[7,7]</code>；$mid=7→50$；58&gt;50 → <code>low=8&gt;high=7</code> 失败。（2019-2020、2020-2021 真题）</div>
+</div>
+<details class="ex"><summary>第 3 题（填空） ｜ 对 22 个记录的有序表作折半查找，查找失败时<b>至少</b>比较（ ）次关键字；对 18 个元素的有序顺序表查第 15 个元素，需比较（ ）次。</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p><b>答案 4；4</b>。22 个记录判定树深度 $d=\lfloor\log_2 22\rfloor+1=5$，失败在深度 4 或 5 的外部结点，至少 4 次；n=18 查第 15 个元素：比较下标 9(值9)、14、16、15，共 4 次（模拟验证：9,14,16,15）。</p>
+  </div>
+</details>
+<details class="ex"><summary>第 4 题（手算） ｜ 依次插入 <code>50, 30, 70, 20, 40, 60, 80, 35, 45</code> 构造二叉排序树，画出最终树，求等概率查找成功 ASL；并写出查找 45 的比较序列。</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p>树：根 50；左 30（左20，右40（左35，右45））；右 70（左60，右80）。层数：50 第1层；30,70 第2层；20,40,60,80 第3层；35,45 第4层。$ASL=\frac{1+2\times2+4\times3+2\times4}{9}=\frac{25}{9}\approx2.78$。查 45：<code>50 → 30 → 40 → 45</code>，比较 4 次成功。</p>
+  </div>
+</details>
+<details class="ex"><summary>第 5 题（填空/画图） ｜ 依次插入 <code>13, 24, 37, 90, 53</code> 构造 AVL 树，写出每次旋转类型及最终根；高度为 7 的 AVL 树最少有几个结点？</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p>插入 37 后 <b>RR</b>（对 13 左旋，根变 24）；插入 53 后 <b>RL</b>（先对 90 右旋，再对 37 左旋）；最终根 <b>24</b>，左 13，右 53（53 左 37、右 90）。高度 7 最少结点 $N_7=33$（递推 0,1,2,4,7,12,20,33）。</p>
+  </div>
+</details>
+<details class="ex"><summary>第 6 题（手算） ｜ 关键字序列 <code>{6,40,23,1,68,33,84,27,42,11,36,53}</code>，哈希函数 $H(key)=key\bmod13$，哈希表地址 $0\sim13$，线性探测解决冲突。构造哈希表并求 $ASL_{succ}$ 与 $ASL_{failsucc}$。</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p>表见 7.4.3 示例 2：地址 1:40(1),2:1(2),3:68(1),4:27(4),5:42(3),6:6(1),7:33(1),8:84(3),9:53(9),10:23(1),11:11(1),12:36(3)；$ASL_{succ}=30/12=2.5$；$ASL_{fail}=(1+13+12+\dots+2)/13=91/13=7$。</p>
+  </div>
+</details>
+<div class="quiz" data-q="s7-7-q3" data-ans="D">
+  <div class="q-head"><span class="qn">7</span><span>【选择/简答】关于 m 阶 B 树，下列说法错误的是（ ）。</span></div>
+
+  <div class="q-opts">
+    <button class="q-opt" data-k="A"><span class="k">A</span><span>根结点至少有两棵子树（若非叶）</span></button>
+    <button class="q-opt" data-k="B"><span class="k">B</span><span>每个非叶结点至少有 $\lceil m/2\rceil$ 棵子树（除根）</span></button>
+    <button class="q-opt" data-k="C"><span class="k">C</span><span>每个结点最多有 $m$ 棵子树</span></button>
+    <button class="q-opt" data-k="D"><span class="k">D</span><span>所有叶子结点可以在不同层</span></button>
+  </div>
+  <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
+  <div class="q-exp"><b>解析：</b>B 树所有叶子在同一层。高度为 2 的 5 阶 B 树最少关键字数 $=1+2\times(3-1)=5$。</div>
+</div>
+<details class="ex"><summary>第 8 题（代码） ｜ 写出折半查找的递归算法，并说明下标约定与时间复杂度。</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p>见 7.2.2 的 <code>Search_Bin_Rec</code>（<code>R[1..n]</code>，闭区间 <code>[low,high]</code>，<code>mid=(low+high)/2</code> 向下取整，<code>low&gt;high</code> 返回 0 失败）。每次区间减半，时间复杂度 $O(\log_2 n)$，递归空间 $O(\log_2 n)$（迭代 $O(1)$）。</p>
+  </div>
+</details>
+</section>`
   }
-
 });

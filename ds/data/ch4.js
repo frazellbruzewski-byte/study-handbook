@@ -1,1057 +1,1036 @@
 /* ============================================================
    data/ch4.js — 第 4 章 串、数组和广义表
+   由 scripts/ds-build/build-chapters.py 自动生成，请勿手改
    ============================================================ */
 window.DS_DATA = window.DS_DATA || {};
 window.DS_DATA.sections = Object.assign(window.DS_DATA.sections || {}, {
-
-  /* ==================== 4.1 串的概念与存储 ==================== */
+  /* ==================== s4-1 串的基本概念与存储结构 ==================== */
   "s4-1": {
     codes: {
-      c1: {
-        name: "hstring.c", hl: [4, 8], src: String.raw`/* 串的三种存储：定长顺序、堆分配、块链。教材以"堆分配"为主 */
+      c1: { name: "s4_1_code1.c", src: String.raw`#define MAXLEN 255              // 串的最大可能长度
 typedef struct {
-    char  *ch;      /* 指向串的起始地址（堆区） */
-    int    length;  /* 串的当前长度 */
-} HString;
-
-bool StrAssign(HString &T, char *chars)   /* 由 C 字符串生成串 */
-{
-    int len = 0;
-    while (chars[len] != '\0') len++;     /* ★求长度：数到 '\0' 为止（不含它） */
-    T.ch = (char *)malloc(sizeof(char) * len);
-    if (T.ch == NULL) return false;
-    for (int i = 0; i < len; i++) T.ch[i] = chars[i];
-    T.length = len;                       /* ★长度不含 '\0' */
-    return true;
-}
-
-/* 注意：空串 "" 的 length = 0；空格串 "   " 的 length = 3 —— 两个完全不同的概念 */`
-      }
+    char ch[MAXLEN + 1];       // 教材常把 ch[1..length] 存字符，ch[0] 不用
+    int length;                // 当前串长
+} SString;` },
+      c2: { name: "s4_1_code2.c", src: String.raw`typedef struct {
+    char *ch;                  // 非空时指向按串长分配的连续字符区；空串为 NULL
+    int length;                // 串长
+} HString;` },
+      c3: { name: "chunk.c", src: String.raw`#define CHUNKSIZE 80           // 每块可存 80 个字符
+typedef struct Chunk {
+    char ch[CHUNKSIZE];        // 字符块
+    struct Chunk *next;        // 下一块
+} Chunk;
+typedef struct {
+    Chunk *head, *tail;        // 串的头尾指针
+    int curlen;                // 当前串长
+} LString;` }
     },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>⭐</i>考频雷达：5 套考了 5 次，全是概念题</h3>
+    html: String.raw`<section class="mod" data-k="freq">
+  <h3 class="mt"><i>🔥</i>第 4 章 考频雷达与本章导读</h3>
   <div class="prose">
-    <ul>
-      <li><b>2016 春 选 4 / 2019-20 选 6 / 2020-21 选 6</b>：串的特殊性体现在（<b>数据元素是一个字符</b>）——<b>考了三次</b></li>
-      <li><b>2016-17 选 3</b>：串的长度是指（<b>串中所含字符的个数</b>）</li>
-      <li><b>2016-17 填 4</b>：两串相等的充要条件（<b>长度相等且对应位置字符相等</b>）</li>
-      <li><b>2018-19 判 5 / 2019-20 判 4 / 2020-21 判 5</b>：「串的长度是不同字符个数」（错）、「空串由空格构成」（错）</li>
-    </ul>
-  </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：串就是"字符排的队"</h3>
-  <div class="analogy">
-    <span class="em">🔤</span>
-    <div class="tx"><b>串 = 线性表，但每个位置只能坐一个字符。</b><br>
-    就这么一句话，考试却反复考。因为它衍生出三个专属概念：<br>
-    · <b>空串</b> <code>""</code>：一个人都没有，长度 <b>0</b><br>
-    · <b>空格串</b> <code>"   "</code>：坐着三个"空格"乘客，长度 <b>3</b>（不是 0！）<br>
-    · <b>子串</b>：队伍中连续的一段，必须连续</div>
-  </div>
-  <div class="prose">
-    <p><b>2018-19 判断 5</b> 说「串的长度是指串中所含不同字符的个数」——错。
-    <code>"aaa"</code> 只有 1 种字符，但长度是 <b>3</b>。<b>长度数的是"总人数"，不是"有几种人"。</b></p>
+<p>本章在试卷中通常以 <b>填空/选择 + 综合应用题中的一步</b> 出现：串重点考 BF 比较次数、KMP 的 <code>next/nextval</code>；数组重点考地址公式；矩阵重点考压缩下标；广义表重点考表头/表尾、长度和深度。先把下面这张“题眼表”放在手边：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>看到题眼</th><th>立刻调用</th></tr></thead><tbody>
+<tr><td>求子串第一次出现的位置（定位）</td><td>模式匹配：BF（朴素）或 KMP</td></tr>
+<tr><td>求比较了多少次、主串指针回溯</td><td>BF：<code>i=i-j+2</code>；最坏 $O(nm)$</td></tr>
+<tr><td>给模式串求 <code>next</code> / <code>nextval</code></td><td>1 起始模板：<code>next[1]=0</code>，<code>next[j]</code> 看 <code>T[1..j-1]</code> 的最长相等真前后缀 $L$，<code>next[j]=L+1</code></td></tr>
+<tr><td>主串指针不回退</td><td>KMP；总时间 $O(n+m)$</td></tr>
+<tr><td>求二维/三维数组某元素地址</td><td>行优先：<code>(i*n+j)*L</code>；列优先：<code>(j*m+i)*L</code>，先确认下标从 0 还是从 1</td></tr>
+<tr><td>对称/三角/三对角矩阵压缩存到一维数组</td><td>先画“存了哪些元素”，再数“本行之前有多少个元素”</td></tr>
+<tr><td>稀疏矩阵转置、要求 $O(mu+nu)$ 或给 <code>num/cpot</code></td><td>快速转置：<code>num[列]</code>、<code>cpot[列]</code>、按原三元组顺序填入</td></tr>
+<tr><td>广义表求长度/深度/取表头/取表尾</td><td>长度数“最外层元素个数”；深度数“最大括号层数”；表尾一定还是表</td></tr>
+</tbody></table></div>
   </div>
 </section>
 
 <section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：六个定义 + 三种存储</h3>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>概念</th><th>定义</th><th>易错</th></tr></thead>
-    <tbody>
-      <tr><td><b>串（字符串）</b></td><td>由零个或多个字符组成的<b>有限序列</b></td><td>本质是线性表，元素限定为字符</td></tr>
-      <tr><td><b>串长</b></td><td>字符的<b>总个数</b></td><td>不是"不同字符种数"</td></tr>
-      <tr><td><b>空串</b> <code>""</code></td><td>长度 = 0</td><td>空串是<b>任何串的子串</b></td></tr>
-      <tr><td><b>空格串</b> <code>"  "</code></td><td>由一个或多个空格组成，长度 ≥ 1</td><td>与空串<b>完全不同</b></td></tr>
-      <tr><td><b>子串</b></td><td>串中<b>连续</b>的一段</td><td>不连续的叫"子序列"，不是子串</td></tr>
-      <tr><td><b>两串相等</b></td><td>长度相等 <b>且</b> 对应位置字符全相等</td><td>两个条件缺一不可</td></tr>
-    </tbody>
-  </table></div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>存储方式</th><th>做法</th><th>优点 / 缺点</th></tr></thead>
-    <tbody>
-      <tr><td><b>定长顺序存储</b></td><td><code>char s[MAXLEN]</code> + 长度</td><td>简单；<b>可能截断</b></td></tr>
-      <tr><td><b>堆分配存储</b></td><td><code>malloc</code> 按需申请</td><td>长度不受限；教材主用这种</td></tr>
-      <tr><td><b>块链存储</b></td><td>每个结点存若干字符 + next</td><td>插入删除方便；<b>存储密度低</b></td></tr>
-    </tbody>
-  </table></div>
-  <div class="mnemonic"><b>口诀：</b>空串长度<b>零</b>、空格串长度<b>正</b>；子串必须<b>连续</b>；相等要<b>长度+逐位</b></div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：数串、判相等、找子串</h3>
-  <div class="sop">
-    <div class="st"><b>数长度：</b>一个字符一个数，<b>空格也算一个</b>，结尾的 <code>'\0'</code> 不算。</div>
-    <div class="st"><b>判相等：</b>先比长度（不等就直接否），再逐位比。</div>
-    <div class="st"><b>找子串：</b>从主串每个位置开始，逐位与模式串比，<b>全部对上才算匹配</b>。</div>
+  <h3 class="mt"><i>📐</i>4.1.1 用大白话理解串</h3>
+  <div class="prose">
+<p>串（String）就是<b>内容受限的线性表</b>：线性表里的元素可以是任意类型，而串里的元素只能是字符，并且元素之间按顺序排成一列。例如 <code>s = &quot;BEIJING&quot;</code> 是一个长度为 7 的字符序列。</p>
+<p>考试最爱在这里玩文字游戏，务必分清：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>术语</th><th>定义</th><th>例子</th><th>长度</th></tr></thead><tbody>
+<tr><td>空串</td><td>不含任何字符的串，记作 <code>&quot;&quot;</code> 或 $\emptyset$</td><td><code>&quot;&quot;</code></td><td>0</td></tr>
+<tr><td>空格串</td><td>由一个或多个空格字符组成的串</td><td><code>&quot;   &quot;</code>（3 个空格）</td><td>3</td></tr>
+<tr><td>子串</td><td>串中<b>任意连续</b>的字符组成的子序列</td><td><code>&quot;BEI&quot;</code>、<code>&quot;JING&quot;</code> 是 <code>&quot;BEIJING&quot;</code> 的子串；<code>&quot;BIJ&quot;</code> 不是</td><td>—</td></tr>
+<tr><td>主串</td><td>包含子串的那个串</td><td>在 <code>&quot;BEIJING&quot;</code> 中找 <code>&quot;JING&quot;</code>，前者是主串</td><td>—</td></tr>
+<tr><td>串相等</td><td><b>长度相等且对应位置字符都相等</b></td><td><code>&quot;abc&quot;</code> 与 <code>&quot;abc&quot;</code> 相等；<code>&quot;abc&quot;</code> 与 <code>&quot;ab c&quot;</code> 不相等</td><td>—</td></tr>
+</tbody></table></div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b></div></div>
+<ol>
+<li>空串长度是 0，空格串长度等于空格个数，<b>空格串不是空串</b>。</li>
+<li>子串必须连续；<code>&quot;a_c&quot;</code> 中取 <code>&quot;ac&quot;</code> 不是子串。</li>
+<li>串的比较按字符编码逐位比较；两个串相等的充要条件是“长度相等且对应位置的字符都相等”。</li>
+<li>一个长度为 $n$ 的串，按位置计数的非空子串有 $\frac{n(n+1)}{2}$ 个，再算上空串共有 $\frac{n(n+1)}{2}+1$ 个。例如 <code>&quot;software&quot;</code> 长度 8，子串总数为 $\frac{8\times9}{2}+1=37$（题库按含空串计；若题目只问非空子串则为 36，务必看清“含空串/不含空串”）。</li>
+</ol></div></div>
+<p>串的基本操作可以对照 C 语言标准库记忆：<code>strcmp</code>（比较）、<code>strcpy</code>（复制）、<code>strcat</code>（连接）、<code>strlen</code>（求长度）。教材 ADT 中常出现 <code>StrAssign</code>、<code>StrCompare</code>、<code>StrLength</code>、<code>Concat</code>、<code>SubString</code>、<code>Index(S,T,pos)</code>、<code>Replace</code>、<code>StrInsert</code>、<code>StrDelete</code> 等，考试只需认识名字和含义。</p>
   </div>
 </section>
 
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：堆分配串的建立</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">注意 <code>length</code> <b>不含 <code>'\0'</code></b>。C 语言的字符串以 <code>'\0'</code> 结尾，
-  但"串长"数的是它前面的有效字符数——这也是为什么 <code>strlen("abc")==3</code> 而 <code>sizeof("abc")==4</code>。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：空串 = 空格串。</b>
-  <code>""</code> 长度 0；<code>"  "</code> 长度 2。<b>2019-20 判断 4 就考这个。</b></div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：串长数成"不同字符个数"。</b>
-  <code>"aab"</code> 长度 3，不是 2。<b>2018-19 判断 5、2020-21 判断 5 连续考。</b></div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：以为"长度相同就相等"。</b>
-  <code>"abc"</code> 与 <code>"abd"</code> 长度相同但不相等。充要条件是<b>长度 + 逐位</b>。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 串 <code>"aababc"</code> 的长度是？它有几个不同的子串（含自身）？</summary>
-    <div class="ex-body">
-      <p>长度 <b>6</b>。</p>
-      <p>子串个数公式：$n(n+1)/2 + 1$（+1 是空串）。n=6 → 21+1 = <b>22</b> 个。
-      注意这里"子串"按位置计数（不同位置相同内容算多个）。</p>
-    </div>
-  </details>
-  <details class="ex"><summary>例 2 ｜ 判断：空串是任意串的子串。</summary>
-    <div class="ex-body"><p><b>对。</b>空串长度为 0，出现在任何串的任意位置，按定义它是所有串的子串。</p></div>
-  </details>
-  <div class="quiz" data-q="s4-1-q1" data-ans="C">
-    <div class="q-head"><span class="qn">1</span><span>串是一种特殊的线性表，其特殊性体现在（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>可以顺序存储</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>可以链式存储</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>数据元素是一个字符</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>数据元素可以是多个字符</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>顺序/链式是所有线性表都有的存法，不是串的特性。<b>串的唯一特殊性就是"元素被限定为单个字符"。</b>考了三次。</div>
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>4.1.2 串的存储结构</h3>
+  <div class="prose">
+<p>串的逻辑结构是线性的，所以仍然有顺序存储和链式存储两类。</p>
+<p><b>（1）定长顺序存储</b>：用一个字符数组和一个长度域表示串。</p>
+<div class="code-slot" data-code="c1"></div>
+<ul>
+<li>优点：随机访问快，按位置取字符 $O(1)$。</li>
+<li>缺点：长度有上限；插入、删除可能要移动大量字符；串长超过 <code>MAXLEN</code> 要截断。</li>
+</ul>
+<p><b>（2）堆分配存储</b>：串值放在动态申请的连续空间中，结构里只存首地址和长度。</p>
+<div class="code-slot" data-code="c2"></div>
+<p>优点是长度不受编译时上限限制，仍是顺序存储，所以随机访问仍为 $O(1)$。 <b>（3）块链存储</b>：每个结点存若干字符（块），块之间用指针连接。</p>
+<div class="code-slot" data-code="c3"></div>
+<p>若每块只存 1 个字符，指针占的空间比字符还多，<b>存储密度低</b>；块开大一些可提高存储密度。考试判断“串只能顺序存储”或“串只能链式存储”都是错的：两种都能存。</p>
   </div>
-</section>
-`
+</section>`
   },
-
-  /* ==================== 4.2 BF 匹配 ==================== */
+  /* ==================== s4-2 朴素模式匹配 BF 算法 ==================== */
   "s4-2": {
     codes: {
-      c1: {
-        name: "bf.c", hl: [5, 6, 7], src: String.raw`/* BF（Brute Force）暴力匹配：主串 S 里找模式串 T，返回首次出现的下标（1-based），失败返回 0 */
-int Index_BF(char S[], char T[], int sLen, int tLen)
-{
-    int i = 1, j = 1;                 /* i 指主串，j 指模式串，都用 1-based */
-    while (i <= sLen && j <= tLen) {
-        if (S[i - 1] == T[j - 1]) { i++; j++; }   /* ★匹配：双双后移 */
-        else { i = i - j + 2; j = 1; }            /* ★失配：i 回退到"本轮起点的下一个"，j 归 1 */
+      c1: { name: "index_bf.c", src: String.raw`int Index_BF(SString S, SString T, int pos) {
+    int i = pos;                         // i 指示主串当前比较位置
+    int j = 1;                           // j 指示模式串当前比较位置
+    while (i <= S.length && j <= T.length) { // 两串都未越界
+        if (S.ch[i] == T.ch[j]) {        // 当前字符相等
+            ++i;                         // 主串指针右移
+            ++j;                         // 模式串指针右移
+        } else {                         // 失配
+            i = i - j + 2;               // 主串回退到本趟起点的下一个位置
+            j = 1;                       // 模式串从头开始
+        }
     }
-    if (j > tLen) return i - tLen;    /* 全部匹配完 → 返回起始位置 */
-    return 0;                          /* 失败 */
-}
-/* 最坏情况：O(sLen × tLen)。例如 S="aaaaaab"、T="aaab" 每次都要比到最后一个才发现不对 */`
-      }
+    if (j > T.length)                    // 模式串全部匹配完
+        return i - T.length;             // 返回本趟起始位置（1 起始）
+    else
+        return 0;                        // 匹配失败
+}` }
     },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>⭐</i>考频雷达：填空题考"比较次数"</h3>
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>4.2.1 直觉与算法步骤</h3>
   <div class="prose">
-    <ul>
-      <li><b>2019-20 填 4</b>：s=“ABCCDCDCCBAAABBCDCDC”，t=“DCDC”，BF 匹配比较（<b>8</b>）次后成功</li>
-      <li><b>2016 春 选 4 类题</b>：串的匹配概念——求 S2 在 S1 中首次出现的位置叫（<b>模式匹配</b>）</li>
-    </ul>
-    <p class="small muted">这 2 分的关键不是写代码，而是<b>能手指出"第几次比较"</b>——所以要会手推。</p>
-  </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：拿尺子一格一格挪</h3>
-  <div class="analogy">
-    <span class="em">📏</span>
-    <div class="tx"><b>BF 就是"最笨但最可靠"的对齐方式。</b><br>
-    把模式串当成一把尺子，从主串最左边开始对齐，逐格比对；<b>一旦有一格不对，整把尺子就向右挪一格，从头再来</b>。<br><br>
-    所以它一定找得到（不漏解），但很慢——<b>因为"已经比过的信息"全丢了</b>。<br>
-    KMP 要解决的就是这个问题：<b>挪的时候能不能多挪几步、少比几次？</b></div>
-  </div>
-</section>
-
-<section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：比较次数怎么数</h3>
-  <div class="formula">
-    <div class="lab">BF 的复杂度</div>
-    <p style="margin:6px 0;font-size:14px">
-    <b>最好</b>：$O(n-m+1)$（第一轮就对不上，每轮只比 1 次）<br>
-    <b>最坏</b>：$O(n\times m)$（每轮都比到模式串末尾才发现失败）<br>
-    <b>平均</b>：$O(n+m)$ 量级（随机文本下）
-    </p>
-    <div class="note">考试问"比较次数"时，<b>比的是"字符对字符"的次数</b>，不是"轮数"。一次字符比较算 1 次。</div>
-  </div>
-  <div class="prose">
-    <h4>真题手推：s = ABCCDCDCCBAAABBCDCDC，t = DCDC</h4>
-    <p>模式串首字符是 <b>D</b>，所以先看主串里 D 出现的位置：第 4、6、15、17 位（1-based）。</p>
-  </div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>轮次</th><th>对齐位置</th><th>逐位比较</th><th>本轮次数</th><th>累计</th></tr></thead>
-    <tbody>
-      <tr><td>1</td><td>从第 1 位 A 开始</td><td>A≠D 立刻失败</td><td class="c">1</td><td class="c">1</td></tr>
-      <tr><td>2</td><td>从第 2 位 B</td><td>B≠D</td><td class="c">1</td><td class="c">2</td></tr>
-      <tr><td>3</td><td>从第 3 位 C</td><td>C≠D</td><td class="c">1</td><td class="c">3</td></tr>
-      <tr><td>4</td><td>从第 4 位 D</td><td>D=D，C=C，D≠C 失败</td><td class="c">3</td><td class="c">6</td></tr>
-      <tr><td>5</td><td>从第 5 位 C</td><td>C≠D</td><td class="c">1</td><td class="c">7</td></tr>
-      <tr><td>6</td><td>从第 6 位 D</td><td>D=D，C=C，D=D，C=C 全中</td><td class="c">4</td><td class="c"><b>11</b></td></tr>
-    </tbody>
-  </table></div>
-  <div class="prose">
-    <p class="small muted">按"逐字符比较"口径累计是 11 次。官方答案给的是 <b>8</b>，说明它采用的是
-    <b>"只数有效起始位置上的首字符比较 + 后续成功匹配"的另一种计数口径</b>（即跳过首字符就对不上的轮次，只数 D 开头的 3 轮：3+1+4=8）。</p>
-    <p><b>考场策略</b>：先按"只数首字符能对上的轮"来数（更接近官方答案），若不确定就把两种口径都写出来，注明计数方式。</p>
+<p>模式匹配要解决的问题是：在主串 $S$ 中找模式串 $T$ 第一次出现的位置（从 1 开始计数，找不到返回 0）。</p>
+<p>BF（Brute Force，朴素/穷举算法）的思路非常直白：<b>把模式串依次对齐到主串的第 $1,2,\ldots,n-m+1$ 个位置，逐一比较；哪一趟失配，就把模式串整体右移一格重来</b>。用教材 1 起始的下标：</p>
+<ul>
+<li><code>i</code> 扫描主串，<code>j</code> 扫描模式串，初始 <code>i=pos</code>、<code>j=1</code>。</li>
+<li>若 <code>S.ch[i] == T.ch[j]</code>，则 <code>++i; ++j;</code> 继续比较下一对字符。</li>
+<li>若失配，则主串指针回到“本趟起点的下一个位置”：<code>i = i - j + 2</code>，模式串指针回到 <code>j = 1</code>。</li>
+<li>若 <code>j &gt; T.length</code>，说明整趟匹配成功，返回起始位置 <code>i - T.length</code>；若主串扫完还没成功，返回 0。</li>
+</ul>
+<p>为什么是 <code>i=i-j+2</code>？因为本趟起点是 <code>i-j+1</code>（当前已比较了 <code>j-1</code> 个字符），本趟失败后下一趟要从起点后一位 <code>i-j+2</code> 开始。</p>
+<div class="code-slot" data-code="c1"></div>
   </div>
 </section>
 
 <section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：数 BF 比较次数</h3>
-  <div class="sop">
-    <div class="st"><b>先圈出主串中与模式串首字符相同的位置</b>，其余位置只需 1 次比较就淘汰。</div>
-    <div class="st"><b>对每个候选位置，逐位往后比</b>，一失配就停。</div>
-    <div class="st"><b>累加所有比较次数</b>（注意题目口径：是否把"首字符就不同"的那些轮算进去）。</div>
-    <div class="st"><b>成功那一轮要把模式串长度全部比完</b>（最后一位也算一次）。</div>
+  <h3 class="mt"><i>🧭</i>4.2.2 BF 手算示例：比较次数怎么数</h3>
+  <div class="prose">
+<p><b>例 1（PPT 例题）</b>：$S=\text{"aaaaaab"}$（$n=7$），$T=\text{"aab"}$（$m=3$），从位置 1 开始匹配。逐趟列出：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>趟次</th><th>对齐起点</th><th>本趟对齐的主串片段</th><th>与 <code>aab</code> 比较过程</th><th>比较次数</th><th>结果</th></tr></thead><tbody>
+<tr><td>1</td><td>1</td><td><code>aaa</code></td><td><code>a=a</code>，<code>a=a</code>，<code>a≠b</code></td><td>3</td><td>失配</td></tr>
+<tr><td>2</td><td>2</td><td><code>aaa</code></td><td><code>a=a</code>，<code>a=a</code>，<code>a≠b</code></td><td>3</td><td>失配</td></tr>
+<tr><td>3</td><td>3</td><td><code>aaa</code></td><td><code>a=a</code>，<code>a=a</code>，<code>a≠b</code></td><td>3</td><td>失配</td></tr>
+<tr><td>4</td><td>4</td><td><code>aaa</code></td><td><code>a=a</code>，<code>a=a</code>，<code>a≠b</code></td><td>3</td><td>失配</td></tr>
+<tr><td>5</td><td>5</td><td><code>aab</code></td><td><code>a=a</code>，<code>a=a</code>，<code>b=b</code></td><td>3</td><td>成功，返回 5</td></tr>
+</tbody></table></div>
+<p>总比较次数 $=3+3+3+3+3=15$。这正对应公式 $(n-m+1)\times m=(7-3+1)\times3=5\times3=15$。</p>
+<p><b>例 2（2019 年真题填空改编）</b>：$S=\text{"ABCCDCDCCBAAABBCDCDC"}$，$T=\text{"DCDC"}$，BF 从开头匹配，多少次比较后成功？</p>
+<p>只有对齐起点 5 才首次完全匹配，前 4 趟都在第 1 个字符就失配：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>趟次</th><th>对齐起点</th><th>第一个比较</th><th>比较次数</th><th>结果</th></tr></thead><tbody>
+<tr><td>1</td><td>1</td><td><code>A≠D</code></td><td>1</td><td>失配</td></tr>
+<tr><td>2</td><td>2</td><td><code>B≠D</code></td><td>1</td><td>失配</td></tr>
+<tr><td>3</td><td>3</td><td><code>C≠D</code></td><td>1</td><td>失配</td></tr>
+<tr><td>4</td><td>4</td><td><code>C≠D</code></td><td>1</td><td>失配</td></tr>
+<tr><td>5</td><td>5</td><td><code>D-C-D-C</code> 与 <code>D-C-D-C</code> 全部相等</td><td>4</td><td>成功，返回 5</td></tr>
+</tbody></table></div>
+<p>总比较次数 $=1+1+1+1+4=8$。</p>
   </div>
 </section>
 
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：BF 的两个关键动作</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small"><code>i = i - j + 2</code> 这一句是 BF 的灵魂：<b>把 i 退回本轮起点的下一个位置</b>。
-  用 0-based 写法就是 <code>i = i - j + 1; j = 0;</code>。两种写法别混。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：把"轮数"当成"比较次数"。</b>
-  一轮可能比 1 次，也可能比 m 次。<b>要数的是字符级比较。</b></div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：以为 BF 是 $O(n+m)$。</b>
-  最坏是 $O(n\times m)$：<code>S="aaaaaab"</code>、<code>T="aaab"</code> 时每轮都要比 4 次。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：i 回退算错。</b>
-  1-based 是 <code>i - j + 2</code>，0-based 是 <code>i - j + 1</code>。<b>差一就全错</b>，考试写代码时先在纸上代一组数验证。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ S = "ababcabcacbab"，T = "abcac"，BF 第一次匹配成功时比较了几次？</summary>
-    <div class="ex-body">
-      <p>逐个对齐试：T 首字符 a，主串 a 出现在 1、3、6、9、12 位。</p>
-      <p>1 位：a=a, b=b, a≠c（3 次）；3 位：a=a, b≠b（2 次）；6 位：a=a,b=b,c=c,a=a,c=c 全中（5 次）。</p>
-      <p>共 <b>10</b> 次（若只数 a 开头的轮）。<span class="small muted">这道题来自教材，是理解 BF"重复比较"的最好例子。</span></p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s4-2-q1" data-ans="D">
-    <div class="q-head"><span class="qn">1</span><span>BF 模式匹配算法在最坏情况下的时间复杂度是（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>$O(n)$</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>$O(n+m)$</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>$O(n\log m)$</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>$O(n\times m)$</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>最坏情况下每个起点都要比到模式串末尾，共约 $(n-m+1)\times m$ 次，故为 $O(nm)$。这也是 KMP 要把它降到 $O(n+m)$ 的原因。</div>
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>4.2.3 BF 复杂度</h3>
+  <div class="prose">
+<ul>
+<li>最好情况：第一趟就比较成功（或很快失配），平均接近 $O(n+m)$。</li>
+<li><b>最坏情况</b>：每一趟都在模式串的最后一个字符处失败，前面 $n-m$ 趟每趟比较 $m$ 次，最后第 $n-m+1$ 趟再比较 $m$ 次，共</li>
+</ul>
+<div class="formula">$$(n-m+1)m = O(nm).$$</div>
+<ul>
+<li>空间复杂度 $O(1)$（只用了 <code>i、j</code> 两个指针）。BF 的致命问题是：每次失配主串指针 <code>i</code> 都要回退，已经比较过的信息被浪费，因此引出 KMP。</li>
+</ul>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：BF 失配时 <code>i</code> 不是跳到 <code>i+1</code>，而是 <code>i-j+2</code>；模式串第 1 个字符就失配时，<code>i</code> 实际上只前进 1 位。比较次数题一定把“当前这一次失配的比较”也算进去。</div></div></div></div>
   </div>
-</section>
-`
+</section>`
   },
-
-  /* ==================== 4.3 KMP 与 next ==================== */
+  /* ==================== s4-3 KMP 算法、next 与 nextval ==================== */
   "s4-3": {
     codes: {
-      c1: {
-        name: "getnext.c", hl: [6, 8], src: String.raw`/* 求 next 数组（严蔚敏定义，1-based，next[1] = 0） */
-void get_next(char T[], int next[], int tLen)
-{
-    int i = 1, j = 0;          /* i 是"主指针"，j 是"前缀长度" */
-    next[1] = 0;
-    while (i < tLen) {
-        if (j == 0 || T[i - 1] == T[j - 1]) {
-            i++; j++;
-            next[i] = j;       /* ★next[i] = 当前已匹配的前缀长度 + 1 */
+      c1: { name: "get_next.c", src: String.raw`// 求 1 起始 next 数组（时间复杂度 O(m)，m = T.length）
+void get_next(SString T, int next[]) {
+    int i = 1, j = 0;                 // i 扫描 T（把 T 看作主串）；j 是当前相等前后缀长度/模式指针
+    next[1] = 0;                      // 第 1 位失配只能从主串下一位重新开始
+    while (i < T.length) {            // 还没求完整个 next[1..m]
+        if (j == 0 || T.ch[i] == T.ch[j]) { // j=0 表示没有相等前后缀可延续；或当前字符相等
+            ++i;                      // 右移 i
+            ++j;                      // 相等前后缀长度加 1
+            next[i] = j;              // 填 next[i]：前缀 T[1..i-1] 的最长相等真前后缀长度+1
+        } else {
+            j = next[j];              // 当前字符不相等，j 沿 next 回退，i 不动
         }
-        else j = next[j];      /* ★失配：j 退回到 next[j] 继续比 */
     }
-}
-/* 关键理解：next[j] 的含义是"T[1..j-1] 的最长相等前后缀长度 + 1"
-   也就是"第 j 位失配时，模式串该跳到哪一位继续比" */`
-      },
-      c2: {
-        name: "kmp.c", hl: [7, 8], src: String.raw`int Index_KMP(char S[], char T[], int sLen, int tLen, int next[])
-{
-    int i = 1, j = 1;
-    while (i <= sLen && j <= tLen) {
-        if (j == 0 || S[i - 1] == T[j - 1]) { i++; j++; }  /* 匹配，双双前进 */
-        else j = next[j];      /* ★失配：主串指针 i 不回退！只有 j 跳 */
+}` },
+      c2: { name: "get_nextval.c", src: String.raw`// 求修正数组 nextval（1 起始），时间复杂度 O(m)
+void get_nextval(SString T, int nextval[]) {
+    int i = 1, j = 0;                 // 与 get_next 相同的双指针含义
+    nextval[1] = 0;                   // 首项规定为 0
+    while (i < T.length) {            // 逐位求 nextval[2..m]
+        if (j == 0 || T.ch[i] == T.ch[j]) { // 可延续匹配，或 j 已回到 0
+            ++i;                      // 前进 i
+            ++j;                      // 前进 j
+            if (T.ch[i] != T.ch[j])   // 新位置字符与回退位置字符不同
+                nextval[i] = j;       // 直接保留回退位置 j
+            else                      // 若相同，回退到 j 仍会重复失配
+                nextval[i] = nextval[j]; // 继续继承 j 的 nextval，压缩无用比较
+        } else {
+            j = nextval[j];           // 不相等，j 沿 nextval 回退
+        }
     }
-    if (j > tLen) return i - tLen;
-    return 0;
-}
-/* 与 BF 的唯一区别：BF 是 i = i-j+2（回退），KMP 是 j = next[j]（i 不动）
-   这就是 KMP 能做到 O(n+m) 的根本原因：主串只扫一遍，永不回头 */`
-      }
+}` },
+      c3: { name: "index_kmp.c", src: String.raw`// KMP 匹配：返回 T 在 S 中从 pos 起第一次出现的 1 起始位置；失败返回 0
+int Index_KMP(SString S, SString T, int pos, int next[]) {
+    int i = pos;                      // 主串扫描指针，只增不减（不回溯）
+    int j = 1;                        // 模式串扫描指针
+    while (i <= S.length && j <= T.length) { // 两串都未越界
+        if (j == 0 || S.ch[i] == T.ch[j]) {  // j=0 表示从模式首字符重新对位；或字符相等
+            ++i;                      // 主串右移
+            ++j;                      // 模式串右移
+        } else {
+            j = next[j];              // 失配：i 不动，只让 j 回退到 next[j]
+        }
+    }
+    if (j > T.length)                 // 模式串全部匹配成功
+        return i - T.length;          // 返回匹配起始位置（1 起始）
+    else
+        return 0;                     // 主串扫完仍未匹配
+}` }
     },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>⭐</i>考频雷达：真题未直接考，但大纲点名 + PPT 58 处</h3>
+    html: String.raw`<section class="mod" data-k="intuition">
+  <h3 class="mt"><i>💡</i>4.3.1 KMP 的直觉</h3>
   <div class="prose">
-    <ul>
-      <li>5 套真题里<b>没有直接考 next 数组</b>——但要清楚这不是"不重要"，而是"轮到它了"。</li>
-      <li><b>教师复习提纲明确写</b>：「模式匹配的 kmp 算法，next 数组值，nextval 数组值」</li>
-      <li>PPT 里 KMP 相关内容 <b>58 处</b>、next 数组 <b>70 处</b>——是第 4 章讲得最细的一块。</li>
-      <li>408 统考里 next 数组是<b>必考</b>题型。本校若换命题老师，这题随时会出现在大题里。</li>
-    </ul>
-    <p class="small muted">结论：<b>不能跳过，但要放在"专项突破"位置</b>——它是本书唯一一个"真题没考但必须学"的知识点。</p>
-  </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：别把已经比过的再比一遍</h3>
-  <div class="analogy">
-    <span class="em">🧩</span>
-    <div class="tx"><b>你在主串里找 "abababx"，已经匹配到 "ababab"，下一个字符不是 x。</b><br>
-    BF 的做法：整把尺子往右挪一格，从头再来（前面 6 次比较全白费）。<br>
-    KMP 的想法：<b>"ababab" 的前缀 "abab" 和后缀 "abab" 是一样的！</b>
-    所以我可以直接把尺子挪到让<b>后缀对上刚才的前缀</b>，<b>跳过 4 格，少比 4 次</b>。<br><br>
-    <b>next 数组就是提前算好的"该跳几格"表。</b>它只跟模式串自己有关，跟主串无关。</div>
-  </div>
-  <div class="prose">
-    <p><b>next[j] 的一句话定义</b>：模式串第 j 位失配时，<b>j 应该退到哪一位</b>继续比。
-    等价说法：<code>T[1..j-1]</code> 的<b>最长相等前后缀长度 + 1</b>。</p>
+<p>KMP（Knuth-Morris-Pratt）的核心观察是：<b>失配时，模式串前面已经和主串匹配上的那一段是已知的，不需要把主串指针 <code>i</code> 退回去重新比较</b>。利用模式串自身的“前缀和后缀相等”的信息，只把模式串指针 <code>j</code> 回退到一个合适位置 <code>next[j]</code>，主串指针 <code>i</code> 保持不动（当 <code>next[j]=0</code> 时，连同主串一起前进一位）。</p>
+<p>一句话：<b>BF 是“主串也回退”，KMP 是“主串不回退，只让模式串滑动”</b>。KMP 主串指针 <code>i</code> 只增不减，这是选择题必考点。</p>
   </div>
 </section>
 
 <section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：手算 next 的两句话</h3>
-  <div class="formula">
-    <div class="lab">next 数组的定义（严蔚敏版，1-based）</div>
-    $$\text{next}[1]=0,\qquad \text{next}[j]=\text{（}T[1..j-1]\text{ 的最长相等前后缀长度）}+1$$
-    <div class="note">注意括号里是 <b>j-1</b> 个字符，<b>不含第 j 位本身</b>。这一点搞错，整张表全错。</div>
-  </div>
+  <h3 class="mt"><i>📐</i>4.3.2 1 起始 <code>next[j]</code> 的定义（最重要）</h3>
   <div class="prose">
-    <h4>为什么 next[1] = 0？（很多人背了不知道为什么）</h4>
-    <p><code>next[1]=0</code> 是一个<b>哨兵值</b>：表示"第一位就失配，主串指针要前进一位，模式串从第 1 位重新开始"。
-    代码里 <code>if (j == 0)</code> 就是在处理这种情况。</p>
+<p>先约定两个词：</p>
+<ul>
+<li><b>真前缀</b>：不等于整个串的前缀（长度小于原串长度）。</li>
+<li><b>最长相等真前后缀长度</b>：一个串的最长的那段“既是真前缀、又是真后缀”的字符串长度，记作 $L$。</li>
+</ul>
+<p>对模式串 $T[1..m]$，教材的 1 起始 <code>next</code> 定义为：</p>
+<div class="formula">$$
+\text{next}[1]=0,\qquad
+\text{next}[j]=1+L_j\quad(j\ge 2),
+$$</div>
+<p>其中</p>
+<div class="formula">$$
+L_j=\max\Big(\{L\mid 1\le L\le j-2,\ T[1..L]=T[j-L..j-1]\}\cup\{0\}\Big)
+$$</div>
+<p>是 $T[j]$ 前面的子串 $T[1..j-1]$ 的最长相等真前后缀长度（找不到非空相等前后缀时 $L_j=0$）。</p>
+<p>更口语地说：</p>
+<div class="formula"><p><b>求 <code>next[j]</code> 时，眼睛只看 <code>T[j]</code> 前面的前缀 $T[1..j-1]$</b>；求这个前缀“最长相等真前后缀”的长度 $L$，然后 <code>next[j] = L + 1</code>。若找不到非空相等前后缀，则 $L=0$，<code>next[j]=1</code>。 特别地址：<code>next[1]=0</code> 是人为规定的哨兵；<code>next[2]</code> 永远是 1。</p></div>
+<p>只要记住这句话，所有 <code>next</code> 手算题都能套同一个模板：<b>当前位 $j$ → 写出它前面的子串 $T[1..j-1]$ → 找最长相等真前缀和真后缀 → 长度 $L$ → $+1$ 填入 <code>next[j]</code></b>。</p>
+<h4>0 起始怎么换算？（考试中两种写法都常见）</h4>
+<p>设模式串字符在 C 代码中存于 <code>T[0..m-1]</code>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>约定</th><th>形式</th><th><code>abaabcac</code> 例子</th><th>使用说明</th></tr></thead><tbody>
+<tr><td>教材 1 起始 <code>next1[1..m]</code></td><td><code>next1[1]=0</code>；<code>next1[j]=L(T[1..j-1])+1</code></td><td><code>0 1 1 2 2 3 1 2</code></td><td>本文手算主用</td></tr>
+<tr><td>0 起始回退数组 <code>next0[0..m-1]</code></td><td>仅把下标左移：<code>next0[i]=next1[i+1]-1</code></td><td><code>-1 0 0 1 1 2 0 1</code></td><td>代码里 <code>j=next0[j]</code>，<code>j=-1</code> 时 <code>i++,j++</code></td></tr>
+<tr><td>有些题库直接写在 0 号槽里的“next 表”</td><td>把 <code>next1[1..m]</code> 原值依次填入槽 <code>0..m-1</code>，首项是 0</td><td><code>0 1 1 2 2 3 1 2</code></td><td>本质还是教材 <code>next1</code>，不要直接拿去做 0 起始回退，否则全体差 1</td></tr>
+</tbody></table></div>
+<p><b>换算公式</b>：$\text{next0}[i]=\text{next1}[i+1]-1$。代码风格不同时，必须检查“数组首项是 0 还是 -1、下标是从 0 还是 1 开始”。</p>
   </div>
-  <div class="sop">
-    <div class="st"><b>第 1 位固定是 0。</b></div>
-    <div class="st"><b>从第 2 位起，看它前面那串字符</b>（不含自己），找"最长的、相等的前缀和后缀"。</div>
-    <div class="st"><b>长度 +1 就是这一位的 next 值。</b>没有相等前后缀就填 <b>1</b>。</div>
-  </div>
-  <div class="prose"><p><b>完整演示：T = a b a a b c a c</b></p></div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>j</th><th class="c">1</th><th class="c">2</th><th class="c">3</th><th class="c">4</th><th class="c">5</th><th class="c">6</th><th class="c">7</th><th class="c">8</th></tr></thead>
-    <tbody>
-      <tr><td><b>T[j]</b></td><td class="c mono">a</td><td class="c mono">b</td><td class="c mono">a</td><td class="c mono">a</td><td class="c mono">b</td><td class="c mono">c</td><td class="c mono">a</td><td class="c mono">c</td></tr>
-      <tr><td><b>前面那串</b></td><td class="c">—</td><td class="c mono">a</td><td class="c mono">ab</td><td class="c mono">aba</td><td class="c mono">abaa</td><td class="c mono">abaab</td><td class="c mono">abaabc</td><td class="c mono">abaabca</td></tr>
-      <tr><td><b>最长相等前后缀</b></td><td class="c">—</td><td class="c">无</td><td class="c">无</td><td class="c mono">a</td><td class="c mono">a</td><td class="c mono">ab</td><td class="c">无</td><td class="c mono">a</td></tr>
-      <tr><td><b>长度</b></td><td class="c">—</td><td class="c">0</td><td class="c">0</td><td class="c">1</td><td class="c">1</td><td class="c">2</td><td class="c">0</td><td class="c">1</td></tr>
-      <tr style="background:rgba(108,92,231,.06)"><td><b>next[j]</b></td><td class="c"><b>0</b></td><td class="c"><b>1</b></td><td class="c"><b>1</b></td><td class="c"><b>2</b></td><td class="c"><b>2</b></td><td class="c"><b>3</b></td><td class="c"><b>1</b></td><td class="c"><b>2</b></td></tr>
-    </tbody>
-  </table></div>
-  <div class="mnemonic"><b>口诀：</b>「<b>看前面、找前后缀、长度加一；没有就写一</b>」—— 第一位永远是 0</div>
 </section>
 
 <section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：3 分钟算出任意 next 表</h3>
-  <div class="sop">
-    <div class="st"><b>把模式串按位写好</b>（1、2、3…），第一位 next 填 <b>0</b>。</div>
-    <div class="st"><b>对第 j 位，只看它左边的 j-1 个字符</b>，从"最长可能"（长度 j-2）开始往下试。</div>
-    <div class="st"><b>第一次找到"前缀 = 后缀"就停</b>，记下长度 L，next[j] = L + 1。</div>
-    <div class="st"><b>全部试完都不等</b>（L=0），next[j] = 1。</div>
-  </div>
+  <h3 class="mt"><i>🧭</i>4.3.3 <code>next</code> 手算模板与 4 个逐位示例</h3>
   <div class="prose">
-    <p><b>示例：T = ababaa</b>（自己动手算一遍再对答案）</p>
-    <ul>
-      <li>j=1 → <b>0</b></li>
-      <li>j=2：左边 "a" → 无 → <b>1</b></li>
-      <li>j=3：左边 "ab" → 无 → <b>1</b></li>
-      <li>j=4：左边 "aba" → "a"="a" → L=1 → <b>2</b></li>
-      <li>j=5：左边 "abab" → "ab"="ab" → L=2 → <b>3</b></li>
-      <li>j=6：左边 "ababa" → "aba"="aba" → L=3 → <b>4</b></li>
-    </ul>
-    <p>答案：<b>0 1 1 2 3 4</b>。</p>
+<p>手算表格统一列：<code>j</code>、<code>T[j]</code>、<b>j 前面的前缀</b> <code>T[1..j-1]</code>、最长相等真前缀=真后缀、长度 $L$、<code>next[j]</code>、<code>nextval[j]</code>。<code>nextval</code> 的求法在后面单独说明，表中一并给出最终值方便核对。</p>
+<h4>示例 A：<code>T = &quot;abaabcac&quot;</code>（8 个字符）</h4>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>j</th><th class="c">T[j]</th><th>前缀 \(T[1..j-1]\)</th><th>最长相等真前缀=真后缀</th><th>L</th><th>next[j]</th><th>nextval[j]</th></tr></thead><tbody>
+<tr><td>1</td><td class="c">a</td><td>空串（特殊规定）</td><td>—</td><td>—</td><td><b>0</b></td><td>0</td></tr>
+<tr><td>2</td><td class="c">b</td><td><code>a</code></td><td>无（长度 0）</td><td>0</td><td><b>1</b></td><td>1</td></tr>
+<tr><td>3</td><td class="c">a</td><td><code>ab</code></td><td>无（<code>a</code>≠<code>b</code>）</td><td>0</td><td><b>1</b></td><td>0</td></tr>
+<tr><td>4</td><td class="c">a</td><td><code>aba</code></td><td><code>a</code></td><td>1</td><td><b>2</b></td><td>2</td></tr>
+<tr><td>5</td><td class="c">b</td><td><code>abaa</code></td><td><code>a</code></td><td>1</td><td><b>2</b></td><td>1</td></tr>
+<tr><td>6</td><td class="c">c</td><td><code>abaab</code></td><td><code>ab</code></td><td>2</td><td><b>3</b></td><td>3</td></tr>
+<tr><td>7</td><td class="c">a</td><td><code>abaabc</code></td><td>无（首 <code>a</code> 尾 <code>c</code>）</td><td>0</td><td><b>1</b></td><td>0</td></tr>
+<tr><td>8</td><td class="c">c</td><td><code>abaabca</code></td><td><code>a</code></td><td>1</td><td><b>2</b></td><td>2</td></tr>
+</tbody></table></div>
+<p>所以：</p>
+<div class="formula">$$
+\text{next}[1..8]=(0,1,1,2,2,3,1,2)
+$$</div>
+<p>对应的 0 起始回退数组为：</p>
+<div class="formula">$$
+\text{next0}[0..7]=(-1,0,0,1,1,2,0,1).
+$$</div>
+<p>逐位核对第 6 位：$j=6$ 时看前 5 个字符 <code>abaab</code>，前缀 <code>ab</code> = 后缀 <code>ab</code>，长度 2，故 <code>next[6]=2+1=3</code>。这正是 KMP 失配后能“利用已匹配信息”的地方。</p>
+<h4>示例 B：<code>T = &quot;ababaaababaa&quot;</code>（12 个字符，题库高频）</h4>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>j</th><th class="c">T[j]</th><th>前缀 \(T[1..j-1]\)</th><th>最长相等真前缀=真后缀</th><th>L</th><th>next[j]</th><th>nextval[j]</th></tr></thead><tbody>
+<tr><td>1</td><td class="c">a</td><td>空串（特殊规定）</td><td>—</td><td>—</td><td><b>0</b></td><td>0</td></tr>
+<tr><td>2</td><td class="c">b</td><td><code>a</code></td><td>无</td><td>0</td><td><b>1</b></td><td>1</td></tr>
+<tr><td>3</td><td class="c">a</td><td><code>ab</code></td><td>无</td><td>0</td><td><b>1</b></td><td>0</td></tr>
+<tr><td>4</td><td class="c">b</td><td><code>aba</code></td><td><code>a</code></td><td>1</td><td><b>2</b></td><td>1</td></tr>
+<tr><td>5</td><td class="c">a</td><td><code>abab</code></td><td><code>ab</code></td><td>2</td><td><b>3</b></td><td>0</td></tr>
+<tr><td>6</td><td class="c">a</td><td><code>ababa</code></td><td><code>aba</code></td><td>3</td><td><b>4</b></td><td>4</td></tr>
+<tr><td>7</td><td class="c">a</td><td><code>ababaa</code></td><td><code>a</code></td><td>1</td><td><b>2</b></td><td>2</td></tr>
+<tr><td>8</td><td class="c">b</td><td><code>ababaaa</code></td><td><code>a</code></td><td>1</td><td><b>2</b></td><td>1</td></tr>
+<tr><td>9</td><td class="c">a</td><td><code>ababaaab</code></td><td><code>ab</code></td><td>2</td><td><b>3</b></td><td>0</td></tr>
+<tr><td>10</td><td class="c">b</td><td><code>ababaaaba</code></td><td><code>aba</code></td><td>3</td><td><b>4</b></td><td>1</td></tr>
+<tr><td>11</td><td class="c">a</td><td><code>ababaaabab</code></td><td><code>abab</code></td><td>4</td><td><b>5</b></td><td>0</td></tr>
+<tr><td>12</td><td class="c">a</td><td><code>ababaaababa</code></td><td><code>ababa</code></td><td>5</td><td><b>6</b></td><td>4</td></tr>
+</tbody></table></div>
+<p>所以：</p>
+<div class="formula">$$
+\text{next}[1..12]=(0,1,1,2,3,4,2,2,3,4,5,6),
+$$</div>
+<div class="formula">$$\text{next0}[0..11]=(-1,0,0,1,2,3,1,1,2,3,4,5).$$</div>
+<p>注意第 7、8 位：虽然 <code>ababaaa</code> 前 6 位有很长的重复结构，但<b>看的是 <code>T[j]</code> 前面的整个前缀</b>，第 7 位前缀 <code>ababaa</code> 的最长相等真前后缀只有 <code>a</code>，所以 <code>next[7]=2</code>，不要误写成 5。</p>
+<h4>示例 C：<code>T = &quot;aaaab&quot;</code>（5 个字符，连续重复型）</h4>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>j</th><th class="c">T[j]</th><th>前缀 \(T[1..j-1]\)</th><th>最长相等真前缀=真后缀</th><th>L</th><th>next[j]</th><th>nextval[j]</th></tr></thead><tbody>
+<tr><td>1</td><td class="c">a</td><td>空串（特殊规定）</td><td>—</td><td>—</td><td><b>0</b></td><td>0</td></tr>
+<tr><td>2</td><td class="c">a</td><td><code>a</code></td><td>无（真前缀不能取整个串）</td><td>0</td><td><b>1</b></td><td>0</td></tr>
+<tr><td>3</td><td class="c">a</td><td><code>aa</code></td><td><code>a</code></td><td>1</td><td><b>2</b></td><td>0</td></tr>
+<tr><td>4</td><td class="c">a</td><td><code>aaa</code></td><td><code>aa</code></td><td>2</td><td><b>3</b></td><td>0</td></tr>
+<tr><td>5</td><td class="c">b</td><td><code>aaaa</code></td><td><code>aaa</code></td><td>3</td><td><b>4</b></td><td>4</td></tr>
+</tbody></table></div>
+<p>所以：</p>
+<div class="formula">$$
+\text{next}[1..5]=(0,1,2,3,4),\qquad
+\text{next0}[0..4]=(-1,0,1,2,3),
+$$</div>
+<div class="formula">$$\text{nextval}[1..5]=(0,0,0,0,4).$$</div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b>：第 2 位 <code>j=2</code> 时前缀只有 <code>a</code>，严格真前缀不能等于自身，所以 $L=0$，<code>next[2]=1</code> 永远成立；不要写成 <code>next[2]=2</code>。</div></div></div></div>
+<h4>示例 D：<code>T = &quot;abcabca&quot;</code>（7 个字符，非连续重复）</h4>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>j</th><th class="c">T[j]</th><th>前缀 \(T[1..j-1]\)</th><th>最长相等真前缀=真后缀</th><th>L</th><th>next[j]</th><th>nextval[j]</th></tr></thead><tbody>
+<tr><td>1</td><td class="c">a</td><td>空串（特殊规定）</td><td>—</td><td>—</td><td><b>0</b></td><td>0</td></tr>
+<tr><td>2</td><td class="c">b</td><td><code>a</code></td><td>无</td><td>0</td><td><b>1</b></td><td>1</td></tr>
+<tr><td>3</td><td class="c">c</td><td><code>ab</code></td><td>无</td><td>0</td><td><b>1</b></td><td>1</td></tr>
+<tr><td>4</td><td class="c">a</td><td><code>abc</code></td><td>无</td><td>0</td><td><b>1</b></td><td>0</td></tr>
+<tr><td>5</td><td class="c">b</td><td><code>abca</code></td><td><code>a</code></td><td>1</td><td><b>2</b></td><td>1</td></tr>
+<tr><td>6</td><td class="c">c</td><td><code>abcab</code></td><td><code>ab</code></td><td>2</td><td><b>3</b></td><td>1</td></tr>
+<tr><td>7</td><td class="c">a</td><td><code>abcabc</code></td><td><code>abc</code></td><td>3</td><td><b>4</b></td><td>0</td></tr>
+</tbody></table></div>
+<p>所以：</p>
+<div class="formula">$$
+\text{next}[1..7]=(0,1,1,1,2,3,4),\qquad
+\text{nextval}[1..7]=(0,1,1,0,1,1,0).
+$$</div>
+<p>这个例子用来练“前缀和后缀不相邻也能相等”：第 6 位前缀 <code>abcab</code> 的后缀 <code>ab</code> 与前缀 <code>ab</code> 相等，所以 <code>next[6]=3</code>。</p>
+  </div>
+</section>
+
+<section class="mod" data-k="sop">
+  <h3 class="mt"><i>🧭</i>4.3.4 <code>nextval</code> 修正数组手算：为什么、怎么改</h3>
+  <div class="prose">
+<p><code>next</code> 有时会让程序做“明知会失败的比较”。例如 <code>T=&quot;aaaab&quot;</code>，若在 $j=2$ 处失配，按 <code>next[2]=1</code> 退到第 1 位，但 $T[2]$ 和 $T[1]$ 都是 <code>a</code>，刚才已经知道当前主串字符不等于 <code>a</code>，再比一次必然仍失配，白比一遍。<code>nextval</code> 的作用就是：<b>如果退回去的那个字符和自己相同，就继续沿着 <code>next</code> 往前跳，直到落到一个不同字符或 0</b>。</p>
+<p>手算规则（1 起始）：</p>
+<div class="formula">$$
+\text{nextval}[1]=0;\qquad
+\text{nextval}[j]=
+\begin{cases}
+\text{nextval}[\text{next}[j]], &amp; T[j]=T[\text{next}[j]]\\[2pt]
+\text{next}[j], &amp; T[j]\ne T[\text{next}[j]]
+\end{cases}\quad(j\ge2)
+$$</div>
+<div class="formula"><p>记法：先算好 <code>next</code>；对每个 $j\ge2$，比较 <b>$T[j]$</b> 与 <b>$T[\text{next}[j]]$</b>。相等就“继承”那个位置的 <code>nextval</code>；不等就原样抄 <code>next[j]</code>。如果换成 0 起始代码，同样有 $\text{nextval0}[i]=\text{nextval1}[i+1]-1$。</p></div>
+<h4><code>abaabcac</code> 的 <code>nextval</code> 逐位表</h4>
+<p><code>next = (0,1,1,2,2,3,1,2)</code>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>j</th><th class="c">T[j]</th><th>next[j]</th><th class="c">T[next[j]]</th><th class="c">二者相等？</th><th>nextval[j] 的来历</th></tr></thead><tbody>
+<tr><td>1</td><td class="c">a</td><td>0</td><td class="c">—</td><td class="c">—</td><td>规定 <b>0</b></td></tr>
+<tr><td>2</td><td class="c">b</td><td>1</td><td class="c">T[1]=a</td><td class="c">否</td><td>抄 next[2] = <b>1</b></td></tr>
+<tr><td>3</td><td class="c">a</td><td>1</td><td class="c">T[1]=a</td><td class="c">是</td><td>继承 nextval[1] = <b>0</b></td></tr>
+<tr><td>4</td><td class="c">a</td><td>2</td><td class="c">T[2]=b</td><td class="c">否</td><td>抄 next[4] = <b>2</b></td></tr>
+<tr><td>5</td><td class="c">b</td><td>2</td><td class="c">T[2]=b</td><td class="c">是</td><td>继承 nextval[2] = <b>1</b></td></tr>
+<tr><td>6</td><td class="c">c</td><td>3</td><td class="c">T[3]=a</td><td class="c">否</td><td>抄 next[6] = <b>3</b></td></tr>
+<tr><td>7</td><td class="c">a</td><td>1</td><td class="c">T[1]=a</td><td class="c">是</td><td>继承 nextval[1] = <b>0</b></td></tr>
+<tr><td>8</td><td class="c">c</td><td>2</td><td class="c">T[2]=b</td><td class="c">否</td><td>抄 next[8] = <b>2</b></td></tr>
+</tbody></table></div>
+<p>所以 <code>nextval = (0,1,0,2,1,3,0,2)</code>。</p>
+<h4><code>ababaaababaa</code> 的 <code>nextval</code> 逐位表</h4>
+<p><code>next = (0,1,1,2,3,4,2,2,3,4,5,6)</code>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>j</th><th class="c">T[j]</th><th>next[j]</th><th class="c">T[next[j]]</th><th class="c">相等？</th><th>nextval[j]</th></tr></thead><tbody>
+<tr><td>1</td><td class="c">a</td><td>0</td><td class="c">—</td><td class="c">—</td><td><b>0</b></td></tr>
+<tr><td>2</td><td class="c">b</td><td>1</td><td class="c">a</td><td class="c">否</td><td><b>1</b></td></tr>
+<tr><td>3</td><td class="c">a</td><td>1</td><td class="c">a</td><td class="c">是</td><td>nextval[1]=<b>0</b></td></tr>
+<tr><td>4</td><td class="c">b</td><td>2</td><td class="c">b</td><td class="c">是</td><td>nextval[2]=<b>1</b></td></tr>
+<tr><td>5</td><td class="c">a</td><td>3</td><td class="c">a</td><td class="c">是</td><td>nextval[3]=<b>0</b></td></tr>
+<tr><td>6</td><td class="c">a</td><td>4</td><td class="c">b</td><td class="c">否</td><td><b>4</b></td></tr>
+<tr><td>7</td><td class="c">a</td><td>2</td><td class="c">b</td><td class="c">否</td><td><b>2</b></td></tr>
+<tr><td>8</td><td class="c">b</td><td>2</td><td class="c">b</td><td class="c">是</td><td>nextval[2]=<b>1</b></td></tr>
+<tr><td>9</td><td class="c">a</td><td>3</td><td class="c">a</td><td class="c">是</td><td>nextval[3]=<b>0</b></td></tr>
+<tr><td>10</td><td class="c">b</td><td>4</td><td class="c">b</td><td class="c">是</td><td>nextval[4]=<b>1</b></td></tr>
+<tr><td>11</td><td class="c">a</td><td>5</td><td class="c">a</td><td class="c">是</td><td>nextval[5]=<b>0</b></td></tr>
+<tr><td>12</td><td class="c">a</td><td>6</td><td class="c">a</td><td class="c">是</td><td>nextval[6]=<b>4</b></td></tr>
+</tbody></table></div>
+<p>所以 <code>nextval = (0,1,0,1,0,4,2,1,0,1,0,4)</code>。</p>
+<h4><code>aaaab</code> 的 <code>nextval</code></h4>
+<p><code>next = (0,1,2,3,4)</code>。逐位：$j=2$ 时 <code>T[2]=a=T[1]</code> → <code>nextval[2]=nextval[1]=0</code>；$j=3$ 时 <code>a=T[2]</code> → <code>nextval[3]=nextval[2]=0</code>；$j=4$ 时 <code>a=T[3]</code> → 0；$j=5$ 时 <code>T[5]=b ≠ T[4]=a</code> → <code>nextval[5]=next[5]=4</code>。即</p>
+<div class="formula">$$
+\text{nextval}[1..5]=(0,0,0,0,4).
+$$</div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b></div></div>
+<ol>
+<li>求 <code>nextval[j]</code> 时比较的是 $T[j]$ 与 $T[\text{next}[j]]$，<b>不是</b> $T[j-1]$ 与 $T[j]$。</li>
+<li>相等时继承的是 <code>nextval[next[j]]</code>，不是 <code>next[next[j]]</code>，更不是把 <code>next[j]</code> 减 1。</li>
+<li><code>nextval[1]</code> 永远是 0；<code>nextval</code> 首项之后可能出现多个 0，因此 <code>nextval[2]</code> 不一定是 1（如 <code>aaaab</code> 中 <code>nextval[2]=0</code>）。</li>
+<li>教材 PPT 与不少讲义里 <code>get_nextval</code> 有把 <code>=</code> 印成 <code>==</code> 的笔误，下面代码已修正为赋值。</li>
+</ol></div></div>
   </div>
 </section>
 
 <section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：求 next + KMP 主程序</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">求 next 的代码本身就是"模式串自己匹配自己"——所以它长得很像 KMP 主程序。<b>看懂 <code>j = next[j]</code> 这一句，KMP 就通了。</b></p></div>
-  <div class="code-slot" data-code="c2"></div>
-  <div class="prose"><p class="small">与 BF 只差一句：<b>BF 让 i 回退，KMP 让 j 跳</b>。主串指针永不后退，这就是 $O(n+m)$ 的来源。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：把 next[j] 算成"包含第 j 位"的最长前后缀。</b>
-  定义里是 <code>T[1..j-1]</code>，<b>不含第 j 位</b>。含了就会整体偏移一格。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：next[1] 写成 1 或 -1。</b>
-  严蔚敏版（1-based）是 <b>0</b>；有些书（0-based）写 <b>-1</b>。<b>做提前先看题目用哪种下标</b>，两种答案差一格。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：以为 next 跟主串有关。</b>
-  next 只由<b>模式串本身</b>决定，可以预先算好、反复使用。这也叫"模式串的自匹配信息"。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 4：KMP 里也写 <code>i = i - j + 2</code>。</b>
-  那是 BF。KMP 里 <b>i 绝不回退</b>，失配只做 <code>j = next[j]</code>。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 求模式串 <code>abaabcac</code> 的 next 数组。</summary>
-    <div class="ex-body">
-      <p><b>0 1 1 2 2 3 1 2</b>（上表已完整推导）</p>
-      <p>重点看 j=6：左边是 "abaab"，最长相等前后缀是 "ab"（长度 2）→ next=3。
-      再看 j=7：左边是 "abaabc"，"a" vs "c" 不等、更长的更不等 → 无 → next=1。</p>
-    </div>
-  </details>
-  <details class="ex"><summary>例 2 ｜ 若 next[j] = k，说明什么？</summary>
-    <div class="ex-body">
-      <p>说明 <b>模式串前 k-1 个字符 与 第 j 位之前的 k-1 个字符完全相同</b>，
-      所以第 j 位失配时可以直接拿第 k 位来继续比，跳过前面 k-1 个字符。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s4-3-q1" data-ans="C">
-    <div class="q-head"><span class="qn">1</span><span>模式串 <code>T = "ababaa"</code>（1-based）的 next 数组是（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>0 1 2 3 4 5</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>0 1 1 2 2 3</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>0 1 1 2 3 4</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>0 0 1 1 2 3</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>见上面 SOP 里的逐位推导：0,1,1,2,3,4。
-    易错点是 j=6：左边 "ababa" 的最长相等前后缀是 "aba"（长度 3），所以 next=4，不是 3。</div>
+  <h3 class="mt"><i>⌨️</i>4.3.5 <code>get_next</code>、<code>get_nextval</code>、<code>Index_KMP</code> 代码模板</h3>
+  <div class="prose">
+<p>以下保持教材风格，串字符存放在 <code>ch[1..length]</code>，<code>next</code> 也 1 起始；注释逐行说明。</p>
+<div class="code-slot" data-code="c1"></div>
+<p><code>get_next</code> 的本质是“模式串自己和自己做 KMP”：<code>i</code> 是主串指针，<code>j</code> 是模式串指针；当 <code>j==0</code> 时说明连首字符都匹配不上，两个指针一起前进。</p>
+<div class="code-slot" data-code="c2"></div>
+<div class="code-slot" data-code="c3"></div>
+<div class="formula"><p><b>技巧</b>：实际笔试偶尔给 0 起始代码 <code>while(i&lt;n &amp;&amp; j&lt;m){ if(j==-1||s[i]==t[j]){i++;j++;} else j=next0[j]; }</code>。把本文 <code>next1</code> 每个值减 1、首项改为 <code>-1</code> 就是 <code>next0</code>；两种代码不能混用同一数组。</p></div>
   </div>
 </section>
-`
-  },
 
-  /* ==================== 4.4 nextval ==================== */
+<section class="mod" data-k="sop">
+  <h3 class="mt"><i>🧭</i>4.3.6 KMP 匹配过程逐趟手算（<code>i</code> 绝不放小）</h3>
+  <div class="prose">
+<p><b>例</b>：$S=\text{"acabaabaabcacaabc"}$（长度 17），$T=\text{"abaabcac"}$（长度 8，<code>next=(0,1,1,2,2,3,1,2)</code>），从 <code>pos=1</code> 开始。为方便画对齐，下面主串下标从 1 开始写：</p>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">位置:  1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17
+S   :  a c a b a a b a a  b  c  a  c  a  a  b  c
+T   :  a b a a b c a c  （模式串，长度 8）</pre>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>阶段</th><th>当前对齐起点</th><th>起点状态 $(i,j)$</th><th>本阶段逐次比较（字符相等/不等）</th><th>失配后的动作</th><th>阶段结束状态</th></tr></thead><tbody>
+<tr><td>第 1 段</td><td>1</td><td>$(1,1)$</td><td><code>S1=a</code> 与 <code>T1=a</code> 相等 → $(2,2)$；<code>S2=c</code> 与 <code>T2=b</code> <b>失配</b> → 回退 <code>j=next[2]=1</code>；再比 <code>S2=c</code> 与 <code>T1=a</code> <b>又失配</b> → <code>j=next[1]=0</code></td><td><code>j==0</code>：执行 <code>++i; ++j</code>，即 i 到 3、j 到 1（主串指针 i <b>只前进，没回退</b>）</td><td>$i=3,j=1$</td></tr>
+<tr><td>第 2 段</td><td>3（=i-j+1）</td><td>$(3,1)$</td><td><code>S3/T1=a=a</code>、<code>S4/T2=b=b</code>、<code>S5/T3=a=a</code>、<code>S6/T4=a=a</code>、<code>S7/T5=b=b</code> 连续 5 次相等，到达 $(8,6)$；<code>S8=a</code> 与 <code>T6=c</code> <b>失配</b></td><td>回退 <code>j=next[6]=3</code>，i 仍为 8；此时逻辑对齐起点变为 $i-j+1=8-3+1=6$</td><td>$i=8,j=3$</td></tr>
+<tr><td>第 3 段</td><td>6</td><td>$(8,3)$</td><td><code>S8/T3=a=a</code>、<code>S9/T4=a=a</code>、<code>S10/T5=b=b</code>、<code>S11/T6=c=c</code>、<code>S12/T7=a=a</code>、<code>S13/T8=c=c</code> 连续 6 次相等 → $(14,9)$</td><td><code>j=9&gt;8</code>，匹配成功，返回 <code>i-T.length=14-8=6</code></td><td>返回 6</td></tr>
+</tbody></table></div>
+<p>核对：主串第 6~13 个字符正是 <code>a b a a b c a c = T</code>。整个过程中 <code>i</code> 的变化为 $1\to2\to3\to8\to14$，<b>从未减小</b>；只有在失配时调整 <code>j</code>。这正是 KMP 与 BF 的本质区别。</p>
+<p>若 $T$ 在 $S$ 中完全不出现，循环最终因 <code>i&gt;S.length</code> 结束并返回 0。</p>
+  </div>
+</section>
+
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>4.3.7 复杂度与 BF/KMP 对照</h3>
+  <div class="prose">
+<div class="tb-wrap"><table class="tb"><thead><tr><th>算法</th><th>主串指针 <code>i</code></th><th>失配时动作</th><th>求 next 开销</th><th>匹配开销</th><th>总时间</th><th>空间</th></tr></thead><tbody>
+<tr><td>BF</td><td>会回退到 <code>i-j+2</code></td><td>主串退回起点后一位，<code>j=1</code></td><td>无</td><td>最坏 $(n-m+1)m$</td><td>最坏 $O(nm)$，平均接近 $O(n+m)$</td><td>$O(1)$</td></tr>
+<tr><td>KMP（用 next）</td><td><b>不回退</b></td><td><code>j=next[j]</code>；<code>j=0</code> 时 i、j 共同前进</td><td>$O(m)$</td><td>$O(n)$</td><td>$O(n+m)$</td><td>$O(m)$ 存 next</td></tr>
+<tr><td>KMP（用 nextval）</td><td><b>不回退</b></td><td><code>j=nextval[j]</code>，跳过必然重复失配的位置</td><td>$O(m)$</td><td>$\le O(n)$，常数更小</td><td>$O(n+m)$</td><td>$O(m)$</td></tr>
+</tbody></table></div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b></div></div>
+<ol>
+<li><code>next</code> 的时间复杂度是 $O(m)$ 不是 $O(m^2)$：while 循环里 i 只增不减，j 回退总次数不超过 i 增加次数。</li>
+<li>KMP 总复杂度 $O(n+m)$，不要答成 $O(nm)$；空间 $O(m)$，不要漏掉 next 数组。</li>
+<li>手算 KMP 时，失配后要让 <code>i</code> 保持不变、只换 <code>j</code>；只有当 <code>j=0</code> 时（教材写法）才执行 <code>i++、j++</code>，等价于“主串当前位已经确认和模式首字符不同，改从下一位和模式首位比”。</li>
+<li>不同教材可能把 <code>next[1]</code> 定义为 -1（0 起始），做真题填空题时先看题目示例的首项是 0 还是 -1，再套用相应模板；本讲义主模板首项恒为 0。</li>
+</ol></div></div>
+  </div>
+</section>`
+  },
+  /* ==================== s4-4 数组及其地址计算 ==================== */
   "s4-4": {
-    codes: {
-      c1: {
-        name: "getnextval.c", hl: [5, 6], src: String.raw`/* 由 next 推出 nextval：消除"跳过去还是一样字符"的无效比较 */
-void get_nextval(char T[], int nextval[], int tLen)
-{
-    int i = 1, j = 0;
-    nextval[1] = 0;
-    while (i < tLen) {
-        if (j == 0 || T[i - 1] == T[j - 1]) {
-            i++; j++;
-            if (T[i - 1] != T[j - 1]) nextval[i] = j;      /* ★不同：保留 next 值 */
-            else nextval[i] = nextval[j];                   /* ★相同：继承 nextval[j] */
-        }
-        else j = nextval[j];
-    }
-}
-/* 一句话：nextval[j] = (T[j] == T[next[j]]) ? nextval[next[j]] : next[j] */`
-      }
-    },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>📌</i>考频雷达：next 的"加强版"，考就一起考</h3>
+    html: String.raw`<section class="mod" data-k="intuition">
+  <h3 class="mt"><i>💡</i>4.4.1 直觉：多维数组怎么摊成一维内存</h3>
   <div class="prose">
-    <p>真题没直接考，但复习提纲把它和 next 并列写出：「模式匹配的 kmp 算法，<b>next 数组值，nextval 数组值</b>」。
-    通常的考法是：<b>先求 next，再求 nextval</b>，两问一起给分。</p>
+<p>高级语言里的数组可以顺序存储，也可以链式存储；数据结构课重点研究<b>多维数组的顺序映像</b>。计算机内存是一维线性排布，要把二维数组 $A[m][n]$ 放进去，必须规定一个“展开顺序”：</p>
+<ul>
+<li><b>行优先（行序为主序，Row-major）</b>：先放完第 1 行，再放第 2 行……C、PASCAL 使用。  </li>
+<li><b>列优先（列序为主序，Column-major）</b>：先放完第 1 列，再放第 2 列……FORTRAN 使用。</li>
+</ul>
+<p>公式推导只抓一句话：<b>先数“目标元素之前完整地放了多少个元素”，再乘每个元素的字节数 $L$，最后加基地址</b>。</p>
   </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：跳过去还是同一个字，那就白跳了</h3>
-  <div class="analogy">
-    <span class="em">🔁</span>
-    <div class="tx"><b>模式串 "aaaa" 在 "aaab" 里匹配，第 4 位失配了。</b><br>
-    按 next 表，j 从 4 跳到 3 —— 但第 3 位还是 'a'，跟刚才失配的 'a' 一模一样，<b>必然再失败一次</b>。<br>
-    然后再跳到 2、再跳到 1，连失败三次。<br><br>
-    <b>nextval 就是把这种"跳到同一个字符"的步骤一次性跳过</b>：j 直接跳到"第一个与当前字符不同"的位置。</div>
-  </div>
-  <div class="prose"><p>所以 nextval 一定 ≤ next，它只优化、不改正确性。</p></div>
 </section>
 
 <section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：一条公式推完</h3>
-  <div class="formula">
-    <div class="lab">nextval 的递推公式</div>
-    $$\text{nextval}[1]=0,\qquad
-    \text{nextval}[j]=\begin{cases}\text{nextval}\big[\text{next}[j]\big], & T[j]=T[\text{next}[j]]\\[2pt] \text{next}[j], & T[j]\ne T[\text{next}[j]]\end{cases}$$
-    <div class="note">记忆：<b>「相同就继承，不同就照抄」</b>——相同指"当前字符"与"要跳到的那个字符"相同。</div>
-  </div>
-  <div class="prose"><p><b>完整演示：T = a b a a b c a c</b>（next = 0 1 1 2 2 3 1 2）</p></div>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>j</th><th class="c">T[j]</th><th class="c">next[j]</th><th>比较 T[j] 与 T[next[j]]</th><th class="c">nextval[j]</th></tr></thead>
-    <tbody>
-      <tr><td class="c">1</td><td class="c mono">a</td><td class="c">0</td><td>哨兵，直接给 0</td><td class="c"><b>0</b></td></tr>
-      <tr><td class="c">2</td><td class="c mono">b</td><td class="c">1</td><td>b vs a → 不同</td><td class="c"><b>1</b></td></tr>
-      <tr><td class="c">3</td><td class="c mono">a</td><td class="c">1</td><td>a vs a → <b>相同</b> → 继承 nextval[1]=0</td><td class="c"><b>0</b></td></tr>
-      <tr><td class="c">4</td><td class="c mono">a</td><td class="c">2</td><td>a vs b → 不同</td><td class="c"><b>2</b></td></tr>
-      <tr><td class="c">5</td><td class="c mono">b</td><td class="c">2</td><td>b vs b → <b>相同</b> → 继承 nextval[2]=1</td><td class="c"><b>1</b></td></tr>
-      <tr><td class="c">6</td><td class="c mono">c</td><td class="c">3</td><td>c vs a → 不同</td><td class="c"><b>3</b></td></tr>
-      <tr><td class="c">7</td><td class="c mono">a</td><td class="c">1</td><td>a vs a → <b>相同</b> → 继承 nextval[1]=0</td><td class="c"><b>0</b></td></tr>
-      <tr><td class="c">8</td><td class="c mono">c</td><td class="c">2</td><td>c vs b → 不同</td><td class="c"><b>2</b></td></tr>
-    </tbody>
-  </table></div>
-  <div class="mnemonic"><b>答案：</b>next = <b>0 1 1 2 2 3 1 2</b>　→　nextval = <b>0 1 0 2 1 3 0 2</b></div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：next 表在手，nextval 三分钟</h3>
-  <div class="sop">
-    <div class="st"><b>先把 next 表算好</b>（上一节的方法）。</div>
-    <div class="st"><b>nextval[1] = 0</b> 固定。</div>
-    <div class="st"><b>对每个 j</b>：看 <code>T[j]</code> 和 <code>T[next[j]]</code> 是否相同。</div>
-    <div class="st"><b>不同 → 抄 next[j]；相同 → 抄 nextval[next[j]]</b>（往左找已经算好的值）。</div>
-  </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：两个分支就是全部</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">代码比手算更简单：<b>字符不同就 <code>nextval[i]=j</code>，字符相同就 <code>nextval[i]=nextval[j]</code></b>。
-  和手算完全对应。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：把比较对象搞错。</b>
-  比的是 <code>T[j]</code> 与 <code>T[next[j]]</code>，<b>不是</b> <code>T[j]</code> 与 <code>T[j-1]</code>。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：继承时抄成了 next[next[j]]。</b>
-  要抄的是 <b><code>nextval[next[j]]</code></b>（已经优化过的值），不是 next 表里的值。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：以为 nextval 都小于 next。</b>
-  只可能<b>等于或小于</b>，绝不会大于。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 模式串 "aaaa" 的 next 与 nextval 分别是？</summary>
-    <div class="ex-body">
-      <p>next：j=1→0；j=2 左边 "a" 无 →1；j=3 左边 "aa" 最长前后缀 "a" →2；j=4 左边 "aaa" → "aa" →3。</p>
-      <p><b>next = 0 1 2 3</b></p>
-      <p>nextval：1→0；j=2：T[2]='a' vs T[1]='a' 相同 → nextval[1]=0；j=3：T[3]='a' vs T[2]='a' 相同 → nextval[2]=0；
-      j=4：同样 → nextval[3]=0。</p>
-      <p><b>nextval = 0 0 0 0</b> —— 全部跳过，这就是 nextval 的威力。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s4-4-q1" data-ans="B">
-    <div class="q-head"><span class="qn">1</span><span>模式串 <code>abaabcac</code> 的 nextval 数组是（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>0 1 1 2 2 3 1 2</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>0 1 0 2 1 3 0 2</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>0 0 1 1 2 2 1 2</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>0 1 0 1 2 3 0 1</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>A 是 next（没优化过的）。B 才是 nextval，逐位推导见上表。易错的是 j=3 与 j=7，都因为"字符相同"而继承成 0。</div>
+  <h3 class="mt"><i>📐</i>4.4.2 一维、二维、三维公式推导（先 0 起始）</h3>
+  <div class="prose">
+<p><b>一维数组</b> $a[0..n-1]$：首元素地址是 <code>base</code>（即 <code>LOC(a[0])</code>），每个元素占 $L$ 字节，则</p>
+<div class="formula">$$
+\text{LOC}(a[i])=\text{base}+iL.
+$$</div>
+<p>若下标从 1 开始且 <code>base</code> 是 $a[1]$ 的地址，则 $\text{LOC}(a[i])=\text{base}+(i-1)L$。<b>基地址对应哪个元素，必须从题意确定。</b></p>
+<p><b>二维数组</b> $A[m][n]$（$m$ 行 $n$ 列，行下标 $0..m-1$，列下标 $0..n-1$），<code>LOC(A[0][0])=base</code>：</p>
+<ul>
+<li><b>行优先</b>：元素 $A[i][j]$ 之前有 $i$ 整行，每行 $n$ 个，共 $i\cdot n$ 个；第 $i$ 行内 $A[i][j]$ 前面还有 $j$ 个。总偏移元素数 $=i n+j$，因此</li>
+</ul>
+<div class="formula">$$
+\boxed{\text{LOC}(A[i][j])=\text{base}+(i\cdot n+j)\,L}\qquad(0\text{ 起始行优先})
+$$</div>
+<ul>
+<li><b>列优先</b>：元素 $A[i][j]$ 之前有 $j$ 整列，每列 $m$ 个，共 $j\cdot m$ 个；第 $j$ 列内该元素前面还有 $i$ 个。总偏移 $=jm+i$，因此</li>
+</ul>
+<div class="formula">$$
+\boxed{\text{LOC}(A[i][j])=\text{base}+(j\cdot m+i)\,L}\qquad(0\text{ 起始列优先})
+$$</div>
+<p><b>若题目下标从 1 开始</b>：$A[1..m][1..n]$，并说“首元素地址（即 $A[1][1]$ 的地址）为 base”，只需把上面公式中的 $i,j$ 换成 $i-1,j-1$（行数 $m$、列数 $n$ 不变）：</p>
+<div class="formula">$$
+\boxed{\text{行优先：LOC}(A[i][j])=\text{base}+\big((i-1)n+(j-1)\big)L}
+$$</div>
+<div class="formula">$$
+\boxed{\text{列优先：LOC}(A[i][j])=\text{base}+\big((j-1)m+(i-1)\big)L}
+$$</div>
+<p><b>三维数组</b> $A[m_1][m_2][m_3]$，0 起始、行/页优先（先第 1 维、再第 2 维、最后第 3 维，即页→行→列）：</p>
+<div class="formula">$$
+\text{LOC}(A[i][j][k])=\text{base}+\big(i\cdot m_2 m_3+j\cdot m_3+k\big)L.
+$$</div>
+<p>推导：前面有 $i$ 页，每页 $m_2m_3$ 个；本页前面有 $j$ 行，每行 $m_3$ 个；本行前面有 $k$ 个。若 1 起始，把每个下标各减 1 即可。</p>
+<p><b>$n$ 维数组</b> $A[m_1][m_2]\cdots[m_n]$，0 起始、按第 1 维到第 $n$ 维顺序存储：</p>
+<div class="formula">$$
+\text{LOC}(A[i_1,i_2,\ldots,i_n])=\text{base}+\left(\sum_{k=1}^{n} i_k\prod_{r=k+1}^{n}m_r\right)L
+$$</div>
+<p>（约定空乘积 $\prod_{r=n+1}^n m_r=1$）。核心仍是“<b>高维前面每一维的块大小 = 后面所有维长度之积</b>”。</p>
   </div>
 </section>
-`
+
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>4.4.3 三个典型算例（注意 0/1 起始）</h3>
+  <div class="prose">
+<p><b>例 1（PPT 原题，0 起始）</b>：二维数组 $A[10][20]$ 每元素占 2 字节，<code>LOC(A[0][0])=100</code>。求行优先和列优先存时 $A[6][6]$ 的地址。</p>
+<ul>
+<li>$m=10$ 行，$n=20$ 列，$L=2$。</li>
+<li>行优先：前面 $6$ 整行（$6\times20=120$ 个）加本行前 6 个，共 $126$ 个；  <br>$\text{LOC}=100+126\times2=100+252=\mathbf{352}$。</li>
+<li>列优先：前面 $6$ 整列（$6\times m=6\times10=60$ 个）加本列前 6 个，共 $66$ 个；  <br>$\text{LOC}=100+66\times2=100+132=\mathbf{232}$。</li>
+</ul>
+<p><b>例 2（PPT 反推列数）</b>：$A[m][n]$ 行优先存储，每元素占 1 个单元，<code>LOC(A[0][0])=644</code>，已知 <code>LOC(A[2][2])=676</code>，求 $n$ 及 <code>LOC(A[3][3])</code>。</p>
+<ul>
+<li>行优先偏移：$\text{LOC}(A[2][2])=644+(2n+2)\times1=676$，所以 $2n+2=32$，$n=15$。</li>
+<li>于是 $\text{LOC}(A[3][3])=644+(3\times15+3)\times1=644+48=\mathbf{692}$。</li>
+</ul>
+<p><b>例 3（2019 年真题填空，1 起始）</b>：$A[1..100,1..100]$ 每个元素占 2 个存储单元，基地址为 10，行优先，求 $A[5][5]$ 存储首地址。</p>
+<ul>
+<li>行列都是 100，$i=5,j=5$。$A[1][1]$ 在地址 10。</li>
+<li>前面完整 4 行：$4\times100=400$ 个；本行前面 4 个：共 $404$ 个元素。</li>
+<li>$\text{LOC}=10+404\times2=10+808=\mathbf{818}$。</li>
+</ul>
+<div class="formula"><p>如果题目说的是“基地址为 10”但数组是 $A[1..100,1..100]$，默认基地址是 $A[1][1]$ 的地址；若题目明确写“把 $A[0][0]$ 放在 10”却仍用 $1..100$ 下标，则属于不严谨题，按 $A[1][1]$ 理解即可。</p></div>
+<p><b>反向题型</b>：给两个元素的地址求列数/元素大小。仍套同一个方程，两个未知量一般用两式相减消去 base。例如行优先 $A[0..m-1][0..n-1]$，已知 $A[0][0]$ 与 $A[2][2]$ 地址差为每元素 1 字节的 32，则 $2n+2=32$。</p>
+  </div>
+</section>
+
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>4.4.4 0 起始与 1 起始对照表</h3>
+  <div class="prose">
+<div class="tb-wrap"><table class="tb"><thead><tr><th>项目</th><th>下标 0 起始，<code>base</code> 是 <code>A[0][0]</code> 地址</th><th>下标 1 起始，<code>base</code> 是 <code>A[1][1]</code> 地址</th></tr></thead><tbody>
+<tr><td>行优先偏移（单位：元素）</td><td>$i\,n+j$</td><td>$(i-1)n+(j-1)$</td></tr>
+<tr><td>行优先地址</td><td>$\text{base}+(i n+j)L$</td><td>$\text{base}+((i-1)n+(j-1))L$</td></tr>
+<tr><td>列优先偏移（单位：元素）</td><td>$j\,m+i$</td><td>$(j-1)m+(i-1)$</td></tr>
+<tr><td>列优先地址</td><td>$\text{base}+(j m+i)L$</td><td>$\text{base}+((j-1)m+(i-1))L$</td></tr>
+<tr><td>常见写法</td><td><code>A[10][20]</code> 且指 0~9、0~19 行</td><td><code>A[1..100][1..100]</code></td></tr>
+</tbody></table></div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b></div></div>
+<ol>
+<li>行列数别混：$A[m][n]$ 行优先每行有 $n$ 个，所以乘的是列数 $n$；列优先每列有 $m$ 个，乘的是行数 $m$。</li>
+<li>题目写 <code>A[10][20]</code> 往往表示“10 行 20 列”，不一定说下标从 10 开始；看“0起始/1起始”的文字或区间写法 <code>A[1..100,1..100]</code>。</li>
+<li>乘完偏移元素数后不要忘记再乘“每个元素占的字节数 $L$”。</li>
+<li>题库里曾出现 <code>A[0..5,0..6]</code> 每元素 5 字节、基址 1000 求 <code>A[5][5]</code> 行优先地址的题，按公式应为 $1000+(5\times7+5)\times5=1200$（该题选项给到 1205 等，属于题库答案/题干有误）；考试时按公式与题面行列范围老实推导，若选项无 1200 可检查是否把列数误看成 6。</li>
+</ol></div></div>
+  </div>
+</section>`
   },
-
-  /* ==================== 4.5 数组地址换算 ==================== */
+  /* ==================== s4-5 特殊矩阵的压缩存储 ==================== */
   "s4-5": {
-    codes: {
-      c1: {
-        name: "addr.c", hl: [4, 5], src: String.raw`/* 行优先（C 语言默认）：先放完一行，再放下一行 */
-/* A[1..m][1..n]，每个元素占 L 个字节，基地址为 BASE */
-/* LOC(i,j) = BASE + ((i-1)*n + (j-1)) * L */
-
-/* 例：A[1..100][1..100]，L=2，BASE=10，求 A[5][5] */
-/* LOC = 10 + ((5-1)*100 + (5-1)) * 2 = 10 + 404*2 = 818 */
-
-/* 列优先（Fortran 风格）：先放完一列，再放下一列 */
-/* LOC(i,j) = BASE + ((j-1)*m + (i-1)) * L      m 是行数 */
-
-/* 例：A[0..5][0..6]，L=5，BASE=1000，列优先，求 A[5][5] */
-/* LOC = 1000 + (5*6 + 5) * 5 = 1000 + 175 = 1175 */`
-      }
-    },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>🔥</i>考频雷达：3 套考了 3 次，全是送分题</h3>
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>4.5.1 压缩存储到底在压什么</h3>
   <div class="prose">
-    <ul>
-      <li><b>2018-19 选 6 / 2019-20 填 5</b>：A[1..100,1..100] 行优先、每元素 2 单元、基址 10 → A[5,5] 的地址（<b>818</b>）——<b>两年同题</b></li>
-      <li><b>2016-17 选 4</b>：A[0..5,0..6] <b>列优先</b>、每元素 5 字节、起始 1000 → A[5,5]（<b>1175</b>）</li>
-      <li><b>2016 春 选 6</b>：每元素 4 单元、第 9 个元素地址 144 → 首地址（<b>112</b>）</li>
-    </ul>
-    <p class="small muted">这 2~3 分纯粹是"套公式 + 注意边界"。<b>唯一容易错的是"0 开始"还是"1 开始"。</b></p>
+<p>矩阵是一个二维数组。若 $n\times n$ 矩阵中大量元素值相同（如对称矩阵上下三角相等、三角矩阵的一半全为常数 $c$），就没必要每个位置都存。<b>压缩存储 = 相同的多个元素只存一份；若是稀疏矩阵，则零元素不存，只存非零元。</b> 常考三类：对称矩阵、三角矩阵、带状矩阵（尤其是三对角矩阵）。</p>
+<p>做所有压缩题都按同一个套路：<b>① 只把需要单独存储的那部分按某顺序排成一列；② 数目标元素前面有多少个元素；③ 得到 1 起始下标 $k$，若一维数组 0 起始存储则再减 1。</b></p>
   </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：把二维表"拍平"成一排</h3>
-  <div class="analogy">
-    <span class="em">📄</span>
-    <div class="tx"><b>内存只有一根长条，二维数组是被"卷"进去的。</b><br>
-    <b>行优先</b> = 像看书：一行一行读，读完第 1 行接着读第 2 行。<br>
-    <b>列优先</b> = 像竖着写字：一列写完再写下一列。<br><br>
-    要算某个元素在长条上的位置，只需要知道：<b>它前面排了多少个元素</b> × 每个元素多宽。</div>
-  </div>
-  <div class="prose"><p>所以公式的本质只有一句：<b>地址 = 基地址 + 前面元素的个数 × 每个元素的字节数</b>。</p></div>
 </section>
 
 <section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：两个公式 + 一个陷阱</h3>
-  <div class="formula">
-    <div class="lab">行优先（Row-major，C 语言默认）</div>
-    $$\text{LOC}(i,j)=\text{BASE}+\big[(i-\text{low}_1)\times n+(j-\text{low}_2)\big]\times L$$
-    <div class="note"><code>low₁</code>、<code>low₂</code> 是下标的<b>起始值</b>（0 或 1），<code>n</code> 是<b>每行的列数</b>，<code>L</code> 是每个元素占的字节数。</div>
-  </div>
-  <div class="formula">
-    <div class="lab">列优先（Column-major）</div>
-    $$\text{LOC}(i,j)=\text{BASE}+\big[(j-\text{low}_2)\times m+(i-\text{low}_1)\big]\times L$$
-    <div class="note">只是把"行/列"换个位置，并把"每行列数 n"换成"<b>每列行数 m</b>"。别把 m、n 记反。</div>
-  </div>
-  <div class="mnemonic"><b>口诀：</b>「<b>行优先数行、列优先数列；先减起始值，再乘每行(列)长度</b>」</div>
+  <h3 class="mt"><i>📐</i>4.5.2 对称矩阵</h3>
   <div class="prose">
-    <h4>2016 春 选 6 的"逆向题"怎么破</h4>
-    <p>题目：每元素 4 单元，<b>第 9 个</b>元素的地址是 144，求<b>第一个</b>元素的地址。</p>
-    <p>第 9 个与第 1 个之间隔了 8 个元素 → 144 − 8×4 = <b>112</b>。<b>这类题不需要套二维公式，直接"倒着减"最快。</b></p>
+<p>设 $A$ 是 $n\times n$ 对称矩阵，即 $a_{ij}=a_{ji}$。只需存下三角（含主对角线）共</p>
+<div class="formula">$$
+1+2+\cdots+n=\frac{n(n+1)}{2}
+$$</div>
+<p>个元素。把这些元素<b>按行优先</b>存入一维数组 <code>sa[1..n(n+1)/2]</code>：</p>
+<div class="formula">$$
+\begin{array}{cccc}
+a_{11} &amp; &amp; &amp;\\
+a_{21} &amp; a_{22} &amp; &amp;\\
+a_{31} &amp; a_{32} &amp; a_{33} &amp;\\
+\vdots &amp; \vdots &amp; \vdots &amp; \ddots
+\end{array}
+$$</div>
+<p><b>推导</b>：若 $i\ge j$（元素在下三角或对角线上），在它前面有第 $1\sim i-1$ 行，共 $1+2+\cdots+(i-1)=\frac{i(i-1)}{2}$ 个元素；第 $i$ 行内从 $a_{i1}$ 到 $a_{ij}$ 有 $j$ 个，所以</p>
+<div class="formula">$$
+k=\frac{i(i-1)}{2}+j,\qquad i\ge j.
+$$</div>
+<p>若 $i&lt;j$（元素在上三角），利用对称性 $a_{ij}=a_{ji}$，交换行列得</p>
+<div class="formula">$$
+k=\frac{j(j-1)}{2}+i,\qquad i&lt;j.
+$$</div>
+<p>合并写法（1 起始 $k$）：</p>
+<div class="formula">$$
+\boxed{k=
+\begin{cases}
+\dfrac{i(i-1)}{2}+j, &amp; i\ge j,\\[6pt]
+\dfrac{j(j-1)}{2}+i, &amp; i&lt;j.
+\end{cases}}
+$$</div>
+<p><b>算例</b>：$n=4$，按行存下三角，1 起始下标排列为</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>元素</th><th>$a_{11}$</th><th>$a_{21}$</th><th>$a_{22}$</th><th>$a_{31}$</th><th>$a_{32}$</th><th>$a_{33}$</th><th>$a_{41}$</th><th>$a_{42}$</th><th>$a_{43}$</th><th>$a_{44}$</th></tr></thead><tbody>
+<tr><td>下标 $k$</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td></tr>
+</tbody></table></div>
+<ul>
+<li>求 $a_{34}$：因 $3&lt;4$，用对称元素 $a_{43}$：$k=\frac{4\times3}{2}+3=9$。</li>
+<li>求 $a_{24}$：$k=\frac{4\times3}{2}+2=8$。</li>
+<li>若一维数组 <code>B[0..n(n+1)/2-1]</code> 从 0 开始存，则 $a_{34}$ 在 <code>B[8]</code>，即 0 起始下标 = 上式 $k-1$。</li>
+</ul>
+<p><b>常考填空</b>：10 阶对称矩阵按行存下三角（含对角线）至少需要 $\frac{10\times11}{2}=\mathbf{55}$ 个存储单元；若题目存的是上三角，公式改为 $i\le j$ 时 $k=\frac{i(i-1)}{2}+j$（行优先上三角）或按题目顺序；对称矩阵存上三角和存下三角元素个数一样。</p>
   </div>
 </section>
 
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：四步，30 秒出答案</h3>
-  <div class="sop">
-    <div class="st"><b>确认三件事：</b>行优先还是列优先？下标从 0 还是从 1 开始？每元素占几字节？</div>
-    <div class="st"><b>数"前面有几个元素"：</b>行优先 = (i−起始)×列数 + (j−起始)；列优先 = (j−起始)×行数 + (i−起始)。</div>
-    <div class="st"><b>乘字节数 L</b>，再加上基地址。</div>
-    <div class="st"><b>验算：</b>取 i、j 都等于起始值，结果应该正好等于基地址。</div>
-  </div>
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>4.5.3 三角矩阵</h3>
   <div class="prose">
-    <p><b>真题演算（2018-19 选 6）</b>：A[1..100,1..100]，行优先，L=2，BASE=10，求 A[5,5]。</p>
-    <p>前面元素数 = (5−1)×100 + (5−1) = 400 + 4 = 404；地址 = 10 + 404×2 = <b>818</b> ✔</p>
+<p><b>（1）下三角矩阵</b>：主对角线以上（不含对角线）全部为同一个常数 $c$。存法：下三角（含对角线）照上面行优先存，共 $\frac{n(n+1)}{2}$ 个；常数 $c$ 只占最后 <b>1</b> 个位置，所以总长度</p>
+<div class="formula">$$
+\frac{n(n+1)}{2}+1.
+$$</div>
+<p>1 起始下标：</p>
+<div class="formula">$$
+\boxed{
+k=
+\begin{cases}
+\dfrac{i(i-1)}{2}+j, &amp; i\ge j\quad(\text{下三角及对角线}),\\[6pt]
+\dfrac{n(n+1)}{2}+1, &amp; i&lt;j\quad(\text{同一个常数 }c).
+\end{cases}}
+$$</div>
+<p><b>（2）上三角矩阵</b>：主对角线以下（不含对角线）全为同一个常数 $c$。按行优先存上三角（含对角线），第 $1$ 行有 $n$ 个，第 $2$ 行有 $n-1$ 个，……，第 $i-1$ 行有 $n-i+2$ 个。前面完整行共有</p>
+<div class="formula">$$
+n+(n-1)+\cdots+(n-i+2)=\frac{(i-1)(2n-i+2)}{2}
+$$</div>
+<p>个元素；第 $i$ 行从 $a_{ii}$ 开始，到 $a_{ij}$ 前面有 $j-i$ 个，再加自己占第 $j-i+1$ 个：</p>
+<div class="formula">$$
+\boxed{
+k=
+\begin{cases}
+\dfrac{(i-1)(2n-i+2)}{2}+j-i+1, &amp; i\le j\quad(\text{上三角及对角线}),\\[6pt]
+\dfrac{n(n+1)}{2}+1, &amp; i&gt;j\quad(\text{同一个常数 }c).
+\end{cases}}
+$$</div>
+<p><b>算例</b>：$n=4$ 上三角按行优先：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>元素</th><th>$a_{11}$</th><th>$a_{12}$</th><th>$a_{13}$</th><th>$a_{14}$</th><th>$a_{22}$</th><th>$a_{23}$</th><th>$a_{24}$</th><th>$a_{33}$</th><th>$a_{34}$</th><th>$a_{44}$</th><th>常数 $c$</th></tr></thead><tbody>
+<tr><td>$k$</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td></tr>
+</tbody></table></div>
+<p>验证 $a_{23}$：$\frac{(2-1)(8-2+2)}{2}+3-2+1=\frac{8}{2}+2=6$，与表一致。 若题中下三角矩阵只问“压缩后需要多少元素”，注意是 $\frac{n(n+1)}{2}+1$（多了放常数 $c$ 的 1 个位置）；如果题目说“常数 $c$ 不存/已知”，则另当别论，按题目。</p>
   </div>
 </section>
 
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：两个公式写成注释</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">这段不是程序，是"可以直接抄进答题纸"的公式卡。考试时把 <code>LOC(i,j)=…</code> 那一行写出来，
-  再代入数字，<b>过程分也能拿到</b>。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：下标从 0 开始却按 1 算。</b>
-  <code>A[0..5][0..6]</code> 里 A[0][0] 就在基地址上，不需要减 1。<b>先看清方括号里的起点。</b></div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：行优先与列优先的 m/n 记反。</b>
-  行优先乘<b>列数 n</b>；列优先乘<b>行数 m</b>。<code>A[0..5][0..6]</code> 是 6 行 7 列，别弄混。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：忘了乘"每个元素的字节数"。</b>
-  题目给"每个元素占 2 个存储单元"，最后一定要 ×2。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ A[0..5,0..6] 按列优先存储，每元素 5 字节，起始地址 1000，求 A[5,5]。</summary>
-    <div class="ex-body">
-      <p>行数 m = 6（0..5），列数 7（0..6）。列优先：前面元素数 = j×m + i = 5×6 + 5 = 35。</p>
-      <p>地址 = 1000 + 35×5 = <b>1175</b> ✔（2016-17 单选 4，选 A）</p>
-    </div>
-  </details>
-  <details class="ex"><summary>例 2 ｜ 一个二维数组 A[1..8,1..10]，按行优先存储，每个元素占 4 字节，A[3,4] 的地址是 2000，求 A[1,1]。</summary>
-    <div class="ex-body">
-      <p>A[3,4] 前面有 (3−1)×10 + (4−1) = 23 个元素 → 2000 − 23×4 = 2000 − 92 = <b>1908</b>。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s4-5-q1" data-ans="B">
-    <div class="q-head"><span class="qn">1</span><span>二维数组 A[1..100,1..100] 按行优先存储，每个元素占 2 个存储单元，基地址为 10，则 A[5,5] 的存储首地址是（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>808</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>818</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>1010</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>1020</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>10 + [(5−1)×100 + (5−1)]×2 = 10 + 404×2 = <b>818</b>。
-    选 808 的是忘了把 (i−1) 那部分算进去；选 1020 的是忘了 ×2。</div>
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>4.5.4 带状矩阵（重点：三对角矩阵）</h3>
+  <div class="prose">
+<p><b>定义</b>：所有非零元素集中在主对角线两侧的若干条对角线上。若 $|i-j|\le b$，称为半带宽为 $b$ 的带状矩阵，共 $L=2b+1$ 条对角线；三对角矩阵对应 $b=1$（$L=3$）。</p>
+<p><b>（1）三对角矩阵（最常考）</b>：只有 $|i-j|\le1$ 的元素可能非零，其余全 0。按行优先、只存带状区元素，第 $1$ 行有 2 个（$a_{11},a_{12}$），第 $2\sim n-1$ 行每行 3 个，第 $n$ 行有 2 个（$a_{n,n-1},a_{nn}$），总数</p>
+<div class="formula">$$
+2+3(n-2)+2=3n-2\qquad(n\ge2).
+$$</div>
+<p>排布示意（$n=5$）：</p>
+<pre class="diagram" style="overflow-x:auto;padding:12px 14px;border-radius:10px;background:var(--hole);border:1px solid var(--line);font-family:var(--mono);font-size:12.4px;line-height:1.6;color:var(--ink);white-space:pre;margin:10px 0">行1: a11 a12
+行2: a21 a22 a23
+行3:     a32 a33 a34
+行4:         a43 a44 a45
+行5:             a54 a55
+一维下标 k: 1  2  3  4  5  6  7  8  9 10 11 12 13</pre>
+<p><b>映射公式推导（1 起始存储下标 $k$）</b>：对于带状区内元素 $1\le i,j\le n$ 且 $|i-j|\le1$。</p>
+<ul>
+<li>第 $i$ 行之前已放好的元素个数（$1\le i\le n-1$）：<br>$$<br>\text{before}(i)=<br>\begin{cases}<br>0, &amp; i=1,\\<br>2+3(i-2)=3i-4, &amp; 2\le i\le n-1.<br>\end{cases}<br>$$</li>
+<li>第 $i$ 行（$1\le i\le n-1$）存放的列号从 $s_i=\max(1,i-1)$ 开始，所以 $a_{ij}$ 在本行内是第 $j-s_i+1$ 个。</li>
+<li>$i=1$ 时：$k=0+(j-1+1)=j$，而 $2i+j-2=2+j-2=j$，公式成立。</li>
+<li>$2\le i\le n-1$ 时：<br>$$<br>k=(3i-4)+\big(j-(i-1)+1\big)=3i-4+j-i+2=2i+j-2.<br>$$</li>
+<li>$i=n$ 时：它前面有 $2+3(n-2)=3n-4$ 个，本行列号从 $s_n=n-1$ 开始，$k=(3n-4)+\big(j-(n-1)+1\big)=2n+j-2$，与 $2i+j-2$ 在 $i=n$ 时一致。因此所有带状区元素统一满足上面的公式。</li>
+</ul>
+<p>因此统一为</p>
+<div class="formula">$$
+\boxed{k=2i+j-2\quad(1\le i,j\le n,\ |i-j|\le1,\ 1\text{ 起始}).}
+$$</div>
+<p>若题目的一维数组 <code>B[0..3n-3]</code> 从 <b>0</b> 起始存储，则</p>
+<div class="formula">$$
+\boxed{\text{index}_0=k-1=2i+j-3.}
+$$</div>
+<p><b>真题算例</b>：100 阶三对角矩阵 $M$（$1\le i,j\le100$）按行优先压缩存入下标从 <b>0</b> 开始的一维数组 $N$，求 $m_{30,30}$ 在 $N$ 中的下标。</p>
+<ul>
+<li>$i=30,j=30$，满足 $|i-j|=0\le1$。</li>
+<li>$k_{1\text{起始}}=2\times30+30-2=88$。</li>
+<li>0 起始下标 $=88-1=\mathbf{87}$（或直接 $2\times30+30-3=87$）。真题选项选 87。</li>
+</ul>
+<p><b>（2）一般带状矩阵 $|i-j|\le b$</b>：每行不一定都是 $2b+1$ 个，边界行会少。稳妥做法是“数行”：</p>
+<p>第 $r$ 行实际存放的元素列号范围是</p>
+<div class="formula">$$
+\max(1,r-b)\le j\le \min(n,r+b),
+$$</div>
+<p>所以第 $r$ 行元素个数</p>
+<div class="formula">$$
+\ell(r)=\min(n,r+b)-\max(1,r-b)+1.
+$$</div>
+<p>对于目标 $a_{ij}$（$|i-j|\le b$），它前面的元素总数为</p>
+<div class="formula">$$
+\text{before}(i)=\sum_{r=1}^{i-1}\ell(r),
+$$</div>
+<p>行内偏移为 $j-\max(1,i-b)+1$（从 1 计），于是 1 起始下标</p>
+<div class="formula">$$
+k=\sum_{r=1}^{i-1}\Big[\min(n,r+b)-\max(1,r-b)+1\Big]+\big(j-\max(1,i-b)+1\big).
+$$</div>
+<p>中间完整行也可用闭式加速：前 $b$ 行长度依次为 $b+1,b+2,\ldots,2b$，和为 $\frac{b(3b+1)}{2}$；从第 $b+1$ 行起（未接近底部时）每行 $2b+1$ 个。三对角 $b=1$ 代入即可得到上面的 $k=2i+j-2$。</p>
+<p><b>（3）PPT 的另一种“按对角线存”方案</b>：若题目明确说“按对角线顺序存”，以 $L=2b+1$ 条对角线编号 $d=i-j\in[-b,b]$，每条对角线分配 $n$ 个槽位（不足补空），一维下标为</p>
+<div class="formula">$$
+k=(i-j+b)\,n+j\qquad(1\text{ 起始}),
+$$</div>
+<p>数组大小为 $(2b+1)n$。例如 $n=6,b=2$（五对角），$a_{33}$ 的 $d=0$：$k=(0+2)\times6+3=15$。这种方案不省掉每条对角线两端的空槽，和“紧凑按行存 $3n-2$ 个”是不同题设；<b>先看题目要求按行存还是按对角线存，再选公式</b>。</p>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b></div></div>
+<ol>
+<li>所有公式默认 $i,j$ 是 <b>1 起始的逻辑下标</b>；若一维数组 0 起始还要减 1，若矩阵行列也 0 起始则先把 $i,j$ 各加 1 再套公式。</li>
+<li>对称矩阵 $i&lt;j$ 时一定要交换 $i,j$；不要直接拿上三角位置代入下三角公式。</li>
+<li>三角矩阵别忘常数 $c$ 的 1 个位置；公式算出的“最后一个位置”是 $\frac{n(n+1)}{2}+1$。</li>
+<li>三对角矩阵的“0 起始下标”公式是 $2i+j-3$，不要与对称矩阵公式混淆。</li>
+</ol></div></div>
   </div>
-</section>
-
-<section class="mod" data-k="ref">
-  <h3 class="mt"><i>🔗</i>关联往年真题</h3>
-  <a class="examref" href="#/exam/2019_2020"><span class="yr">2019-20</span><span class="qt">填空 5：A[5,5] 的地址（818）</span><span class="ar">→</span></a>
-  <a class="examref" href="#/exam/2018_2019"><span class="yr">2018-19</span><span class="qt">选 6：同上一题（两年重复）</span><span class="ar">→</span></a>
-  <a class="examref" href="#/exam/2016_2017"><span class="yr">2016-17</span><span class="qt">选 4：列优先 + 每元素 5 字节（1175）</span><span class="ar">→</span></a>
-</section>
-`
+</section>`
   },
-
-  /* ==================== 4.6 特殊矩阵压缩 ==================== */
+  /* ==================== s4-6 稀疏矩阵：三元组与十字链表 ==================== */
   "s4-6": {
     codes: {
-      c1: {
-        name: "symmetric.c", hl: [4, 5], src: String.raw`/* n 阶对称矩阵 a[i][j] == a[j][i]，只需存下三角（含对角线），共 n(n+1)/2 个元素 */
-
-/* 1-based 下标：把 a[i][j] (i >= j) 映射到一维数组 sa[k] 的 k */
-int k_1based(int i, int j) {
-    if (i >= j) return i * (i - 1) / 2 + j;      /* ★下三角：第 i 行前面有 1+2+…+(i-1) 个 */
-    else        return j * (j - 1) / 2 + i;      /* ★上三角：交换 i、j（因为对称） */
-}
-
-/* 0-based 下标：公式整体平移一格 */
-int k_0based(int i, int j) {
-    if (i >= j) return i * (i + 1) / 2 + j + 1;  /* 数组下标从 1 开始存时用这个 */
-    else        return j * (j + 1) / 2 + i + 1;
-}
-/* 三对角矩阵：只有主对角线及上下各一条，共 3n-2 个非零元，k = 2i + j - 3 */`
-      }
-    },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>⭐</i>考频雷达：选择题考"表长"，几乎不动脑</h3>
-  <div class="prose">
-    <ul>
-      <li><b>2019-20 选 7 / 2020-21 选 7</b>：n 阶对称矩阵压缩存储需要的表长（<b>n(n+1)/2</b>）——<b>连续两年同题</b></li>
-      <li><b>2016 春 填 2</b>：三元组的三个数据项分别表示（<b>行、列、值</b>）</li>
-      <li><b>2016-17 填 5</b>：稀疏矩阵的定义（<b>非零元很少且分布无规律</b>）</li>
-      <li><b>2019-20 判 5</b>：稀疏矩阵压缩后必会失去随机存取功能（<b>对</b>）</li>
-    </ul>
-  </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：只存"有用的那一半"</h3>
-  <div class="analogy">
-    <span class="em">🪞</span>
-    <div class="tx"><b>对称矩阵就像照镜子：右上半边完全是左下半边的镜像。</b><br>
-    存两遍就是浪费——<b>只存左下三角（含对角线），用的时候"照镜子"换一下下标</b>就行。<br><br>
-    下三角有多少个？第 1 行 1 个、第 2 行 2 个……第 n 行 n 个，共 <b>1+2+…+n = n(n+1)/2</b>。</div>
-  </div>
-</section>
-
-<section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：四种矩阵的"个数"必须背</h3>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>矩阵类型</th><th>非零/需存元素个数</th><th>压缩后表长</th><th>备注</th></tr></thead>
-    <tbody>
-      <tr><td><b>对称矩阵</b>（n 阶）</td><td>下三角含对角线</td><td class="c"><b>n(n+1)/2</b></td><td>2019-20、2020-21 连续考</td></tr>
-      <tr><td><b>下三角矩阵</b></td><td>下三角 + 1 个常数（上三角全同）</td><td class="c">n(n+1)/2 + 1</td><td>多存一个"常数 c"</td></tr>
-      <tr><td><b>上三角矩阵</b></td><td>上三角 + 1 个常数</td><td class="c">n(n+1)/2 + 1</td><td>同上</td></tr>
-      <tr><td><b>三对角矩阵</b></td><td>主对角 + 上下各一条</td><td class="c"><b>3n − 2</b></td><td>第一行、最后一行各 2 个，其余 3 个</td></tr>
-      <tr><td><b>稀疏矩阵</b></td><td>三元组 (行, 列, 值)</td><td class="c">3 × 非零元个数</td><td>还要存 m、n、非零元总数</td></tr>
-    </tbody>
-  </table></div>
-  <div class="formula">
-    <div class="lab">对称矩阵的下标映射（1-based）</div>
-    $$a[i][j]\;(i\ge j)\ \longrightarrow\ \text{sa}\Big[\tfrac{i(i-1)}{2}+j\Big]$$
-    <div class="note">推导：第 i 行之前共有 $1+2+\dots+(i-1)=\frac{i(i-1)}{2}$ 个元素，第 i 行里 j 前面还有 $j-1$ 个，
-    所以它是第 $\frac{i(i-1)}{2}+j$ 个（从 1 开始数）。</div>
-  </div>
-  <div class="mnemonic"><b>口诀：</b>对称 <b>n(n+1)/2</b>、三角 <b>再加一</b>、三对角 <b>3n−2</b>、稀疏 <b>三元组</b></div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：下标映射不背公式也能推</h3>
-  <div class="sop">
-    <div class="st"><b>先看 i≥j 还是 i&lt;j。</b>若 i&lt;j，说明在"上半边"，<b>利用对称性换成 a[j][i]</b>。</div>
-    <div class="st"><b>数它前面有多少个元素：</b>前 i−1 行共 1+2+…+(i−1) 个，本行前面还有 j−1 个。</div>
-    <div class="st"><b>加起来再 +1</b>（如果一维数组从 1 开始存）。</div>
-    <div class="st"><b>代入 i=j=1 验算</b>，结果应该是 1（第一个元素）。</div>
-  </div>
-  <div class="prose"><p class="small muted">这样推比背公式稳，因为考试常改"从 0 开始"，死记公式的人立刻翻车。</p></div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：一行公式搞定映射</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">注意 <code>i*(i-1)/2</code> 里的除法<b>必须先乘后除</b>（整数除法），写成 <code>i/2*(i-1)</code> 在 i 为奇数时会少 0.5。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：把对称矩阵的表长答成 n(n-1)/2。</b>
-  那是<b>严格下三角</b>（不含对角线）的个数。<b>对称矩阵要含对角线</b>，所以是 n(n+1)/2。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：三角矩阵忘了那个"常数"。</b>
-  上/下三角矩阵的表长是 n(n+1)/2 + <b>1</b>，多的那个格子存"另一边的统一值"。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：以为压缩后还能随机存取。</b>
-  对称矩阵压缩后<b>仍然可以</b>（公式映射，$O(1)$）；但<b>稀疏矩阵</b>用三元组后<b>不能</b>（要顺序找）——
-  2019-20 判断 5 问的就是稀疏矩阵。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 5 阶对称矩阵压缩存储，需要多少个存储单元？a[4][2] 存在一维数组的哪个位置（从 1 开始）？</summary>
-    <div class="ex-body">
-      <p>表长 = 5×6/2 = <b>15</b>。</p>
-      <p>a[4][2]：i=4≥j=2 → k = 4×3/2 + 2 = 6+2 = <b>8</b>。</p>
-      <p class="small muted">验证：第 1 行 1 个、第 2 行 2 个、第 3 行 3 个 = 6 个，第 4 行第 2 个 → 第 8 个 ✔</p>
-    </div>
-  </details>
-  <details class="ex"><summary>例 2 ｜ n 阶三对角矩阵有多少个非零元素？</summary>
-    <div class="ex-body">
-      <p><b>3n − 2</b>。第 1 行 2 个（主对角 + 下对角），最后一行 2 个，中间每行 3 个：
-      2 + 3(n−2) + 2 = 3n − 2。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s4-6-q1" data-ans="C">
-    <div class="q-head"><span class="qn">1</span><span>对 n 阶对称矩阵进行压缩存储，需要顺序表的表长为（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>n/2</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>n²/2</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>n(n+1)/2</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>n(n-1)/2</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>存下三角含对角线，共 1+2+…+n = n(n+1)/2。<b>2019-20 与 2020-21 连续两年考同一题。</b></div>
-  </div>
-</section>
-`
-  },
-
-  /* ==================== 4.7 稀疏矩阵 ==================== */
-  "s4-7": {
-    codes: {
-      c1: {
-        name: "triple.c", hl: [4, 5, 6], src: String.raw`/* 三元组表示法：只存非零元，每个非零元记 (行, 列, 值) */
-#define MAXSIZE 1000
+      c1: { name: "s4_6_code1.c", src: String.raw`#define MAXSIZE 1000                 // 最多非零元个数
+typedef int ElemType;                // 值类型
 typedef struct {
-    int i, j;          /* 非零元的行号、列号 */
-    ElemType e;        /* 值 */
+    int i, j;                        // 非零元的行号、列号（约定从 1 开始）
+    ElemType e;                      // 非零元的值
 } Triple;
-
 typedef struct {
-    Triple data[MAXSIZE + 1];   /* data[0] 可用来存"行数、列数、非零元个数" */
-    int    mu, nu, tu;          /* 行数 mu、列数 nu、非零元个数 tu */
-} TSMatrix;
-
-/* 示例：一个 6×7、8 个非零元的矩阵，用三元组只需 8×3 = 24 个整数，
-   而原矩阵要 6×7 = 42 个 —— 非零元足够少时才划算 */`
-      }
+    Triple data[MAXSIZE + 1];        // data[0] 可空出不用，data[1..tu] 存三元组
+    int mu, nu, tu;                  // 行数、列数、非零元个数
+} TSMatrix;` },
+      c2: { name: "fasttransposesmatrix.c", src: String.raw`// 快速转置：A 为按行优先的三元组顺序表，T 为转置结果；下标约定 data[1..tu]
+Status FastTransposeSMatrix(TSMatrix A, TSMatrix &T) {
+    int col, p, q, t;
+    int num[MAXSIZE], cpot[MAXSIZE];       // num[col] 列非零元个数；cpot[col] 本行起始写入位置
+    T.mu = A.nu;                           // 转置后行数 = 原列数
+    T.nu = A.mu;                           // 转置后列数 = 原行数
+    T.tu = A.tu;                           // 非零元个数不变
+    if (A.tu == 0) return OK;              // 空矩阵直接结束
+    for (col = 1; col <= A.nu; ++col)      // 初始化 num
+        num[col] = 0;
+    for (t = 1; t <= A.tu; ++t)            // 扫 A 的三元组，统计每一列的非零元个数
+        ++num[A.data[t].j];
+    cpot[1] = 1;                           // 转置后第 1 行从 T.data[1] 开始放
+    for (col = 2; col <= A.nu; ++col)      // 递推得到各行起始位置
+        cpot[col] = cpot[col - 1] + num[col - 1];
+    for (p = 1; p <= A.tu; ++p) {          // 顺序扫描 A（行优先），所以同一目标行内列号自然递增
+        col = A.data[p].j;                 // 当前三元组的列号 = 转置后的行号
+        q = cpot[col];                     // q 是它在 T 中的最终位置
+        T.data[q].i = A.data[p].j;         // 转置：原列变新行
+        T.data[q].j = A.data[p].i;         // 转置：原行变新列
+        T.data[q].e = A.data[p].e;         // 值不变
+        ++cpot[col];                       // 该目标行下一个可写位置后移 1
+    }
+    return OK;
+}` }
     },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>📌</i>考频雷达：概念 + 判断题</h3>
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>4.6.1 稀疏矩阵与三元组顺序表</h3>
   <div class="prose">
-    <ul>
-      <li><b>2016 春 填 2</b>：三元组表的每个结点包含三个数据项，分别表示该元素的（<b>行、列、值</b>）</li>
-      <li><b>2016-17 填 5</b>：所谓稀疏矩阵指的是（<b>非零元很少且分布没有规律</b>）</li>
-      <li><b>2019-20 判 5</b>：稀疏矩阵压缩存储后必会失去随机存取功能（<b>对</b>）</li>
-    </ul>
-  </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：一整片空地，只有几棵树</h3>
-  <div class="analogy">
-    <span class="em">🌳</span>
-    <div class="tx"><b>稀疏矩阵像一大片空地（大多数格子是 0），只零星长了几棵树（非零元）。</b><br>
-    你不需要记录"哪块地是空的"（那是绝大多数），<b>只要记下"哪几个位置有树、树多高"</b>就够了。<br><br>
-    代价是：<b>再也不能"直接走到第 5 行第 3 列"</b>——你得翻名单一条条找。这就是"失去随机存取"。</div>
+<p>若一个矩阵中非零元素个数 $t$ 远小于矩阵元素总数 $m\times n$（常说不超过约 5%），且非零元分布没有规律，称为稀疏矩阵。压缩思路：<b>只存每个非零元素的（行号，列号，值），零元素一个都不存</b>。</p>
+<p><b>三元组顺序表</b>：用一维数组顺序存三元组 <code>(row, col, value)</code>，通常按<b>行优先（行号小在前，同行列号小在前）</b>排列，并记录矩阵行数 <code>mu</code>、列数 <code>nu</code>、非零元个数 <code>tu</code>。</p>
+<div class="code-slot" data-code="c1"></div>
+<p>优点：非零元少时很省空间，空间量级 $O(t)$；缺点：<b>丧失随机存取</b>，给 $a_{ij}$ 不能 $O(1)$ 直接定位（顺序表要查找/折半，链式要遍历），矩阵加法、乘法也不如普通矩阵直接。</p>
   </div>
 </section>
 
 <section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：三种表示法</h3>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>表示法</th><th>结构</th><th>优点</th><th>缺点</th></tr></thead>
-    <tbody>
-      <tr><td><b>三元组顺序表</b></td><td>(行, 列, 值) 按行序排列</td><td>省空间、结构简单</td><td>非零元位置一变就要大量移动</td></tr>
-      <tr><td><b>行逻辑链接顺序表</b></td><td>三元组 + 每行起始位置表 rpos[]</td><td>按行访问更快</td><td>仍需预知非零元个数</td></tr>
-      <tr><td><b>十字链表</b></td><td>每个非零元一个结点，同时挂在"行链"和"列链"上</td><td><b>插入删除灵活</b></td><td>指针开销大、结构复杂</td></tr>
-    </tbody>
-  </table></div>
-  <div class="formula">
-    <div class="lab">什么叫"稀疏"？</div>
-    <p style="margin:6px 0;font-size:14px">
-    设矩阵 $m$ 行 $n$ 列、非零元 $t$ 个，若 $t \ll m\times n$（远小于），且<b>分布无规律</b>，称稀疏矩阵。
-    </p>
-    <div class="note">关键词是"<b>且分布无规律</b>"。若非零元都集中在对角线附近，那叫"<b>带状矩阵</b>"，用另外的压缩方式（如三对角），
-    不叫稀疏矩阵。<b>2016-17 填空 5 的答案必须带上"分布无规律"这半句。</b></div>
+  <h3 class="mt"><i>📐</i>4.6.2 实例矩阵与它的三元组</h3>
+  <div class="prose">
+<p>设 $5\times6$ 矩阵</p>
+<div class="formula">$$
+A=\begin{pmatrix}
+0&amp;0&amp;3&amp;0&amp;5&amp;0\\
+0&amp;1&amp;0&amp;0&amp;0&amp;2\\
+4&amp;0&amp;0&amp;7&amp;0&amp;0\\
+0&amp;0&amp;0&amp;0&amp;8&amp;0\\
+0&amp;6&amp;0&amp;0&amp;0&amp;9
+\end{pmatrix}.
+$$</div>
+<p>按行优先扫描，非零元三元组表 <code>A.data[1..9]</code>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>位置 $p$</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th></tr></thead><tbody>
+<tr><td><code>(row,col,val)</code></td><td>(1,3,3)</td><td>(1,5,5)</td><td>(2,2,1)</td><td>(2,6,2)</td><td>(3,1,4)</td><td>(3,4,7)</td><td>(4,5,8)</td><td>(5,2,6)</td><td>(5,6,9)</td></tr>
+</tbody></table></div>
+<p>$mu=5,\ nu=6,\ tu=9$。</p>
   </div>
-  <div class="mnemonic"><b>口诀：</b>三元组记「<b>行、列、值</b>」；稀疏 = 「<b>少 + 乱</b>」</div>
+</section>
+
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>4.6.3 稀疏矩阵转置：朴素做法</h3>
+  <div class="prose">
+<p>转置 $B=A^T$ 后 $B$ 是 $6\times5$ 矩阵，$b_{ji}=a_{ij}$。<b>朴素转置</b>分两步：</p>
+<ol>
+<li>把每个三元组 <code>(i,j,e)</code> 改成 <code>(j,i,e)</code>；</li>
+<li><b>按新行号 $j$ 升序重排</b>（同行按新列号 $i$ 升序），得到按行优先排列的 $B$ 三元组表。</li>
+</ol>
+<p>直接对 <code>tu</code> 个三元组排序，时间 $O(tu\log tu)$。教材另一种经典朴素实现 <code>TransposeSMatrix</code>：外层按 $A$ 的列号 <code>col=1..nu</code> 循环，内层把 <code>A.data[1..tu]</code> 从头扫一遍，遇到列号等于 <code>col</code> 的按顺序填入 $B$，时间 $O(mu\cdot nu)$（更准确地 $O(nu\cdot tu)$，若对每列都全扫）。效率低在重复扫描 <code>A</code>。</p>
+<p>本题朴素转置后按 $B$ 行优先排列：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>$B$ 位置</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th></tr></thead><tbody>
+<tr><td><code>(row,col,val)</code></td><td>(1,3,4)</td><td>(2,2,1)</td><td>(2,5,6)</td><td>(3,1,3)</td><td>(4,3,7)</td><td>(5,1,5)</td><td>(5,4,8)</td><td>(6,2,2)</td><td>(6,5,9)</td></tr>
+</tbody></table></div>
+<p>并可还原出转置矩阵</p>
+<div class="formula">$$
+B=A^T=\begin{pmatrix}
+0&amp;0&amp;4&amp;0&amp;0\\
+0&amp;1&amp;0&amp;0&amp;6\\
+3&amp;0&amp;0&amp;0&amp;0\\
+0&amp;0&amp;7&amp;0&amp;0\\
+5&amp;0&amp;0&amp;8&amp;0\\
+0&amp;2&amp;0&amp;0&amp;9
+\end{pmatrix}.
+$$</div>
+  </div>
 </section>
 
 <section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：把矩阵写成三元组表</h3>
-  <div class="sop">
-    <div class="st"><b>按行扫描</b>矩阵，遇到非零元就记下 (行号, 列号, 值)。</div>
-    <div class="st"><b>行号、列号从 1 开始</b>（教材惯例），不要用 0。</div>
-    <div class="st"><b>按行优先顺序排列</b>三元组（这也是"有序"的要求，便于查找）。</div>
-    <div class="st"><b>统计 tu</b>（非零元个数），并和 $m\times n$ 比较，确认确实"稀疏"。</div>
+  <h3 class="mt"><i>🧭</i>4.6.4 快速转置：<code>num[]</code> 与 <code>cpot[]</code> 手算全表</h3>
+  <div class="prose">
+<p><b>快速转置</b>（$O(mu+nu+tu)$ 或写 $O(nu+tu)$）的目标：不排序，直接一次扫描就把每个三元组放到 $B$ 中最终位置。为此先开两个辅助数组（<code>num[1..nu]</code>、<code>cpot[1..nu]</code>，列数与 $B$ 的行数相同）：</p>
+<ul>
+<li><code>num[j]</code>：$A$ 中第 $j$ 列的非零元个数（也就是 $B$ 第 $j$ 行的非零元个数）。</li>
+<li><code>cpot[j]</code>：$B$ 中第 $j$ 行第一个非零元在 <code>B.data</code> 中的<b>起始位置</b>。规定<br>$$<br>\text{cpot}[1]=1,\qquad \text{cpot}[j]=\text{cpot}[j-1]+\text{num}[j-1]\quad(j\ge2).<br>$$</li>
+<li>将两个数组看作“每列一个写指针”：扫描 <code>A.data[k]</code>（$k=1..tu$，原表已按行优先），对三元组 <code>(i,j,v)</code>，令 <code>p=cpot[j]</code>，把 <code>(j,i,v)</code> 写入 <code>B.data[p]</code>，然后 <code>cpot[j]++</code>。因为 $A$ 按行扫描，同一个 $j$ 的若干三元组会按 $i$ 从小到大依次填入 $B$ 第 $j$ 行，<b>天然有序</b>，不用排序。</li>
+</ul>
+<p><b>第一步：统计 <code>num</code></b>（逐列数 <code>A</code> 的三元组）</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>列号 $j$（$A$ 的列 = $B$ 的行）</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>合计</th></tr></thead><tbody>
+<tr><td><code>num[j]</code></td><td>1</td><td>2</td><td>1</td><td>1</td><td>2</td><td>2</td><td>9</td></tr>
+</tbody></table></div>
+<p>逐个核对：$A$ 第 1 列只有 (3,1,4)；第 2 列有 (2,2,1),(5,2,6)；第 3 列只有 (1,3,3)；第 4 列只有 (3,4,7)；第 5 列有 (1,5,5),(4,5,8)；第 6 列有 (2,6,2),(5,6,9)。</p>
+<p><b>第二步：求每行起始 <code>cpot</code></b></p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>$j$</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr></thead><tbody>
+<tr><td><code>num[j]</code></td><td>1</td><td>2</td><td>1</td><td>1</td><td>2</td><td>2</td></tr>
+<tr><td><code>cpot[j]</code>（初始）</td><td><b>1</b></td><td>$1+1=\mathbf{2}$</td><td>$2+2=\mathbf{4}$</td><td>$4+1=\mathbf{5}$</td><td>$5+1=\mathbf{6}$</td><td>$6+2=\mathbf{8}$</td></tr>
+</tbody></table></div>
+<p><b>第三步：扫描 $A$ 的 9 个三元组，逐个填入 $B$</b></p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>扫描顺序 $k$</th><th>当前 <code>A</code> 三元组 $(i,j,v)$</th><th>列 $j$</th><th>用 <code>p=cpot[j]</code></th><th>写入 <code>B[p]</code></th><th>随后 <code>cpot[j]++</code></th><th>处理后 <code>cpot[1..6]</code></th></tr></thead><tbody>
+<tr><td>初始</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><code>[1,2,4,5,6,8]</code></td></tr>
+<tr><td>1</td><td>(1,3,3)</td><td>3</td><td>4</td><td><code>B[4]=(3,1,3)</code></td><td><code>cpot[3]:4→5</code></td><td><code>[1,2,5,5,6,8]</code></td></tr>
+<tr><td>2</td><td>(1,5,5)</td><td>5</td><td>6</td><td><code>B[6]=(5,1,5)</code></td><td><code>cpot[5]:6→7</code></td><td><code>[1,2,5,5,7,8]</code></td></tr>
+<tr><td>3</td><td>(2,2,1)</td><td>2</td><td>2</td><td><code>B[2]=(2,2,1)</code></td><td><code>cpot[2]:2→3</code></td><td><code>[1,3,5,5,7,8]</code></td></tr>
+<tr><td>4</td><td>(2,6,2)</td><td>6</td><td>8</td><td><code>B[8]=(6,2,2)</code></td><td><code>cpot[6]:8→9</code></td><td><code>[1,3,5,5,7,9]</code></td></tr>
+<tr><td>5</td><td>(3,1,4)</td><td>1</td><td>1</td><td><code>B[1]=(1,3,4)</code></td><td><code>cpot[1]:1→2</code></td><td><code>[2,3,5,5,7,9]</code></td></tr>
+<tr><td>6</td><td>(3,4,7)</td><td>4</td><td>5</td><td><code>B[5]=(4,3,7)</code></td><td><code>cpot[4]:5→6</code></td><td><code>[2,3,5,6,7,9]</code></td></tr>
+<tr><td>7</td><td>(4,5,8)</td><td>5</td><td>7</td><td><code>B[7]=(5,4,8)</code></td><td><code>cpot[5]:7→8</code></td><td><code>[2,3,5,6,8,9]</code></td></tr>
+<tr><td>8</td><td>(5,2,6)</td><td>2</td><td>3</td><td><code>B[3]=(2,5,6)</code></td><td><code>cpot[2]:3→4</code></td><td><code>[2,4,5,6,8,9]</code></td></tr>
+<tr><td>9</td><td>(5,6,9)</td><td>6</td><td>9</td><td><code>B[9]=(6,5,9)</code></td><td><code>cpot[6]:9→10</code></td><td><code>[2,4,5,6,8,10]</code></td></tr>
+</tbody></table></div>
+<p>扫描结束，<code>B.data[1..9]</code> 正是上面按行排好的转置三元组表（位置 1~9 分别为 <code>(1,3,4),(2,2,1),(2,5,6),(3,1,3),(4,3,7),(5,1,5),(5,4,8),(6,2,2),(6,5,9)</code>）。<b>注意 <code>cpot</code> 在填表过程中被当作“下一个可写位置”不断加 1，最后已不是起始位置；如果还要用初始 <code>cpot</code>，需要另存或重算。</b></p>
+<p>复杂度：统计 <code>num</code> 扫列/三元组 $O(nu+tu)$，求 <code>cpot</code> 扫一遍列 $O(nu)$，填表扫 <code>A</code> 一遍 $O(tu)$，总时间 $O(nu+tu+mu)$（常简写 $O(mu+nu+tu)$）；辅助空间 $O(nu)$。与朴素排序 $O(tu\log tu)$ 或按列扫描 $O(nu\cdot tu)$ 相比，适合非零元多但仍稀疏的情况。</p>
+<div class="code-slot" data-code="c2"></div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b></div></div>
+<ol>
+<li><code>num</code> 按“<b>列</b>”统计，不是按行；<code>cpot[1]=1</code>（1 起始三元组表）还是 0，要看题目/代码约定，1 起始时 <code>cpot[1]=1</code>，0 起始时 <code>cpot[0]=0</code>。</li>
+<li>填表时必须按 <code>A.data[1..tu]</code> 原顺序扫描；若乱序扫，同一行的相对顺序会乱。</li>
+<li><code>cpot[col]</code> 使用后要自增；算完 <code>cpot</code> 后不要拿被修改后的数组当初始起始位置。</li>
+<li>快速转置是“按列计数、按行扫描、一次定位”，不要和“朴素逐列扫描原表”混为一谈；前者 $O(mu+nu+tu)$，后者 $O(nu\cdot tu)$。</li>
+</ol></div></div>
   </div>
 </section>
 
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：三元组的结构定义</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">记住三件事：<b>每个非零元 3 个整数</b>（行、列、值）；整体还要存 <b>mu、nu、tu</b>；
-  只有 $3t < mn$ 时才值得压缩。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：稀疏矩阵的定义只写"非零元少"。</b>
-  必须加"<b>且分布无规律</b>"，否则带状矩阵也会被算进去。</div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：以为压缩后还能 $O(1)$ 随机存取。</b>
-  三元组是"按行排列的线性表"，找一个元素要顺序扫，$O(t)$。<b>2019-20 判断 5 的答案就是"会失去随机存取"。</b></div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：把三元组写成 (值, 行, 列)。</b>
-  标准顺序是 <b>(行, 列, 值)</b>，2016 春填空 2 就按这个顺序给分。</div></div>
-</section>
-
-<section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ 矩阵 [[0,0,3],[5,0,0],[0,0,7]] 的三元组表是？</summary>
-    <div class="ex-body">
-      <p>按行扫描：(1,3,3)、(2,1,5)、(3,3,7)。mu=3, nu=3, tu=3。</p>
-      <p class="small muted">原来要 9 个单元，现在要 3×3=9 个 —— <b>这个例子其实不划算</b>！所以"稀疏"要看比例，
-      $3t < mn$ 才值得，本例 9=9 属于临界。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s4-7-q1" data-ans="B">
-    <div class="q-head"><span class="qn">1</span><span>稀疏矩阵采用三元组表存储后，下列说法正确的是（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>仍然支持 O(1) 随机存取</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>失去了随机存取功能</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>存储空间一定比原矩阵少</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>无法进行矩阵转置</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>三元组是线性表，定位要顺序查找，故失去随机存取（2019-20 判断 5）。C 也不对——非零元不够少时反而更费空间。</div>
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>4.6.5 稀疏矩阵的十字链表</h3>
+  <div class="prose">
+<p>三元组顺序表不适合频繁插入/删除非零元或矩阵加法。<b>十字链表（正交链表）</b> 用链式结构存稀疏矩阵：</p>
+<ul>
+<li>每个非零元对应一个结点，含 5 个域：<code>row</code>（行号）、<code>col</code>（列号）、<code>val</code>（值）、<code>right</code>（同行的下一个非零元）、<code>down</code>（同列的下一个非零元）。</li>
+<li>行头指针数组 <code>rhead[1..mu]</code>：指向该行第一个非零元；列头指针数组 <code>chead[1..nu]</code>：指向该列第一个非零元。</li>
+<li>同一行的结点用 <code>right</code> 串成单链表（按列号递增），同一列的结点用 <code>down</code> 串成单链表（按行号递增）。每个非零元结点同时挂在一条行链和一条列链上，所以像“十字”。</li>
+</ul>
+<p><b>小例子</b>：$3\times4$ 矩阵</p>
+<div class="formula">$$
+M=\begin{pmatrix}
+0&amp;5&amp;0&amp;7\\
+0&amp;0&amp;3&amp;0\\
+4&amp;0&amp;0&amp;9
+\end{pmatrix}
+$$</div>
+<p>非零元按行优先：$n_1=(1,2,5)$、$n_2=(1,4,7)$、$n_3=(2,3,3)$、$n_4=(3,1,4)$、$n_5=(3,4,9)$。指针关系：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>结点</th><th>(row,col,val)</th><th><code>right</code>（同行下一个）</th><th><code>down</code>（同列下一个）</th></tr></thead><tbody>
+<tr><td>$n_1$</td><td>(1,2,5)</td><td>$n_2$</td><td>空</td></tr>
+<tr><td>$n_2$</td><td>(1,4,7)</td><td>空</td><td>$n_5$</td></tr>
+<tr><td>$n_3$</td><td>(2,3,3)</td><td>空</td><td>空</td></tr>
+<tr><td>$n_4$</td><td>(3,1,4)</td><td>$n_5$</td><td>空</td></tr>
+<tr><td>$n_5$</td><td>(3,4,9)</td><td>空</td><td>空</td></tr>
+</tbody></table></div>
+<p>行链：<code>rhead[1]→n1→n2</code>，<code>rhead[2]→n3</code>，<code>rhead[3]→n4→n5</code>。 列链：<code>chead[1]→n4</code>，<code>chead[2]→n1</code>，<code>chead[3]→n3</code>，<code>chead[4]→n2→n5</code>。</p>
+<p>画图时行头和列头可以画成十字交叉的两排顶点结点，弧结点挂在交叉处；找某行所有非零元沿 <code>right</code>，找某列所有非零元沿 <code>down</code>。插入/删除只需改同行前后和同列前后的指针。空间：行头 $mu$ + 列头 $nu$ + 非零元 $tu$ 个结点，$O(mu+nu+tu)$。</p>
+<div class="formula"><p><b>提示</b>：本章的“十字链表”是为稀疏矩阵设计的；第 6 章还会讲图的<b>十字链表</b>（顶点结点 <code>firstin/firstout</code>、弧结点 <code>tailvex/headvex/hlink/tlink</code>）和<b>邻接多重表</b>（无向图每条边只存一个结点），名称相似但结点域不同，别背串。</p></div>
   </div>
-</section>
-`
+</section>`
   },
+  /* ==================== s4-7 广义表 ==================== */
+  "s4-7": {
+    html: String.raw`<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>4.7.1 定义与两个基本量</h3>
+  <div class="prose">
+<p>广义表（列表）是 $n\ge0$ 个表元素组成的有限序列，记作</p>
+<div class="formula">$$
+LS=(a_0,a_1,\ldots,a_{n-1}).
+$$</div>
+<p>每个 $a_i$ 可以是<b>原子</b>（单个不可分的数据元素），也可以是<b>子表</b>（本身又是一个广义表）。所以广义表是线性表的推广：线性表是“元素全为原子”的特殊广义表；广义表可以是多层次、递归、共享的结构（可画成广义表结点，表结点 <code>tag=1</code> 含表头/表尾指针，原子结点 <code>tag=0</code> 存值）。</p>
+<ul>
+<li><b>长度（Length）</b>：最外层元素的个数（等于表中“逗号分隔”的项数，子表整体只算 1 个元素）。</li>
+<li><b>深度（Depth）</b>：表中括号的最大嵌套层数。用递归定义更不容易错：原子深度为 0；空表 <code>()</code> 深度为 1；非空表深度 = $1+\max\{\text{各元素的深度}\}$。</li>
+</ul>
+<p><b>例子</b>：</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>广义表</th><th>最外层元素</th><th>长度</th><th>深度</th></tr></thead><tbody>
+<tr><td>$A=()$</td><td>无</td><td>0</td><td>1（空表一层括号）</td></tr>
+<tr><td>$B=(e)$</td><td>原子 <code>e</code></td><td>1</td><td>1</td></tr>
+<tr><td>$C=(a,(b,c,d))$</td><td>原子 <code>a</code>，子表 <code>(b,c,d)</code></td><td>2</td><td>2</td></tr>
+<tr><td>$D=(A,B,C)=((),(e),(a,(b,c,d)))$</td><td>子表 $A$、$B$、$C$</td><td>3</td><td>3（经 $C$ 再套一层）</td></tr>
+<tr><td>$L=((a,b,c))$</td><td>一个子表 <code>(a,b,c)</code></td><td>1</td><td>2</td></tr>
+<tr><td>$E=(a,E)$</td><td>原子 <code>a</code>，自身为子表</td><td>2（每个非递归层次看都是 2）</td><td>递归表，深度无限</td></tr>
+</tbody></table></div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><p>注意：$((a,b,c))$ 的长度是 <b>1</b> 不是 3，因为最外层只有一个元素 <code>(a,b,c)</code>；它的深度是 <b>2</b>，因为外层括号 + 内层括号。</p></div></div>
+  </div>
+</section>
 
-  /* ==================== 4.8 广义表 ==================== */
+<section class="mod" data-k="concept">
+  <h3 class="mt"><i>📐</i>4.7.2 表头 <code>GetHead</code> 与表尾 <code>GetTail</code></h3>
+  <div class="prose">
+<p>对非空广义表 $LS=(a_0,a_1,\ldots,a_{n-1})$：</p>
+<ul>
+<li><b>表头 <code>GetHead(LS)</code> = $a_0$</b>：第一个元素本身。它可能是原子，也可能是子表；结果不一定是表。若第一个元素是子表，表头就是那个子表（保留括号）。</li>
+<li><b>表尾 <code>GetTail(LS)</code> = $(a_1,a_2,\ldots,a_{n-1})$</b>：去掉表头后，其余所有元素<b>仍按原顺序组成的广义表</b>。因此：<b>只要 <code>GetTail</code> 有定义，结果一定是一个表（一定带外层括号）</b>，哪怕只剩一个元素，或者只剩空表 <code>()</code>。</li>
+<li>空表 <code>()</code> 没有表头也没有表尾（运算是未定义的/出错）；长度为 1 的表 <code>(a)</code> 表头是 <code>a</code>，表尾是空表 <code>()</code>。</li>
+</ul>
+<p><b>核心口诀</b>：<code>Head</code> 剥掉最外层左括号，取第一个逗号前的部分，保留它自己的括号；<code>Tail</code> 去掉第一个元素和其后的逗号，把剩余部分重新放进一对括号里。<b>表尾永远是表</b>——这是最高频易错点。</p>
+<h4>逐步求值例 1：$A=(a,b,(c,d),(e,(f,g)))$</h4>
+<p>先标出最外层的 4 个元素：① <code>a</code>，② <code>b</code>，③ <code>(c,d)</code>，④ <code>(e,(f,g))</code>，所以长度 $|A|=4$；最大嵌套在 <code>(e,(f,g))</code> 里的 <code>(f,g)</code>，深度 $1+2=3$。</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>步骤</th><th>表达式</th><th>求值过程</th><th>结果</th><th>结果类型</th></tr></thead><tbody>
+<tr><td>1</td><td><code>Head(A)</code></td><td>取第 1 个元素 <code>a</code></td><td><code>a</code></td><td>原子</td></tr>
+<tr><td>2</td><td><code>Tail(A)</code></td><td>去掉第 1 个元素 <code>a</code>，余下 3 个元素重新组成表</td><td><code>(b,(c,d),(e,(f,g)))</code></td><td>表（长度 3）</td></tr>
+<tr><td>3</td><td><code>Head(Tail(A))</code></td><td>在 <code>(b,(c,d),(e,(f,g)))</code> 中取第 1 个元素</td><td><code>b</code></td><td>原子</td></tr>
+<tr><td>4</td><td><code>Tail(Tail(A))</code></td><td>对上一步的表再去掉第 1 个元素 <code>b</code></td><td><code>((c,d),(e,(f,g)))</code></td><td>表（长度 2）</td></tr>
+<tr><td>5</td><td><code>Head(Tail(Tail(A)))</code></td><td>取 <code>((c,d),(e,(f,g)))</code> 的第 1 个元素，即子表 <code>(c,d)</code></td><td><code>(c,d)</code></td><td>表（子表）</td></tr>
+<tr><td>6</td><td><code>Tail(Head(Tail(Tail(A))))</code></td><td>对子表 <code>(c,d)</code> 取表尾：去掉 <code>c</code>，剩 <code>d</code> 仍要放回括号</td><td><code>(d)</code></td><td>表（长度 1）</td></tr>
+<tr><td>7</td><td><code>Tail(Tail(Head(Tail(Tail(A)))))</code></td><td>对 <code>(d)</code> 取表尾：去掉 <code>d</code>，没有剩余元素，但表尾仍是表</td><td><code>()</code></td><td>空表</td></tr>
+<tr><td>8</td><td><code>Head(Tail(Tail(Tail(A))))</code></td><td>先 <code>Tail(Tail(Tail(A)))=((e,(f,g)))</code>，取表头得到子表</td><td><code>(e,(f,g))</code></td><td>表</td></tr>
+</tbody></table></div>
+<p><b>核对题库存疑/高频题</b>：</p>
+<ul>
+<li><code>Head(Tail(Tail(A))) = (c,d)</code> ✔</li>
+<li><code>Tail(Tail(Head(Tail(Tail(A))))) = ()</code> ✔（很多同学误写成 <code>d</code>，错在忘了表尾还要带括号/空表）</li>
+<li><code>Head(Tail(Tail(Tail(A)))) = (e,(f,g))</code>，不是 <code>e</code>。</li>
+</ul>
+<h4>逐步求值例 2：$L=((a,b,c))$</h4>
+<p>最外层只有一个元素：子表 <code>(a,b,c)</code>，所以长度为 1，深度为 2。</p>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>表达式</th><th>过程</th><th>结果</th></tr></thead><tbody>
+<tr><td><code>Head(L)</code></td><td>取最外层第 1 个元素（整个子表）</td><td><code>(a,b,c)</code></td></tr>
+<tr><td><code>Tail(L)</code></td><td>去掉最外层唯一元素，剩空表</td><td><code>()</code></td></tr>
+<tr><td><code>Head(Head(L))</code></td><td><code>Head((a,b,c))</code> 取首元素</td><td><code>a</code></td></tr>
+<tr><td><code>Tail(Head(L))</code></td><td><code>Tail((a,b,c))</code> 去掉 <code>a</code>，余 <code>b,c</code> 成表</td><td><code>(b,c)</code></td></tr>
+<tr><td><code>Head(Tail(Head(L)))</code></td><td>取 <code>(b,c)</code> 首元素</td><td><code>b</code></td></tr>
+</tbody></table></div>
+<h4>逐步求值例 3：$C=(a,(b,c,d))$</h4>
+<div class="tb-wrap"><table class="tb"><thead><tr><th>表达式</th><th>过程</th><th>结果</th></tr></thead><tbody>
+<tr><td><code>Head(C)</code></td><td>第 1 个元素是原子 <code>a</code></td><td><code>a</code></td></tr>
+<tr><td><code>Tail(C)</code></td><td>去掉 <code>a</code>，剩下子表 <code>(b,c,d)</code> 单独构成表</td><td><code>((b,c,d))</code></td></tr>
+<tr><td><code>Head(Tail(C))</code></td><td>取 <code>((b,c,d))</code> 的第一个元素，即子表 <code>(b,c,d)</code></td><td><code>(b,c,d)</code></td></tr>
+<tr><td><code>Tail(Tail(C))</code></td><td>对 <code>((b,c,d))</code> 取表尾，去掉唯一子表</td><td><code>()</code></td></tr>
+</tbody></table></div>
+<div class="pit"><span class="em">⚠️</span><div class="tx"><div class="pit"><span class="em">⚠️</span><div class="tx"><b>⚠️ 易错坑</b></div></div>
+<ol>
+<li><b>表尾一定是表</b>：<code>Tail((a))</code> 是 <code>()</code>，不是空无；<code>Tail((a,b))</code> 是 <code>(b)</code>，不是 <code>b</code>；<code>Tail(((a,b)))</code> 是 <code>()</code>。</li>
+<li><b>表头不一定是表</b>：<code>Head((a,b))</code> 是 <code>a</code>；但 <code>Head(((a,b)))</code> 是 <code>(a,b)</code>（子表）。所以“表头是广义表/总是原子”都以偏概全，正确说法是“表头是原子或子表；表尾一定是表”。</li>
+<li><code>GetHead</code>/<code>GetTail</code> 只作用于最外层一次；嵌套运算从内向外一层层写，不要一次剥两层括号。</li>
+<li>长度数最外层元素，深度数括号层数；<code>()</code> 长度 0 但深度按教材定义为 1（若题目采用“空表深度 1”的约定；个别教材定义空表深度 0，考试按本校 PPT“深度 = 括号重数”即 1 处理）。</li>
+<li>共享子表：如 $D=(A,B,C)$，画出的是有向图/共享结点，不是把子表复制多份；求长度、深度只按结构，共享不重复算长度（长度仍是 3，因为最外层有 A、B、C 三项）。</li>
+</ol></div></div>
+  </div>
+</section>`
+  },
+  /* ==================== s4-8 考前 3 分钟速记与自测 ==================== */
   "s4-8": {
     codes: {
-      c1: {
-        name: "glist.c", hl: [5, 6, 7], src: String.raw`/* 广义表：元素可以是原子（单个元素），也可以是子表 */
-typedef enum { ATOM, LIST } ElemTag;
-typedef struct GLNode {
-    ElemTag tag;                 /* ATOM = 原子，LIST = 子表 */
-    union {
-        ElemType atom;           /* 原子：存值 */
-        struct GLNode *hp;       /* 子表：指向表头 */
-    };
-    struct GLNode *tp;           /* 指向表尾（同一层的下一个） */
-} GLNode, *GList;
-
-/* 关键两个操作：
-   head(L) —— 取第一个元素（可能是原子，也可能是子表）
-   tail(L) —— 去掉第一个元素后剩下的表，【必须用括号括起来】 */
-
-/* 例：L = (a, (b, c))
-   head(L) = a
-   tail(L) = ((b, c))     ← 注意是双括号！ */`
-      }
+      c1: { name: "s4_8_code1.c", src: String.raw`while (i < T.length) {
+    if (j == 0 || T.ch[i] == T.ch[j]) { ++i; ++j; next[i] = j; }
+    else ________________;
+}` }
     },
-    html: String.raw`
-<section class="mod" data-k="freq">
-  <h3 class="mt"><i>⭐</i>考频雷达：4 套考了 4 次，全是 head/tail</h3>
+    html: String.raw`<section class="mod" data-k="ref">
+  <h3 class="mt"><i>🎯</i>🎯 第 4 章 考前 3 分钟速记</h3>
   <div class="prose">
-    <ul>
-      <li><b>2019-20 选 8 / 2020-21 选 8</b>：L=((a,b,c)) 的长度和深度（<b>1 和 2</b>，或 1 和 2 的不同选项顺序）</li>
-      <li><b>2018-19 填 6 / 2020-21 填 6</b>：L=(a,(b,c))，tail(L) = （<b>((b,c))</b>）</li>
-      <li><b>2016-17 判 6</b>：若一个广义表的表头为空表，则此广义表亦为空表（<b>错</b>）</li>
-    </ul>
-    <p class="small muted">这 2 分几乎白送，<b>但"深度"和"tail 的括号"两个点每年都有人错。</b></p>
+<ol>
+<li>空串长度 0；空格串长度=空格个数；子串必须连续；串相等=长度相等且各位字符相等。</li>
+<li>定长顺序存储用 <code>ch[]+length</code>；堆分配 <code>ch*+length</code>；块链存储密度低，可调大块。</li>
+<li>BF：失配 <code>i=i-j+2, j=1</code>；最坏 $(n-m+1)m=O(nm)$，空间 $O(1)$。</li>
+<li>教材 1 起始 <code>next[1]=0</code>；$j\ge2$ 时看 $T[1..j-1]$ 最长相等真前后缀长度 $L$，<code>next[j]=L+1</code>；无则 <code>next[j]=1</code>。</li>
+<li>0 起始回退数组 <code>next0[i]=next1[i+1]-1</code>（首项 -1）；不要把 0 号槽的“0 起始列表”直接当回退数组用。</li>
+<li><code>nextval[1]=0</code>；若 $T[j]=T[\text{next}[j]]$，<code>nextval[j]=nextval[next[j]]</code>，否则 <code>nextval[j]=next[j]</code>。</li>
+<li>KMP 主串指针 <code>i</code> 不回退；失配只做 <code>j=next[j]</code>，<code>j=0</code> 时 <code>i++、j++</code>；总时间 $O(n+m)$，空间 $O(m)$。</li>
+<li>数组行优先：0 起始 <code>base+(i*n+j)*L</code>；列优先 <code>base+(j*m+i)*L</code>；1 起始把 $i,j$ 各减 1；别忘乘 $L$。</li>
+<li>对称矩阵行优先存下三角 $k=\frac{i(i-1)}{2}+j\ (i\ge j)$；三角矩阵多 1 个常数格；三对角 1 起始 $k=2i+j-2$，0 起始 $2i+j-3$。</li>
+<li>稀疏矩阵快速转置：<code>num[j]</code> 数列非零元，<code>cpot[1]=1</code>，<code>cpot[j]=cpot[j-1]+num[j-1]</code>，按原三元组顺序填入并 <code>cpot[j]++</code>；广义表表尾永远是表。</li>
+</ol>
   </div>
-</section>
-
-<section class="mod" data-k="intuition">
-  <h3 class="mt"><i>💡</i>人话直觉：套娃</h3>
-  <div class="analogy">
-    <span class="em">🪆</span>
-    <div class="tx"><b>广义表就是"可以装表的表"——俄罗斯套娃。</b><br>
-    <code>(a, (b, c))</code> 里有两个元素：一个是普通字母 a，另一个是"装着 b 和 c 的小表"。<br><br>
-    · <b>长度</b>：这一层数一数有几个东西 → 2 个（a 和 (b,c)），所以长度是 <b>2</b><br>
-    · <b>深度</b>：最多套了几层括号 → 外层 1 层，里面还有 1 层，共 <b>2</b><br>
-    · <b>head</b>：拿第一个 → a　　<b>tail</b>：剩下的全部，<b>但要重新用括号包起来</b></div>
-  </div>
-</section>
-
-<section class="mod" data-k="concept">
-  <h3 class="mt"><i>📐</i>核心概念：三个量的定义</h3>
-  <div class="tb-wrap"><table class="tb">
-    <thead><tr><th>量</th><th>怎么数</th><th>例子</th></tr></thead>
-    <tbody>
-      <tr><td><b>长度</b></td><td>最外层（顶层）用逗号分开的<b>元素个数</b></td><td><code>((a,b,c))</code> 只有 1 个元素 → 长度 <b>1</b></td></tr>
-      <tr><td><b>深度</b></td><td>括号<b>嵌套的最大层数</b>（原子深度为 0）</td><td><code>((a,b,c))</code> 套了两层 → 深度 <b>2</b></td></tr>
-      <tr><td><b>head</b></td><td>取<b>第一个元素</b>（原子就返回原子，表就返回表）</td><td><code>head((a,(b,c))) = a</code></td></tr>
-      <tr><td><b>tail</b></td><td>去掉第一个，<b>剩下的整体加一层括号</b></td><td><code>tail((a,(b,c))) = ((b,c))</code></td></tr>
-    </tbody>
-  </table></div>
-  <div class="formula">
-    <div class="lab">为什么 tail 要加括号？</div>
-    <p style="margin:6px 0;font-size:14px">
-    <code>(a,(b,c))</code> 去掉 a 后剩 <code>(b,c)</code>，但 <b>tail 的结果必须仍是"一个广义表"</b>，
-    而 <code>(b,c)</code> 表示"b 和 c 两个元素"，不是"一个元素"。所以要把整个剩余部分当成一个元素，写成 <b><code>((b,c))</code></b>。
-    </p>
-    <div class="note">记法：<b>tail 的结果永远比原表少一个元素，但括号要多一层。</b></div>
-  </div>
-  <div class="mnemonic"><b>口诀：</b>「<b>长度数逗号，深度数括号，head 拿第一个，tail 剩的裹一层</b>」</div>
-</section>
-
-<section class="mod" data-k="sop">
-  <h3 class="mt"><i>🧭</i>手算 SOP：head 套 tail 的题怎么破</h3>
-  <div class="sop">
-    <div class="st"><b>从最外层开始，先数顶层有几个逗号分隔的元素</b> → 长度。</div>
-    <div class="st"><b>遇到 <code>head(...)</code>：</b>取第一个元素，<b>连括号一起拿走</b>（若它本身是子表）。</div>
-    <div class="st"><b>遇到 <code>tail(...)</code>：</b>去掉第一个，剩下的<b>外面加一层括号</b>。</div>
-    <div class="st"><b>一层层从内往外剥</b>，每步都把结果写下来，别在脑子里跳步。</div>
-  </div>
-  <div class="prose">
-    <p><b>真题：L = (a, (b, c))，求 tail(L)</b></p>
-    <p>去掉 a → 剩 <code>(b,c)</code> → 裹一层 → <b><code>((b,c))</code></b> ✔ 答案就是这个。</p>
-  </div>
-</section>
-
-<section class="mod" data-k="code">
-  <h3 class="mt"><i>⌨️</i>代码：广义表结点的"联合体"设计</h3>
-  <div class="code-slot" data-code="c1"></div>
-  <div class="prose"><p class="small">注意这里用了 <code>union</code>——因为一个结点<b>要么是原子、要么是子表</b>，两种身份不会同时存在，
-  用联合体可以省一半空间。这也是第 0 章提过 <code>union</code> 的唯一真实用途。</p></div>
-</section>
-
-<section class="mod" data-k="pit">
-  <h3 class="mt"><i>⚠️</i>高频避坑</h3>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 1：tail 忘了加括号。</b>
-  写成 <code>(b,c)</code> 就错了，必须是 <code>((b,c))</code>。<b>2018-19 与 2020-21 填空都考这一句。</b></div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 2：长度与深度搞混。</b>
-  <code>((a,b,c))</code> 长度 <b>1</b>（只有 1 个元素）、深度 <b>2</b>（两层括号）。<b>2019-20 / 2020-21 选 8 的原题。</b></div></div>
-  <div class="pit"><span class="em">🕳</span><div class="tx"><b>坑 3：以为"表头是空表 ⇒ 广义表为空"。</b>
-  <code>(() , a)</code> 的表头是空表 <code>()</code>，但整个表有 2 个元素，不是空表。<b>2016-17 判断 6 就是这个坑。</b></div></div>
 </section>
 
 <section class="mod" data-k="ex">
-  <h3 class="mt"><i>🎯</i>经典例题</h3>
-  <details class="ex"><summary>例 1 ｜ L = ((a,b), c, (d))，求长度、深度、head(L)、tail(L)。</summary>
-    <div class="ex-body">
-      <p>长度：顶层有 3 个元素 → <b>3</b>。深度：最深是 (a,b) 那层，外层 1 + 内层 1 = <b>2</b>。</p>
-      <p>head(L) = <b>(a,b)</b>（第一个元素是子表，连括号一起拿）</p>
-      <p>tail(L) = <b>(c, (d))</b>（去掉 (a,b)，剩下裹一层）</p>
-    </div>
-  </details>
-  <details class="ex"><summary>例 2 ｜ 求 tail(tail(L))，其中 L = (a, (b, c))。</summary>
-    <div class="ex-body">
-      <p>tail(L) = ((b,c))；再 tail 一次：去掉第一个元素 (b,c)，剩下空 → <b>()</b>。</p>
-      <p class="small muted">注意：<code>((b,c))</code> 只有一个元素，取完 tail 就是空表。</p>
-    </div>
-  </details>
-  <div class="quiz" data-q="s4-8-q1" data-ans="C">
-    <div class="q-head"><span class="qn">1</span><span>设广义表 L = ((a,b,c))，则 L 的长度和深度分别是（　　）。</span></div>
-    <div class="q-opts">
-      <button class="q-opt" data-k="A"><span class="k">A</span><span>1 和 1</span></button>
-      <button class="q-opt" data-k="B"><span class="k">B</span><span>1 和 3</span></button>
-      <button class="q-opt" data-k="C"><span class="k">C</span><span>1 和 2</span></button>
-      <button class="q-opt" data-k="D"><span class="k">D</span><span>3 和 2</span></button>
-    </div>
-    <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
-    <div class="q-exp"><b>解析：</b>L 的顶层只有<b>一个</b>元素 (a,b,c) → 长度 1；括号套了两层 → 深度 2。
-    选 B 的人把"子表里有 3 个元素"当成了 L 的长度。</div>
+  <h3 class="mt"><i>🧪</i>🧪 第 4 章 自测题（8 题，先遮答案做）</h3>
+  <div class="quiz" data-q="s4-8-q1" data-ans="B">
+  <div class="q-head"><span class="qn">1</span><span>【选择】串是一种特殊的线性表，其特殊性体现在（ ）。</span></div>
+
+  <div class="q-opts">
+    <button class="q-opt" data-k="A"><span class="k">A</span><span>可以顺序存储</span></button>
+    <button class="q-opt" data-k="B"><span class="k">B</span><span>数据元素是一个字符</span></button>
+    <button class="q-opt" data-k="C"><span class="k">C</span><span>可以链式存储</span></button>
+    <button class="q-opt" data-k="D"><span class="k">D</span><span>数据元素可以是多个字符</span></button>
   </div>
-</section>
-
-<section class="mod" data-k="ref">
-  <h3 class="mt"><i>🔗</i>关联往年真题</h3>
-  <a class="examref" href="#/exam/2020_2021"><span class="yr">2020-21</span><span class="qt">选 8：长度与深度 · 填 6：tail(L)=((b,c))</span><span class="ar">→</span></a>
-  <a class="examref" href="#/exam/2019_2020"><span class="yr">2019-20</span><span class="qt">选 8：L=((a,b,c)) 的长度和深度</span><span class="ar">→</span></a>
-  <a class="examref" href="#/exam/2018_2019"><span class="yr">2018-19</span><span class="qt">填空 6：tail(L) 的结果</span><span class="ar">→</span></a>
-</section>
-`
+  <div class="q-foot"><button class="btn sm js-check">对答案</button><span class="q-res small"></span></div>
+  <div class="q-exp"><b>解析：</b><b>B</b>。串的数据元素只能是字符；可顺序也可链式存储，所以 A、C 不是特殊性，D 错。</div>
+</div>
+<details class="ex"><summary>第 2 题（填空） ｜ 模式串 <code>P = &quot;abcabca&quot;</code>（字符位置 1~7），求 1 起始 <code>next[1..7] = ______</code>，<code>nextval[1..7] = ______</code>；若改用 0 起始回退数组 <code>next0[0..6] = ______</code>。</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p><code>next = (0,1,1,1,2,3,4)</code>；<code>nextval = (0,1,1,0,1,1,0)</code>；<code>next0 = (-1,0,0,0,1,2,3)</code>。简解：第 5 位时前缀 <code>abca</code> 的相等前后缀为 <code>a</code>，故 <code>next[5]=2</code>；第 6 位前缀 <code>abcab</code> 有 <code>ab</code>，故 3；第 7 位有 <code>abc</code>，故 4。<code>nextval</code> 中 $T[4]=a$ 与 $T[\text{next}[4]=1]=a$ 相等，继承 <code>nextval[1]=0</code>；$T[5]=b$ 与 $T[2]=b$ 相等，继承 <code>nextval[2]=1</code>；$T[6]=c$ 与 $T[3]=c$ 相等，继承 1；$T[7]=a$ 与 $T[4]=a$ 相等，继承 <code>nextval[4]=0</code>。</p>
+  </div>
+</details>
+<details class="ex"><summary>第 3 题（真题填空改编） ｜ 目标串 $S=\text{"ABCCDCDCCBAAABBCDCDC"}$，模式串 $T=\text{"DCDC"}$。用 BF 算法从头匹配，比较 <code>____</code> 次后匹配成功，返回起始位置 <code>____</code>（1 起始）。若改用 KMP，主串指针 <code>i</code> 是否回退？<code>____</code>。</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p><b>8 次；起始位置 5；不回退</b>。前 4 趟都在第 1 个字符失配（各 1 次），第 5 趟 4 个字符全等（4 次），共 $1+1+1+1+4=8$。位置 5~8 恰为 <code>D C D C</code>。KMP 的特点就是 <code>i</code> 不回退。</p>
+  </div>
+</details>
+<details class="ex"><summary>第 4 题（2019 真题填空） ｜ 二维数组 $A[1..100,1..100]$ 按行序为主序存储，每个元素占 2 个存储单元，基地址为 10，则 <code>LOC(A[5][5]) = ______</code>（十进制）。</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p><b>818</b>。按 1 起始公式：地址 $=10+\big((5-1)\times100+(5-1)\big)\times2=10+404\times2=818$。</p>
+  </div>
+</details>
+<details class="ex"><summary>第 5 题（真题填空） ｜ 100 阶三对角矩阵 $M$ 的元素 $m_{i,j}$（$1\le i,j\le100$）按行优先压缩存入下标从 0 开始的一维数组 $N$，则 $m_{30,30}$ 在 $N$ 中的下标为 <code>____</code>。</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p><b>87</b>。1 起始下标 $k=2\times30+30-2=88$，0 起始减 1 得 87。</p>
+  </div>
+</details>
+<details class="ex"><summary>第 6 题（计算） ｜ 4 阶对称矩阵按行优先只存下三角（含主对角线）到一维数组 <code>sa[1..10]</code>，求 $a_{34}$ 在 <code>sa</code> 中的下标；若改成 0 起始数组 <code>B[0..9]</code> 存储，下标是多少？</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p><b>sa 下标 9；B 下标 8</b>。$a_{34}$ 在上三角，用对称性 $a_{34}=a_{43}$；$k=\frac{4\times3}{2}+3=9$；0 起始减 1 得 8。</p>
+  </div>
+</details>
+<details class="ex"><summary>第 7 题（广义表） ｜ 设 $A=(a,b,(c,d),(e,(f,g)))$。求：(1) <code>A</code> 的长度、深度；(2) <code>Head(Tail(Tail(A)))</code>；(3) <code>Tail(Tail(Head(Tail(Tail(A)))))</code>；(4) <code>Head(Tail(Tail(Tail(A))))</code>。</summary>
+  <div class="ex-body">
+<p><b>参考答案与解析：</b></p><p>(1) 长度 <b>4</b>，深度 <b>3</b>；(2) <code>(c,d)</code>；(3) <code>()</code>；(4) <code>(e,(f,g))</code>。简解见 4.7.2 逐步表；特别注意 (3) 表尾仍是表，<code>Tail((d))=()</code>。</p>
+  </div>
+</details>
+<details class="ex"><summary>第 8 题（代码填空/简答） ｜ 补全 <code>get_next</code> 的失配分支，并说明 <code>next[1]</code>、<code>next[2]</code> 的值：</summary>
+  <div class="ex-body">
+<div class="code-slot" data-code="c1"></div>
+<p><b>参考答案与解析：</b></p><p>填 <code>j = next[j];</code>；<code>next[1]=0</code>、<code>next[2]=1</code>。失配时 <code>j</code> 沿 next 回退，<code>i</code> 不动；<code>next[1]</code> 是人为哨兵 0，<code>next[2]</code> 恒为 1（第 2 位前只有一个字符，不存在非空真前后缀，$L=0$，故 $L+1=1$）。</p>
+  </div>
+</details>
+</section>`
   }
-
 });
