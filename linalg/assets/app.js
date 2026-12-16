@@ -578,6 +578,7 @@
   var currentNav = 'dash';
   var lastLab = 'rref';
   var examView = { tab: 'practice', ch: 'all', kind: 'all', paper: 'all' };
+  var qbankView = { cat: 'all', ch: 'all', type: 'all', q: '', page: 1, pageSize: 20, openAll: true };
   var openRubrics = {};
   var searchIndex = null, searchOpen = false, searchActive = -1, searchItems = [];
 
@@ -709,6 +710,7 @@
         '<a class="btn lg" href="#/cheat">⚡ 考前 2 小时速查表</a>' +
         '<a class="btn lg" href="#/lab/rref">🧪 去做交互实验</a>' +
         '<a class="btn lg" href="#/exam">📝 刷本校真题</a>' +
+        '<a class="btn lg" href="#/qbank">📚 题库</a>' +
       '</div>' +
     '</section>';
 
@@ -1658,6 +1660,179 @@
   }
 
   /* ============================================================
+     15.5 全量题库视图 #/qbank
+     ============================================================ */
+  var QB_CAT_LABEL = { all: '全部', exam: '期末真题', homework: '12 次作业', practice: '练习题' };
+  var QB_TYPE_LABEL = { single: '单选', judge: '判断', fill: '填空', calc: '计算', proof: '证明', other: '其他' };
+  var QB_CH_LABEL = { ch00: '第 0 章 速通总览', ch01: '第 1 章 行列式', ch02: '第 2 章 矩阵', ch03: '第 3 章 初等变换与秩', ch04: '第 4 章 方程组与向量组', ch05: '第 5 章 特征值与相似', ch06: '第 6 章 内积与二次型', mixed: '综合' };
+  function getQbankGroups() {
+    var raw = global.LINALG_QBANK_GROUPS;
+    if (!Array.isArray(raw)) return [];
+    var out = [];
+    raw.forEach(function (g, gi) {
+      if (!g || typeof g !== 'object' || !Array.isArray(g.items)) return;
+      var items = g.items.filter(function (it) { return it && typeof it === 'object' && it.id && it.stem; });
+      if (!items.length) return;
+      out.push({
+        id: g.id || ('group-' + gi),
+        category: g.category || 'exam',
+        title: g.title || '未命名题组',
+        shortTitle: g.shortTitle || g.title || '',
+        source: g.source || '',
+        note: g.note || '',
+        items: items
+      });
+    });
+    return out;
+  }
+  function qbankTotalCount(groups) {
+    return (groups || getQbankGroups()).reduce(function (n, g) { return n + g.items.length; }, 0);
+  }
+  function qbankFilteredRows(groups, st) {
+    st = st || qbankView;
+    var tokens = String(st.q || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    var rows = [];
+    (groups || getQbankGroups()).forEach(function (g) {
+      if (st.cat && st.cat !== 'all' && g.category !== st.cat) return;
+      g.items.forEach(function (it) {
+        var ch = it.chapter || 'mixed';
+        if (st.ch && st.ch !== 'all' && ch !== st.ch) return;
+        var tp = it.type || 'other';
+        if (st.type && st.type !== 'all' && tp !== st.type) return;
+        if (tokens.length) {
+          var hay = [g.title, g.shortTitle, g.source, it.no, it.stem, it.answer, it.explain, (it.options || []).join(' ')].join(' ').toLowerCase();
+          for (var i = 0; i < tokens.length; i++) if (hay.indexOf(tokens[i]) < 0) return;
+        }
+        rows.push({ group: g, item: it });
+      });
+    });
+    return rows;
+  }
+  function qbankItemHTML(g, it, st) {
+    var type = it.type || 'other';
+    var ch = it.chapter || 'mixed';
+    var html = '<article class="panel qb-item" id="qb-' + esc(it.id) + '">' +
+      '<div class="qb-item-head">' +
+        '<span class="qb-badge type">' + esc(QB_TYPE_LABEL[type] || type) + '</span>' +
+        '<span class="qb-badge ch">' + esc(QB_CH_LABEL[ch] || ch) + '</span>' +
+        '<span class="qb-no">' + esc(it.no || '') + '</span>' +
+        (Number(it.points) > 0 ? '<span class="qb-points">' + esc(String(it.points)) + ' 分</span>' : '') +
+      '</div>' +
+      '<div class="qb-stem rich">' + richStr(it.stem || '') + '</div>';
+    if (Array.isArray(it.options) && it.options.length) {
+      html += '<ul class="qb-opts">' + it.options.map(function (op, i) {
+        return '<li><span class="qb-opt-key">' + String.fromCharCode(65 + i) + '.</span><span>' + inlineRich(op || '') + '</span></li>';
+      }).join('') + '</ul>';
+    }
+    if (it.answer != null && String(it.answer).trim() !== '') {
+      html += '<div class="qb-answer"><span class="qb-answer-label">答案</span>' + inlineRich(it.answer) + '</div>';
+    }
+    html += '<details class="qb-explain"' + (st.openAll ? ' open' : '') + '>' +
+      '<summary>📖 解析</summary>' +
+      '<div class="qb-explain-body rich">' + richStr(it.explain || '暂无解析') + '</div>' +
+    '</details></article>';
+    return html;
+  }
+  function qbankPagerHTML(page, totalPages, total) {
+    if (totalPages <= 1) return '';
+    var parts = [];
+    function btn(p, label, cls, disabled) {
+      parts.push('<button type="button" class="qb-page-btn' + (cls ? ' ' + cls : '') + '" data-act="qbank-page" data-page="' + p + '"' + (disabled ? ' disabled' : '') + '>' + label + '</button>');
+    }
+    btn(page - 1, '‹ 上一页', '', page <= 1);
+    var s = Math.max(1, page - 2), e = Math.min(totalPages, s + 4);
+    s = Math.max(1, e - 4);
+    for (var i = s; i <= e; i++) btn(i, String(i), i === page ? 'active' : '', false);
+    btn(page + 1, '下一页 ›', '', page >= totalPages);
+    return '<div class="qb-pager">' + parts.join('') + '<span class="qb-page-info">第 ' + page + ' / ' + totalPages + ' 页 · 共 ' + total + ' 题</span></div>';
+  }
+  function qbankListHTML(rows, st) {
+    if (!rows.length) return '<div class="panel qb-empty"><b>没有找到匹配的题目</b>试试清空关键词，或切换来源 / 章节 / 题型。</div>';
+    var size = st.pageSize || 20;
+    var totalPages = Math.max(1, Math.ceil(rows.length / size));
+    if (st.page > totalPages) st.page = totalPages;
+    if (st.page < 1) st.page = 1;
+    var start = (st.page - 1) * size;
+    var slice = rows.slice(start, start + size);
+    var html = '', lastGroup = null;
+    slice.forEach(function (row) {
+      var g = row.group;
+      if (g.id !== lastGroup) {
+        html += '<section class="qb-group">' +
+          '<h2 class="qb-group-title">' + esc(g.title) + '</h2>' +
+          '<span class="qb-group-cat ' + esc(g.category) + '">' + esc(QB_CAT_LABEL[g.category] || g.category) + ' · ' + g.items.length + ' 题</span>' +
+          (g.note ? '<div class="qb-group-note">' + esc(g.note) + '</div>' : '') +
+        '</section>';
+        lastGroup = g.id;
+      }
+      html += qbankItemHTML(g, row.item, st);
+    });
+    return html + qbankPagerHTML(st.page, totalPages, rows.length);
+  }
+  function qbankRefreshList(scrollToBar) {
+    var groups = getQbankGroups();
+    var rows = qbankFilteredRows(groups, qbankView);
+    var box = $('#qbResults');
+    if (!box) return;
+    box.innerHTML = qbankListHTML(rows, qbankView);
+    renderMathIn(box);
+    var cnt = $('#qbCount');
+    if (cnt) cnt.innerHTML = '当前匹配 <b>' + rows.length + '</b> / ' + qbankTotalCount(groups) + ' 题';
+    if (scrollToBar) {
+      var bar = $('#qbToolbar');
+      if (bar && bar.scrollIntoView) { try { bar.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' }); } catch (e) {} }
+    }
+  }
+  function renderQbankView() {
+    var groups = getQbankGroups();
+    var total = qbankTotalCount(groups);
+    if (!groups.length) {
+      setViewHTML('<div class="container"><div class="panel">' + emptyState('📚', '题库数据尚未加载', '请确认 data/qbank_*.js 已正确加载（window.LINALG_QBANK_GROUPS）。') + '</div></div>');
+      return;
+    }
+    var catCounts = { all: total, exam: 0, homework: 0, practice: 0 };
+    groups.forEach(function (g) { catCounts[g.category] = (catCounts[g.category] || 0) + g.items.length; });
+    var rows = qbankFilteredRows(groups, qbankView);
+    var catOrder = ['all', 'exam', 'homework', 'practice'];
+    var html = '<div class="qbank-page"><div class="container">' +
+      '<section class="panel qb-hero">' +
+        '<h1 class="qb-title">📚 线性代数全量题库</h1>' +
+        '<p class="qb-sub">把本校期末试卷、12 次作业和配套练习题全部收进一个题库：每题都配<strong>答案 + 详细解析</strong>，支持按来源、章节、题型筛选与关键词搜索，零基础也能一步步看懂。</p>' +
+        '<div class="qb-chips">' +
+          '<span class="qb-chip">📄 共 <b>' + total + '</b> 题</span>' +
+          '<span class="qb-chip">📝 期末真题 <b>' + catCounts.exam + '</b> 题</span>' +
+          '<span class="qb-chip">📚 12 次作业 <b>' + catCounts.homework + '</b> 题</span>' +
+          '<span class="qb-chip">🧮 练习题 <b>' + catCounts.practice + '</b> 题</span>' +
+          '<span class="qb-chip">📖 全部含答案与解析</span>' +
+        '</div>' +
+      '</section>' +
+      '<div class="panel qb-toolbar" id="qbToolbar">' +
+        '<div class="qb-toolbar-row">' +
+          '<div class="qb-search-wrap"><input id="qbSearch" class="qb-search" type="search" placeholder="搜索题干、答案、解析（支持空格多词，如：行列式 4 阶）" aria-label="搜索题库" autocomplete="off" spellcheck="false" value="' + esc(qbankView.q) + '"></div>' +
+          '<select id="qbFilterCh" class="qb-select" aria-label="按章节筛选">' +
+            '<option value="all"' + (qbankView.ch === 'all' ? ' selected' : '') + '>全部章节</option>' +
+            ['ch01', 'ch02', 'ch03', 'ch04', 'ch05', 'ch06', 'mixed'].map(function (id) { return '<option value="' + id + '"' + (qbankView.ch === id ? ' selected' : '') + '>' + esc(QB_CH_LABEL[id]) + '</option>'; }).join('') +
+          '</select>' +
+          '<select id="qbFilterType" class="qb-select" aria-label="按题型筛选">' +
+            '<option value="all"' + (qbankView.type === 'all' ? ' selected' : '') + '>全部题型</option>' +
+            ['single', 'judge', 'fill', 'calc', 'proof', 'other'].map(function (id) { return '<option value="' + id + '"' + (qbankView.type === id ? ' selected' : '') + '>' + esc(QB_TYPE_LABEL[id]) + '</option>'; }).join('') +
+          '</select>' +
+          '<button type="button" class="btn small qb-toggle-all" data-act="qbank-toggle-all">' + (qbankView.openAll ? '收起全部解析' : '展开全部解析') + '</button>' +
+        '</div>' +
+        '<div class="qb-cats" role="tablist" aria-label="按来源筛选">' +
+          catOrder.map(function (cat) {
+            return '<button type="button" class="qb-cat-btn' + (qbankView.cat === cat ? ' active' : '') + '" data-act="qbank-cat" data-cat="' + cat + '" role="tab" aria-selected="' + (qbankView.cat === cat) + '">' + esc(QB_CAT_LABEL[cat]) + ' <span class="cnt">' + (catCounts[cat] || 0) + '</span></button>';
+          }).join('') +
+        '</div>' +
+        '<div class="qb-meta-row"><span id="qbCount">当前匹配 <b>' + rows.length + '</b> / ' + total + ' 题</span><span>每页 20 题 · 点击解析展开分步过程 · 支持离线搜索</span></div>' +
+      '</div>' +
+      '<div id="qbResults">' + qbankListHTML(rows, qbankView) + '</div>' +
+      '<div class="qb-note">📌 题库说明：期末试卷按原卷题号全量整理；12 次作业按对应教材习题号整理；练习题按原卷题型与题号整理。原卷扫描被裁切或官方答案印错的题目已在解析中注明，未猜补缺失数据。</div>' +
+    '</div></div>';
+    setViewHTML(html);
+  }
+
+  /* ============================================================
      16. 速查表视图 #/cheat
      ============================================================ */
   var cheatFilterBound = false;
@@ -1996,6 +2171,7 @@
     else if (head === 'sec') { renderSectionView(segs[1] || ''); }
     else if (head === 'lab') { nav = 'lab'; renderLabView(segs[1] || ''); }
     else if (head === 'exam') { nav = 'exam'; renderExamView(params, isRerender); }
+    else if (head === 'qbank') { nav = ''; renderQbankView(params); }
     else if (head === 'cheat') { nav = 'cheat'; renderCheatView(params); }
     else {
       try { history.replaceState(null, '', '#/dash'); } catch (e) { location.hash = '#/dash'; }
@@ -2016,7 +2192,7 @@
     try {
       var meta = getMeta();
       var baseTitle = meta.title || '线性代数（农林类）· 零基础期末速通手册';
-      document.title = (head === 'dash' || !segs.length) ? baseTitle : (baseTitle + ' · ' + ({ ch: '章节', sec: '小节', lab: '实验室', exam: '真题与错题本', cheat: '速查表' }[head] || ''));
+      document.title = (head === 'dash' || !segs.length) ? baseTitle : (baseTitle + ' · ' + ({ ch: '章节', sec: '小节', lab: '实验室', exam: '真题与错题本', qbank: '题库', cheat: '速查表' }[head] || ''));
     } catch (e) {}
   }
 
@@ -2121,6 +2297,27 @@
       case 'print-cheat':
         try { window.print(); } catch (e) {}
         break;
+      case 'qbank-cat': {
+        var qc = t.getAttribute('data-cat') || 'all';
+        if (qbankView.cat === qc) return;
+        qbankView.cat = qc;
+        qbankView.page = 1;
+        handleRoute({ keepScroll: true });
+        break;
+      }
+      case 'qbank-page': {
+        var qp = Number(t.getAttribute('data-page'));
+        if (!qp || qp === qbankView.page) return;
+        qbankView.page = qp;
+        qbankRefreshList(true);
+        break;
+      }
+      case 'qbank-toggle-all': {
+        qbankView.openAll = !qbankView.openAll;
+        $$('.qb-explain', viewEl).forEach(function (d) { d.open = qbankView.openAll; });
+        t.textContent = qbankView.openAll ? '收起全部解析' : '展开全部解析';
+        break;
+      }
       default:
         break;
     }
@@ -2136,6 +2333,8 @@
     if (t.id === 'examFilterCh') { examView.ch = t.value; examView.tab = 'practice'; handleRoute({ keepScroll: true }); return; }
     if (t.id === 'examFilterKind') { examView.kind = t.value; examView.tab = 'practice'; handleRoute({ keepScroll: true }); return; }
     if (t.id === 'examFilterPaper') { examView.paper = t.value; examView.tab = 'practice'; handleRoute({ keepScroll: true }); return; }
+    if (t.id === 'qbFilterCh') { qbankView.ch = t.value; qbankView.page = 1; handleRoute({ keepScroll: true }); return; }
+    if (t.id === 'qbFilterType') { qbankView.type = t.value; qbankView.page = 1; handleRoute({ keepScroll: true }); return; }
   }
 
   function handleViewInput(ev) {
@@ -2143,6 +2342,7 @@
     if (!t) return;
     if (t.id === 'noteInput') onNoteInput(t);
     else if (t.id === 'cheatSearch') filterTriggers(t.value);
+    else if (t.id === 'qbSearch') { qbankView.q = t.value; qbankView.page = 1; qbankRefreshList(false); }
   }
   function handleViewFocusOut(ev) {
     var t = ev.target;
