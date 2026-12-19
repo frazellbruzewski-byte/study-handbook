@@ -9,9 +9,9 @@
   --bg: transparent;
   --bg-base: #F6F8FE;
   --bg2: rgba(91, 107, 232, 0.068);
-  --panel: rgba(255, 255, 255, 0.72);
-  --panel-strong: rgba(255, 255, 255, 0.88);
-  --panel2: rgba(248, 250, 255, 0.64);
+  --panel: rgba(255, 255, 255, 0.88);
+  --panel-strong: rgba(255, 255, 255, 0.95);
+  --panel2: rgba(248, 250, 255, 0.80);
   --glass-ring: rgba(255, 255, 255, 0.92);
   --glass-edge: rgba(99, 114, 185, 0.14);
 
@@ -56,9 +56,9 @@
   --bg: transparent;
   --bg-base: #0E1020;
   --bg2: rgba(139, 132, 255, 0.12);
-  --panel: rgba(26, 28, 52, 0.72);
-  --panel-strong: rgba(30, 33, 60, 0.88);
-  --panel2: rgba(34, 37, 66, 0.68);
+  --panel: rgba(26, 28, 52, 0.86);
+  --panel-strong: rgba(30, 33, 60, 0.95);
+  --panel2: rgba(34, 37, 66, 0.82);
   --glass-ring: rgba(255, 255, 255, 0.10);
   --glass-edge: rgba(160, 175, 255, 0.14);
 
@@ -99,9 +99,9 @@
   --bg: transparent;
   --bg-base: #F6F0E2;
   --bg2: rgba(154, 107, 47, 0.085);
-  --panel: rgba(255, 251, 242, 0.78);
-  --panel-strong: rgba(255, 252, 245, 0.92);
-  --panel2: rgba(248, 241, 224, 0.72);
+  --panel: rgba(255, 251, 242, 0.90);
+  --panel-strong: rgba(255, 252, 245, 0.96);
+  --panel2: rgba(248, 241, 224, 0.84);
   --glass-ring: rgba(255, 253, 248, 0.90);
   --glass-edge: rgba(140, 110, 62, 0.15);
 
@@ -148,7 +148,6 @@ body {
     radial-gradient(54% 48% at 82% 88%, rgba(214, 243, 248, 0.90) 0%, rgba(214, 243, 248, 0) 64%),
     radial-gradient(44% 42% at 16% 86%, rgba(254, 236, 230, 0.86) 0%, rgba(254, 236, 230, 0) 62%),
     linear-gradient(145deg, #F8FAFF 0%, #F5F3FE 48%, #F8FCFF 100%);
-  animation: laAuroraDrift 52s ease-in-out infinite alternate;
 }
 
 .la-aurora .la-blob {
@@ -205,24 +204,18 @@ code {
 .noscript { padding: 40px; text-align: center; color: var(--err); }
 .hidden, [hidden] { display: none !important; }
 
-/* 统一毛玻璃质感 */
-.topbar, .sidebar, .panel, .mod, .stat, .chcard, .quiz, .exam-card, .wrong-card,
-.qcard, .exam-bar, .palette-box, .modal-card, .table-wrap, .trigger-card, .pager-btn {
-  backdrop-filter: blur(22px) saturate(165%);
-  -webkit-backdrop-filter: blur(22px) saturate(165%);
-}
-
+/* 统一面板质感：原统一的 backdrop-filter 毛玻璃已移除（静态半透明背景），避免持续 GPU 合成 */
 /* ---------- 4. 顶部毛玻璃导航栏 ---------- */
 .app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 .topbar {
   display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 60px; flex: none;
-  background: rgba(255, 255, 255, 0.76);
+  background: rgba(255, 255, 255, 0.88);
   border-bottom: 1px solid var(--glass-edge);
   box-shadow: 0 2px 16px -8px rgba(45, 62, 130, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.7);
   z-index: 40;
 }
-[data-theme="dark"] .topbar { background: rgba(20, 22, 42, 0.78); }
-[data-theme="eye"] .topbar { background: rgba(252, 246, 232, 0.82); }
+[data-theme="dark"] .topbar { background: rgba(20, 22, 42, 0.88); }
+[data-theme="eye"] .topbar { background: rgba(252, 246, 232, 0.90); }
 
 .brand { display: flex; flex-direction: column; line-height: 1.22; margin-right: 4px; flex: none; }
 .brand:hover { text-decoration: none; }
@@ -494,7 +487,6 @@ code {
   border: 1px solid rgba(100, 116, 139, 0.26);
   border-left: 4px solid #64748B;
   font-size: 13.2px; color: var(--ink2);
-  backdrop-filter: blur(18px);
 }
 .lowfreq-banner.partial {
   background: linear-gradient(135deg, rgba(254, 243, 199, 0.62), rgba(255, 251, 235, 0.75));
@@ -605,6 +597,18 @@ details.fold > summary::-webkit-details-marker { display: none; }
 details.fold > summary::before { content: "▸"; color: var(--brand); font-size: 12px; transition: transform 0.18s; flex: none; }
 details.fold[open] > summary::before { transform: rotate(90deg); }
 details.fold .fold-body { padding: 14px 16px; border-top: 1px solid var(--line2); font-size: 14px; line-height: 1.75; }
+/* 例题：折叠时完整显示题干（可含多段文字与公式），展开后是解析与答案 */
+details.fold.fold-ex > summary {
+  display: block; padding: 12px 16px 12px 30px; position: relative;
+  font-weight: 600; font-size: 14px; line-height: 1.75; color: var(--ink);
+}
+details.fold.fold-ex > summary::before {
+  position: absolute; left: 14px; top: 12px; width: 12px; text-align: center;
+}
+details.fold.fold-ex > summary .ex-no {
+  display: inline-block; font-weight: 800; color: var(--brand); margin-right: 6px;
+}
+details.fold.fold-ex > summary .ex-stem { white-space: pre-wrap; word-break: break-word; }
 .stem { font-size: 14.5px; margin-bottom: 10px; white-space: pre-wrap; word-break: break-word; line-height: 1.78; }
 .pre { white-space: pre-wrap; word-break: break-word; }
 .ans-box {
@@ -804,9 +808,8 @@ table.num th { color: var(--ink3); font-weight: 700; position: sticky; top: 0; b
 
 /* ---------- 14. 全局搜索面板 ---------- */
 .palette {
-  position: fixed; inset: 0; background: rgba(15, 22, 48, 0.42); z-index: 80;
+  position: fixed; inset: 0; background: rgba(15, 22, 48, 0.55); z-index: 80;
   display: flex; align-items: flex-start; justify-content: center; padding: 11vh 16px 16px;
-  backdrop-filter: blur(8px);
 }
 .palette-box {
   width: 100%; max-width: 680px; background: var(--panel-strong);
@@ -828,8 +831,8 @@ table.num th { color: var(--ink3); font-weight: 700; position: sticky; top: 0; b
 
 /* ---------- 15. 模态框 / Toast ---------- */
 .modal-wrap {
-  position: fixed; inset: 0; background: rgba(15, 22, 48, 0.44); z-index: 90;
-  display: flex; align-items: center; justify-content: center; padding: 18px; backdrop-filter: blur(8px);
+  position: fixed; inset: 0; background: rgba(15, 22, 48, 0.56); z-index: 90;
+  display: flex; align-items: center; justify-content: center; padding: 18px;
 }
 .modal-card {
   background: var(--panel-strong); border: 1px solid var(--glass-ring); outline: 1px solid var(--glass-edge);
@@ -897,7 +900,7 @@ body.sprint .mod[data-sprint="1"] { display: block; }
     transform: translateX(-100%); transition: transform 0.24s var(--ease); box-shadow: var(--shadow-lg);
   }
   body.nav-open .sidebar { transform: translateX(0); }
-  body.nav-open::after { content: ""; position: fixed; inset: 60px 0 0; background: rgba(15, 22, 48, 0.36); z-index: 45; backdrop-filter: blur(3px); }
+  body.nav-open::after { content: ""; position: fixed; inset: 60px 0 0; background: rgba(15, 22, 48, 0.50); z-index: 45; }
   .main { padding: 18px 14px 82px; }
   .g3, .g2, .trigger-grid { grid-template-columns: 1fr; }
   .brand-sub { display: none; }

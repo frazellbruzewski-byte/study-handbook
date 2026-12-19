@@ -6,7 +6,7 @@
   'use strict';
 
   var D = window.PROB_DATA;
-  var Store = App.Store, Sync = App.Sync;
+  var Store = App.Store;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
@@ -747,13 +747,12 @@
     if (sec.examples && sec.examples.length) {
       h += '<div class="mod"><div class="mod-h"><span class="mi" style="background:var(--ok-soft);color:var(--ok)">✏</span>经典例题（渐进式折叠解析）</div><div class="mod-b">';
       sec.examples.forEach(function (ex, i) {
-        h += '<details class="fold"><summary>例 ' + (i + 1) + '　' + stripTex(ex.stem).slice(0, 46) + (stripTex(ex.stem).length > 46 ? '…' : '') + '</summary>'
+        h += '<details class="fold fold-ex"><summary><span class="ex-no">例 ' + (i + 1) + '</span><span class="ex-stem">' + rich(ex.stem) + '</span></summary>'
           + '<div class="fold-body">'
-          + '<div class="stem">' + rich(ex.stem) + '</div>'
           + (ex.hint ? '<details class="fold"><summary>💡 思路提示</summary><div class="fold-body">' + rich(ex.hint) + '</div></details>' : '')
           + (ex.steps && ex.steps.length ? '<details class="fold"><summary>🪜 分步展开</summary><div class="fold-body"><ol class="sop">' + ex.steps.map(function (s) { return '<li>' + rich(s) + '</li>'; }).join('') + '</ol></div></details>' : '')
           + (ex.solution ? '<details class="fold"><summary>✅ 完整解答</summary><div class="fold-body">' + rich(ex.solution) + '</div></details>' : '')
-          + (ex.answer ? '<div class="ans-box"><b>答案：</b>' + rich(ex.answer) + '</div>' : '')
+          + (ex.answer ? '<details class="fold"><summary>✅ 答案</summary><div class="fold-body"><div class="ans-box"><b>答案：</b>' + rich(ex.answer) + '</div></div></details>' : '')
           + '</div></details>';
       });
       h += '</div></div>';
@@ -1334,100 +1333,6 @@
     });
   }
 
-  /* ---------- 同步面板 ---------- */
-  function openSyncModal() {
-    var st = Store.get();
-    var card = openModal('☁ 跨设备同步',
-      '<div class="hint" style="margin-bottom:12px">同步内容：学习进度 / 自测记录 / 错题本 / 收藏 / 笔记 / 连续天数。'
-      + '合并策略：按每条记录的 <code>updatedAt</code> 时间戳逐条取新，<b>旧设备不会覆盖新进度</b>。</div>'
-      + '<div class="form-row"><label>GitHub Token（需 gist 权限）</label>'
-      + '<input id="syToken" type="password" placeholder="ghp_..." value="' + esc(st.settings.token || '') + '">'
-      + '<div class="hint">Token 仅保存在本机浏览器，不会上传到任何第三方服务器。</div></div>'
-      + '<div class="form-row"><label>Gist ID</label><input id="syGist" type="text" placeholder="gist 链接中的 hash" value="' + esc(st.settings.gistId || '') + '">'
-      + '<div class="hint">留空则点击「新建私有 Gist」自动创建并回填。</div></div>'
-      + '<div class="row" style="margin:4px 0 14px">'
-      +   '<button class="btn" id="syCreate">🆕 新建私有 Gist</button>'
-      +   '<button class="btn" id="syPush">⬆ 上传</button>'
-      +   '<button class="btn" id="syPull">⬇ 下载并合并</button>'
-      +   '<button class="btn" id="syBoth">🔁 双向同步</button>'
-      + '</div>'
-      + '<div class="row" style="margin-bottom:14px">'
-      +   '<label class="tiny" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="syAuto" ' + (st.settings.autoSync ? 'checked' : '') + '> 每次打开自动同步</label>'
-      +   '<span class="tiny muted">上次同步：' + (st.settings.lastSync ? new Date(st.settings.lastSync).toLocaleString() : '从未') + '</span>'
-      + '</div>'
-      + '<div style="border-top:1px solid var(--line);padding-top:13px">'
-      + '<div class="row" style="margin-bottom:9px"><b style="font-size:13.5px">免登录快传</b></div>'
-      + '<div class="row" style="margin-bottom:9px">'
-      +   '<button class="btn sm" id="syExport">导出 .json 文件</button>'
-      +   '<button class="btn sm" id="syImport">导入 .json 文件</button>'
-      +   '<input type="file" id="syFile" accept=".json,application/json" hidden>'
-      + '</div>'
-      + '<div class="form-row"><label>压缩同步口令（复制到另一台设备粘贴导入）</label>'
-      + '<textarea id="syCode" style="min-height:78px" placeholder="点击「生成口令」后复制这段字符串"></textarea></div>'
-      + '<div class="row"><button class="btn sm" id="syMake">生成口令</button>'
-      + '<button class="btn sm primary" id="syRead">导入口令</button></div>'
-      + '<div class="hint" style="margin-top:8px">口令 = Base64URL(LZW 压缩的 JSON)，体积约为原始 JSON 的 25%~40%，可直接微信发送。</div>'
-      + '</div>');
-
-    $('#syToken').addEventListener('change', function (e) { st.settings.token = e.target.value.trim(); Store.save(); });
-    $('#syGist').addEventListener('change', function (e) { st.settings.gistId = e.target.value.trim(); Store.save(); });
-    $('#syAuto').addEventListener('change', function (e) { st.settings.autoSync = e.target.checked; Store.save(); });
-
-    $('#syCreate').addEventListener('click', function () {
-      if (!st.settings.token) { toast('请先填写 GitHub Token', 'err'); return; }
-      Sync.createGist(st.settings.token, JSON.stringify(st, null, 2))
-        .then(function (g) {
-          st.settings.gistId = g.id; Store.save(true);
-          $('#syGist').value = g.id;
-          toast('已创建私有 Gist：' + g.id, 'ok');
-        }).catch(function (e) { toast('创建失败：' + e.message, 'err'); });
-    });
-    $('#syPush').addEventListener('click', function () {
-      Sync.push(st).then(function (r) { toast(r.created ? '已新建并上传 Gist' : '已上传到 Gist', 'ok'); })
-        .catch(function (e) { toast('上传失败：' + e.message, 'err'); });
-    });
-    $('#syPull').addEventListener('click', function () {
-      Sync.pull().then(function (r) { toast(r.changed ? '已合并远端进度' : '远端无更新', 'ok'); renderTree(); route(); })
-        .catch(function (e) { toast('下载失败：' + e.message, 'err'); });
-    });
-    $('#syBoth').addEventListener('click', function () {
-      Sync.syncBoth().then(function () { toast('双向同步完成', 'ok'); renderTree(); route(); })
-        .catch(function (e) { toast('同步失败：' + e.message, 'err'); });
-    });
-    $('#syExport').addEventListener('click', function () {
-      Sync.exportJSON(st); toast('已导出 JSON 文件', 'ok');
-    });
-    $('#syImport').addEventListener('click', function () { $('#syFile').click(); });
-    $('#syFile').addEventListener('change', function (e) {
-      var f = e.target.files && e.target.files[0];
-      if (!f) return;
-      Sync.importJSON(f).then(function (data) {
-        Store.mergeRemote(data);
-        toast('已导入并合并', 'ok');
-        closeModal(); renderTree(); route();
-      }).catch(function (err) { toast(err.message, 'err'); });
-    });
-    $('#syMake').addEventListener('click', function () {
-      try {
-        var code = Sync.makeCode(st);
-        var ta = $('#syCode');
-        ta.value = code;
-        ta.select();
-        try { document.execCommand('copy'); } catch (e) {}
-        toast('口令已生成（' + code.length + ' 字符），已尝试复制', 'ok');
-      } catch (e) { toast('生成失败：' + e.message, 'err'); }
-    });
-    $('#syRead').addEventListener('click', function () {
-      var txt = $('#syCode').value;
-      try {
-        var data = Sync.readCode(txt);
-        Store.mergeRemote(data);
-        toast('口令导入成功，已合并', 'ok');
-        closeModal(); renderTree(); route();
-      } catch (e) { toast('口令无效：' + e.message, 'err'); }
-    });
-  }
-
   /* ---------- 主题 / 冲刺 ---------- */
   var THEMES = ['light', 'dark', 'eye'];
   var THEME_ICON = { light: '🌙', dark: '☀️', eye: '🌿' };
@@ -1477,7 +1382,7 @@
     window.addEventListener('hashchange', route);
     $('#btnTheme').addEventListener('click', cycleTheme);
     $('#btnSprint').addEventListener('click', toggleSprint);
-    $('#btnSync').addEventListener('click', openSyncModal);
+    /* 云同步按钮由 shared-sync.js 统一挂载（顶栏 ☁ 云同步），此处不再重复绑定 */
     $('#btnSearch').addEventListener('click', openPalette);
     $('#paletteClose').addEventListener('click', closePalette);
     $('#btnSetDate').addEventListener('click', openDateModal);
@@ -1538,12 +1443,8 @@
     $('#btnSprint').classList.toggle('on', !!st.settings.sprint);
     bindGlobal();
     route();
-    if (st.settings.autoSync && st.settings.gistId && st.settings.token) {
-      setTimeout(function () {
-        Sync.syncBoth().then(function () { toast('自动同步完成', 'ok'); renderTree(); })
-          .catch(function (e) { toast('自动同步失败：' + e.message, 'err'); });
-      }, 1200);
-    }
+    /* 自动同步由全站 shared-sync 引擎统一负责（同一份配置、同一个 Gist），
+       本页不再重复触发，避免同一台设备两个通道同时写云端。 */
     setTimeout(flushMath, 60);
     setTimeout(function () {
       if (!window.katex) {

@@ -12,7 +12,7 @@
   --aurora-amber:#F59E08; --aurora-rose:#F43F5E; --aurora-green:#10B981;
   --bg:#FBFAFD; --ink:#1B1830; --ink-2:#4A4560; --ink-3:#807A97;
   --line:rgba(27,24,48,.08);
-  --glass:rgba(255,255,255,.68); --glass-2:rgba(255,255,255,.84);
+  --glass:rgba(255,255,255,.86); --glass-2:rgba(255,255,255,.92);
   --glass-ring:rgba(255,255,255,.78);
   --shadow-m:0 2px 6px rgba(27,24,48,.05), 0 16px 38px -18px rgba(76,58,140,.22);
   --shadow-l:0 6px 14px rgba(27,24,48,.07), 0 28px 60px -22px rgba(76,58,140,.30);
@@ -21,7 +21,7 @@
 [data-theme="dark"]{
   --bg:#0F0D1A; --ink:#F2F0FA; --ink-2:#C4BFD8; --ink-3:#8E88A8;
   --line:rgba(255,255,255,.08);
-  --glass:rgba(30,26,52,.64); --glass-2:rgba(36,31,64,.84);
+  --glass:rgba(30,26,52,.84); --glass-2:rgba(36,31,64,.90);
   --glass-ring:rgba(255,255,255,.10);
   --primary:#8B7DFF;
   --shadow-m:0 4px 12px rgba(0,0,0,.35), 0 18px 42px -18px rgba(0,0,0,.65);
@@ -42,7 +42,6 @@ body{
     radial-gradient(52% 46% at 78% 92%, rgba(219,232,252,.92) 0%, rgba(219,232,252,0) 62%),
     radial-gradient(40% 38% at 16% 88%, rgba(253,237,224,.92) 0%, rgba(253,237,224,0) 60%),
     var(--bg);
-  animation:drift 48s ease-in-out infinite alternate;
 }
 .aurora .blob{position:absolute; border-radius:50%; filter:blur(60px); opacity:.52}
 .b1{width:46vmax;height:46vmax;left:-6vmax;top:-10vmax;background:radial-gradient(circle,rgba(168,148,255,.55),transparent 68%)}
@@ -79,7 +78,6 @@ body{
 .brand span{display:block; font-size:12.5px; color:var(--ink-3)}
 .theme-btn{
   border:1px solid var(--glass-ring); background:var(--glass); color:var(--ink);
-  backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
   border-radius:12px; padding:8px 14px; font-size:13px; font-weight:600;
   cursor:pointer; box-shadow:var(--shadow-m); transition:transform .18s var(--ease);
 }
@@ -106,7 +104,7 @@ body{
 .card{
   position:relative; display:flex; flex-direction:column; gap:12px;
   padding:20px 22px; border-radius:20px; text-decoration:none; color:inherit;
-  background:var(--glass); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);
+  background:var(--glass);
   border:1px solid var(--glass-ring); box-shadow:var(--shadow-m);
   transition:transform .22s var(--ease), box-shadow .22s var(--ease), border-color .22s var(--ease);
 }
@@ -274,8 +272,10 @@ body{
   }
   var ds = safeJSON('ds-handbook-v1');
   if(ds && ds.sec && typeof ds.sec === 'object'){
-    var n = Object.keys(ds.sec).filter(function(k){ return ds.sec[k] && ds.sec[k].status === 'mastered'; }).length;
-    if(n > 0) document.getElementById('stat-ds').textContent = '已掌握 ' + n + ' 节';
+    // ds 的小节状态字段是 st（new/learning/done/review），已掌握 = 'done'
+    var n = Object.keys(ds.sec).filter(function(k){ return ds.sec[k] && ds.sec[k].st === 'done'; }).length;
+    var dsTotal = Number(ds.totalSections) || 70;
+    document.getElementById('stat-ds').textContent = '已掌握 ' + n + ' / ' + dsTotal + ' 节';
   }
   var os = safeJSON('os_learn_mastered_v1');
   if(Array.isArray(os) && os.length > 0){
@@ -286,8 +286,10 @@ body{
     document.getElementById('stat-crawler').textContent = '已掌握 ' + cr.length + ' 题';
   }
   var hm = safeJSON('heima_py_exam_filter_v1');
-  if(hm && hm.done && Array.isArray(hm.done) && hm.done.length > 0){
-    document.getElementById('stat-heima').textContent = '已完成 ' + hm.done.length + ' 题';
+  if(hm && hm.done){
+    // heima 的 done 是 { 题id: true } 对象，不是数组
+    var hn = Array.isArray(hm.done) ? hm.done.length : Object.keys(hm.done).length;
+    if(hn > 0) document.getElementById('stat-heima').textContent = '已完成 ' + hn + ' 题';
   }
   var pr = safeJSON('prob-handbook-v1');
   if(pr && pr.progress){

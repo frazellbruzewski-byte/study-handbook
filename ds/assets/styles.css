@@ -83,7 +83,8 @@ kbd{font-family:var(--mono);font-size:10.5px;padding:1px 5px;border-radius:5px;b
 }
 .aurora i{
   position:absolute; border-radius:50%; filter:blur(88px); opacity:var(--blob-o);
-  animation:drift 32s var(--ease) infinite; will-change:transform;
+  /* 静态光斑：不再无限漂移。原先的 drift 动画会让背景每帧变化，
+     导致上方毛玻璃区域每帧重算模糊，Chrome GPU 进程长期占用 ~45%。 */
 }
 .aurora i:nth-child(1){width:480px;height:480px;left:-120px;top:-110px;background:var(--blob1)}
 .aurora i:nth-child(2){width:420px;height:420px;right:-100px;top:6%;background:var(--blob2);animation-delay:-8s}
@@ -99,8 +100,7 @@ kbd{font-family:var(--mono);font-size:10.5px;padding:1px 5px;border-radius:5px;b
 .topbar{
   position:fixed;top:0;left:0;right:0;height:var(--topbar-h);z-index:60;
   display:flex;align-items:center;gap:12px;padding:0 18px;
-  background:color-mix(in srgb, var(--card) 82%, transparent);
-  backdrop-filter:blur(26px) saturate(170%);-webkit-backdrop-filter:blur(26px) saturate(170%);
+  background:color-mix(in srgb, var(--solid) 88%, transparent);
   border-bottom:1px solid var(--line);
   box-shadow:inset 0 -1px 0 var(--hair), 0 4px 20px -14px rgba(15,23,42,.18);
 }
@@ -162,8 +162,7 @@ html[data-theme="dark"] .sprint-btn{color:#fda4af}
 .sidebar{
   position:fixed;top:calc(var(--topbar-h) + 12px);left:12px;bottom:12px;width:var(--sb-w);z-index:50;
   display:flex;flex-direction:column;border-radius:var(--r-lg);overflow:hidden;
-  background:var(--card);
-  backdrop-filter:blur(26px) saturate(165%);-webkit-backdrop-filter:blur(26px) saturate(165%);
+  background:color-mix(in srgb, var(--solid) 90%, transparent);
   border:1px solid var(--hair);
   box-shadow:var(--glass-inset), var(--shadow);
   transition:transform .28s var(--ease);
@@ -222,13 +221,12 @@ html[data-theme="dark"] .countdown b{color:#fb7185}
 .main{margin-left:calc(var(--sb-w) + 26px);padding:calc(var(--topbar-h) + 26px) 28px 86px 8px}
 .view{max-width:1180px}
 .view.narrow{max-width:900px}
-.scrim{position:fixed;inset:0;background:rgba(8,10,16,.38);backdrop-filter:blur(4px);z-index:45;opacity:0;pointer-events:none;transition:.25s}
+.scrim{position:fixed;inset:0;background:rgba(8,10,16,.52);z-index:45;opacity:0;pointer-events:none;transition:.25s}
 .scrim.on{opacity:1;pointer-events:auto}
 
-/* ---------------- 通用毛玻璃卡片/按钮 ---------------- */
+/* ---------------- 半透明卡片/按钮（去毛玻璃，静态半透明底） ---------------- */
 .card{
-  background:var(--card);
-  backdrop-filter:blur(24px) saturate(165%);-webkit-backdrop-filter:blur(24px) saturate(165%);
+  background:color-mix(in srgb, var(--solid) 88%, transparent);
   border:1px solid var(--hair);
   box-shadow:var(--glass-inset), var(--shadow);
   border-radius:var(--r-lg);
@@ -284,8 +282,7 @@ html[data-theme="dark"] .hero{
 
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0}
 .kpi{
-  padding:16px 18px;border-radius:var(--r-lg);background:var(--card);
-  backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
+  padding:16px 18px;border-radius:var(--r-lg);background:color-mix(in srgb, var(--solid) 88%, transparent);
   border:1px solid var(--hair);box-shadow:var(--glass-inset), var(--shadow);
   position:relative;overflow:hidden;transition:.18s var(--ease);
 }
@@ -328,7 +325,7 @@ html[data-theme="dark"] .hero{
 .sec-cards{display:grid;gap:10px}
 .sec-card{
   display:flex;align-items:center;gap:12px;padding:14px 17px;border-radius:var(--r);
-  background:var(--card);backdrop-filter:blur(20px) saturate(155%);-webkit-backdrop-filter:blur(20px) saturate(155%);
+  background:color-mix(in srgb, var(--solid) 88%, transparent);
   border:1px solid var(--hair);box-shadow:var(--glass-inset), 0 4px 16px -10px rgba(15,23,42,.12);
   transition:.18s var(--ease);
 }
@@ -480,14 +477,27 @@ details.ex, details.fold-ans, details.answer-box{
 }
 details.ex > summary, details.fold-ans > summary, details.answer-box > summary{
   padding:12px 16px;cursor:pointer;font-size:13.4px;font-weight:650;list-style:none;
-  display:flex;align-items:center;gap:8px;transition:.15s;
+  transition:.15s;
 }
+details.fold-ans > summary, details.answer-box > summary{display:flex;align-items:center;gap:8px}
+/* 自测题干必须整段完整展示：用 flex 会把长题干压成竖排窄列，导致题目被截断 */
+details.ex > summary{
+  position:relative;display:block;padding:12px 16px 12px 36px;
+  line-height:1.72;word-break:break-word;
+}
+details.ex > summary code{white-space:normal;word-break:break-word}
+/* 题干里的代码块也属于题目，折叠时就要完整可见 */
+details.ex > summary .code-wrap{margin:11px 0 3px}
+details.ex > summary > p{margin:9px 0}
 details.ex > summary::-webkit-details-marker,
 details.fold-ans > summary::-webkit-details-marker,
 details.answer-box > summary::-webkit-details-marker{display:none}
 details.ex > summary::before,
 details.fold-ans > summary::before,
 details.answer-box > summary::before{content:"▸";color:var(--purple);font-size:11px;transition:.2s}
+details.ex > summary::before{
+  position:absolute;left:17px;top:12px;width:12px;text-align:center;line-height:1.6;
+}
 details.ex[open] > summary::before,
 details.fold-ans[open] > summary::before,
 details.answer-box[open] > summary::before{transform:rotate(90deg)}
@@ -529,8 +539,8 @@ html[data-theme="dark"] .examref .yr{color:#7dd3fc}
 .q-exp b{color:var(--green)}
 
 /* 笔记 */
-.note-box{margin:28px 0 0;border-radius:var(--r-lg);border:1px solid var(--hair);background:var(--card);
-  backdrop-filter:blur(22px) saturate(160%);box-shadow:var(--glass-inset), var(--shadow);overflow:hidden}
+.note-box{margin:28px 0 0;border-radius:var(--r-lg);border:1px solid var(--hair);background:color-mix(in srgb, var(--solid) 90%, transparent);
+  box-shadow:var(--glass-inset), var(--shadow);overflow:hidden}
 .note-head{display:flex;align-items:center;gap:9px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:13px;font-weight:700}
 .note-head .save{font-size:11px;color:var(--ink3);font-weight:400;margin-left:auto}
 .note-box textarea{width:100%;min-height:96px;padding:13px 16px;border:0;background:transparent;resize:vertical;
@@ -617,14 +627,12 @@ html[data-theme="dark"] .tpl-head .lv{color:#fda4af}
 /* ---------------- 可视化实验室 ---------------- */
 .lab-grid{display:grid;grid-template-columns:1fr 310px;gap:14px;align-items:start}
 .lab-stage{
-  border-radius:var(--r-lg);border:1px solid var(--hair);background:var(--card);
-  backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);
+  border-radius:var(--r-lg);border:1px solid var(--hair);background:color-mix(in srgb, var(--solid) 90%, transparent);
   box-shadow:var(--glass-inset), var(--shadow);padding:18px;min-height:340px;overflow-x:auto;
 }
 .lab-side{display:flex;flex-direction:column;gap:12px}
 .lab-panel{
-  border-radius:var(--r);border:1px solid var(--hair);background:var(--card);
-  backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+  border-radius:var(--r);border:1px solid var(--hair);background:color-mix(in srgb, var(--solid) 90%, transparent);
   padding:14px 15px;box-shadow:var(--glass-inset), var(--shadow);
 }
 .lab-panel h5{font-size:12.6px;margin-bottom:9px;color:var(--ink2);font-weight:750}
@@ -676,8 +684,7 @@ svg.stage .var{font-size:10.5px;fill:#fff;font-weight:700}
 /* ---------------- 真题模拟 ---------------- */
 .exam-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:14px}
 .exam-card{
-  padding:18px 19px;border-radius:var(--r-lg);background:var(--card);
-  backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
+  padding:18px 19px;border-radius:var(--r-lg);background:color-mix(in srgb, var(--solid) 88%, transparent);
   border:1px solid var(--hair);box-shadow:var(--glass-inset), var(--shadow);
   transition:.18s var(--ease);display:flex;flex-direction:column;gap:9px;
 }
@@ -690,7 +697,7 @@ svg.stage .var{font-size:10.5px;fill:#fff;font-weight:700}
 .exam-run{display:grid;grid-template-columns:1fr 224px;gap:15px;align-items:start}
 .exam-timer{
   position:sticky;top:calc(var(--topbar-h) + 16px);padding:17px;border-radius:var(--r-lg);
-  background:var(--card);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);
+  background:color-mix(in srgb, var(--solid) 90%, transparent);
   border:1px solid var(--hair);box-shadow:var(--glass-inset), var(--shadow);text-align:center;
 }
 .exam-timer .tm{font:700 28px/1.2 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-1px}
@@ -767,13 +774,12 @@ html[data-theme="dark"] .due.soon{color:#fcd34d}
 .set-row input:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(99,91,255,.12)}
 
 /* ---------------- 搜索面板 ---------------- */
-.palette{position:fixed;inset:0;z-index:100;background:rgba(8,10,16,.34);backdrop-filter:blur(8px);
+.palette{position:fixed;inset:0;z-index:100;background:rgba(8,10,16,.48);
   display:flex;align-items:flex-start;justify-content:center;padding-top:11vh}
 .palette[hidden]{display:none !important}
 .pal-shell{
   width:min(660px,92vw);border-radius:var(--r-lg);overflow:hidden;
-  background:color-mix(in srgb, var(--solid) 92%, transparent);
-  backdrop-filter:blur(28px) saturate(160%);-webkit-backdrop-filter:blur(28px) saturate(160%);
+  background:color-mix(in srgb, var(--solid) 96%, transparent);
   border:1px solid var(--hair);box-shadow:var(--glass-inset), 0 40px 90px -28px rgba(8,10,16,.55);
   animation:pop .18s var(--ease);
 }
@@ -794,8 +800,8 @@ html[data-theme="dark"] .due.soon{color:#fcd34d}
 
 /* ---------------- Toast ---------------- */
 .toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,20px);z-index:200;opacity:0;pointer-events:none;
-  padding:10px 18px;border-radius:13px;background:rgba(15,23,42,.90);color:#fff;font-size:12.8px;
-  box-shadow:0 20px 44px -16px rgba(0,0,0,.6);transition:.26s var(--ease);backdrop-filter:blur(10px);max-width:90vw;text-align:center}
+  padding:10px 18px;border-radius:13px;background:rgba(15,23,42,.94);color:#fff;font-size:12.8px;
+  box-shadow:0 20px 44px -16px rgba(0,0,0,.6);transition:.26s var(--ease);max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
 /* ---------------- 冲刺模式 ---------------- */

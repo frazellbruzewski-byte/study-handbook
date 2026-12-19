@@ -45,7 +45,8 @@
     v: 1,
     ui: { theme: "light", sprint: false, last: "#/dash", openCh: "ch1" },
     meta: { examDate: (SYL && SYL.meta.examDate) || "2027-01-10", dailyGoal: 2, created: Date.now() },
-    sec: {}, wrong: [], exams: {}, qbank: {}, days: []
+    sec: {}, wrong: [], exams: {}, qbank: {}, days: [],
+    totalSections: 0   // 供总目录首页显示「已掌握 N / 总节数」
   });
 
   let S = DEFAULT();
@@ -64,12 +65,74 @@
         if (!S.qbank) S.qbank = {};
       }
     } catch (e) { console.warn("读取本地数据失败，已重置", e); S = DEFAULT(); }
+    /* 记录全书小节总数，供总目录首页展示进度分母 */
+    S.totalSections = ALLSEC.length;
   }
   const save = debounce(() => {
     try { localStorage.setItem(KEY, JSON.stringify(S)); }
     catch (e) { toast("存储空间不足，请注意导出备份"); }
   }, 320);
   function saveNow() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+
+  /* ================= 本地合并（与 shared-sync.js 语义一致） =================
+     从 Gist 拉回数据时按「逐条时间戳取新」合并，而不是整份覆盖，
+     避免把本机更新的进度、笔记、题库标记冲掉。 */
+  function stampOf(rec) {
+    if (!rec || typeof rec !== "object") return 0;
+    var t = Number(rec.updatedAt);
+    if (!t) t = Number(rec.ts);
+    return t || 0;
+  }
+  function mergeRecordMap(localMap, remoteMap) {
+    var out = Object.assign({}, localMap || {});
+    Object.keys(remoteMap || {}).forEach(function (k) {
+      var lv = out[k], rv = remoteMap[k];
+      if (!lv) { out[k] = rv; return; }
+      if (stampOf(rv) > stampOf(lv)) out[k] = rv;
+    });
+    return out;
+  }
+  /* 小节记录 { st, ts, n, note, noteTs }：状态与笔记分别按各自时间戳合并，
+     避免「A 设备改了笔记、B 设备改了状态」时互相覆盖。 */
+  function mergeSecMap(localMap, remoteMap) {
+    var out = Object.assign({}, localMap || {});
+    Object.keys(remoteMap || {}).forEach(function (k) {
+      var lv = out[k], rv = remoteMap[k];
+      if (!lv) { out[k] = rv; return; }
+      if (!lv || !rv || typeof lv !== "object" || typeof rv !== "object") { out[k] = rv; return; }
+      var merged = Object.assign({}, lv);
+      if (stampOf(rv) > stampOf(lv)) { merged.st = rv.st; merged.ts = rv.ts; }
+      if (lv.note !== undefined || rv.note !== undefined) {
+        var lnt = Number(lv.noteTs) || 0, rnt = Number(rv.noteTs) || 0;
+        if (rnt > lnt) { merged.note = rv.note; merged.noteTs = rv.noteTs; }
+      }
+      merged.n = Math.max(Number(lv.n) || 0, Number(rv.n) || 0);
+      out[k] = merged;
+    });
+    return out;
+  }
+  function mergeLocalState(localVal, remoteVal) {
+    if (!remoteVal || typeof remoteVal !== "object") return localVal;
+    if (!localVal || typeof localVal !== "object") return remoteVal;
+    var out = Object.assign({}, localVal);
+    out.sec = mergeSecMap(localVal.sec, remoteVal.sec);
+    out.exams = mergeRecordMap(localVal.exams, remoteVal.exams);
+    out.qbank = mergeRecordMap(localVal.qbank, remoteVal.qbank);
+    /* 错题本：同一题按 id 取较新的一条 */
+    var wrongOut = [], widx = {};
+    (Array.isArray(localVal.wrong) ? localVal.wrong : []).forEach(function (w) {
+      if (!w) return; var id = w.id || JSON.stringify(w); widx[id] = wrongOut.length; wrongOut.push(w);
+    });
+    (Array.isArray(remoteVal.wrong) ? remoteVal.wrong : []).forEach(function (w) {
+      if (!w) return; var id = w.id || JSON.stringify(w);
+      if (!(id in widx)) { widx[id] = wrongOut.length; wrongOut.push(w); return; }
+      if (stampOf(w) > stampOf(wrongOut[widx[id]])) wrongOut[widx[id]] = w;
+    });
+    out.wrong = wrongOut;
+    out.days = Array.from(new Set((localVal.days || []).concat(remoteVal.days || []))).sort();
+    if (localVal.meta || remoteVal.meta) out.meta = Object.assign({}, remoteVal.meta || {}, localVal.meta || {});
+    return out;
+  }
 
   /* ================= 主题 / 冲刺 ================= */
   function applyTheme(t) {
@@ -811,15 +874,12 @@
       + '<button class="btn" id="btnReset" style="color:#be123c;border-color:rgba(244,63,94,.4)">清空</button></div>';
     h += "</section>";
 
-    h += '<section class="card pad" style="margin-top:16px"><div class="sec-h"><span class="ico">☁️</span>GitHub Gist 同步（可选）</div>';
-    h += '<div class="set-row"><div class="lb"><b>Personal Access Token</b><span>只需 <code>gist</code> 权限。令牌只存在本机浏览器，不会上传到任何服务器。</span></div>'
-      + '<input type="password" id="setToken" placeholder="ghp_xxx 或 github_pat_xxx"></div>';
-    h += '<div class="set-row"><div class="lb"><b>Gist ID</b><span>首次留空 → 点「上传」会自动创建并回填</span></div>'
-      + '<input type="text" id="setGist" placeholder="留空则新建"></div>';
-    h += '<div class="set-row"><div class="lb"><b>同步口令</b><span>可选。设置后数据会先用 AES-GCM 加密再上传（换设备时输入同一口令才能解密）</span></div>'
-      + '<input type="password" id="setPass" placeholder="可留空（不加密）"></div>';
-    h += '<div class="set-row" style="gap:8px"><button class="btn pri" id="btnPush">上传到 Gist</button>'
-      + '<button class="btn" id="btnPull">从 Gist 拉取</button><span class="small muted" id="syncTip"></span></div>';
+    h += '<section class="card pad" style="margin-top:16px"><div class="sec-h"><span class="ico">☁️</span>跨设备云同步</div>';
+    h += '<div class="set-row"><div class="lb"><b>全站统一同步</b><span>与总目录、线代、概率论、操作系统等 <b>6 门课共用同一个 Gist</b>，只需配置一次 Token。'
+      + '进度、错题、笔记、题库掌握标记都会一起同步，旧设备不会覆盖新进度。</span></div>'
+      + '<button class="btn pri" id="btnOpenSync">打开云同步面板</button></div>';
+    h += '<div class="set-row"><div class="lb"><b>免 Token 快传</b><span>不想配 Token？用同步口令或导出 .json 文件，在另一台设备粘贴导入即可。</span></div>'
+      + '<button class="btn" id="btnOpenSyncAlt">口令 / 文件快传</button></div>';
     h += "</section>";
     return h;
   }
@@ -873,7 +933,15 @@
   const BANK_MAP = {};
   ALL_BANK.forEach(it => { BANK_MAP[it.id] = it; });
 
-  function bankStatus(id) { return (S.qbank && S.qbank[id]) || "none"; }
+  /* 题库掌握标记：存 { st, ts } 以便云同步按时间戳判新旧；
+     兼容早期版本的纯字符串格式。 */
+  function bankStatus(id) {
+    const v = S.qbank && S.qbank[id];
+    if (!v) return "none";
+    if (typeof v === "object") return v.st || "none";
+    return v;
+  }
+  function bankSet(id, st) { S.qbank[id] = { st: st, ts: Date.now() }; }
   function bankStats(arr) {
     const src = arr || ALL_BANK;
     let mastered = 0, weak = 0;
@@ -1236,7 +1304,7 @@
         BANK_UI.picked[bid] = k;
         const ok = k === item.ans;
         if (!ok) {
-          S.qbank[bid] = "weak";
+          bankSet(bid, "weak");
           addWrong({ sid: bid, ch: item.ch, chName: chName(item.ch), q: item.q, opts: item.opts, ans: item.ans, mine: k, kp: item.kp || item.group, exp: item.exp || item.ans });
           save();
           refreshBankTopStats(root);
@@ -1273,7 +1341,7 @@
           delete S.qbank[bid];
           toast("已取消标记");
         } else {
-          S.qbank[bid] = target;
+          bankSet(bid, target);
           markDay();
           if (target === "weak") {
             addWrong({ sid: bid, ch: item.ch, chName: chName(item.ch), q: item.q, opts: item.opts, ans: item.ans, mine: "", kp: item.kp || item.group, exp: item.exp || item.ans });
@@ -1491,8 +1559,12 @@
         return;
       }
       if (t.closest("#setSprint")) { applySprint(!S.ui.sprint); render(); return; }
-      if (t.closest("#btnPush")) { window.Sync && window.Sync.push(S, (m) => syncTip(m)).then(r => { if (r && r.gistId) $("#setGist").value = r.gistId; }); return; }
-      if (t.closest("#btnPull")) { window.Sync && window.Sync.pull((data) => { S = Object.assign(DEFAULT(), data); saveNow(); render(); toast("已从 Gist 恢复"); }).catch(e => syncTip(e.message)); return; }
+      /* 云同步统一走全站 shared-sync 引擎（与其它 5 门课共用同一个 Gist） */
+      if (t.closest("#btnOpenSync") || t.closest("#btnOpenSyncAlt")) {
+        if (typeof window.__openStudySync === "function") window.__openStudySync();
+        else toast("云同步面板未就绪，请从总目录首页打开");
+        return;
+      }
     });
 
     // 输入类
@@ -1500,7 +1572,10 @@
       const t = e.target;
       if (t.id === "noteArea") {
         const sid = location.hash.split("/").pop();
-        S.sec[sid] = S.sec[sid] || {}; S.sec[sid].note = t.value; save();
+        S.sec[sid] = S.sec[sid] || {};
+        S.sec[sid].note = t.value;
+        S.sec[sid].noteTs = Date.now();   // 笔记独立时间戳，供云同步判新旧
+        save();
         const tip = $("#noteTip"); if (tip) { tip.textContent = "已保存"; }
         return;
       }
@@ -1533,14 +1608,13 @@
         try {
           const p = JSON.parse(fr.result);
           if (!p || typeof p !== "object") throw new Error("格式不对");
-          S = Object.assign(DEFAULT(), p); saveNow(); render(); toast("导入成功");
+          /* 与云同步同语义：按时间戳合并，避免导入旧备份时冲掉更新的进度 */
+          S = mergeLocalState(S, p); saveNow(); render(); toast("导入并合并成功");
         } catch (err) { toast("导入失败：" + err.message); }
       };
       fr.readAsText(f);
     });
   }
-  function syncTip(m) { const el = $("#syncTip"); if (el) el.textContent = m; else toast(m); }
-
   function exportJSON() {
     const blob = new Blob([JSON.stringify(S, null, 1)], { type: "application/json" });
     const a = document.createElement("a");
@@ -1597,6 +1671,7 @@
     }
     renderMath(view);
     bindSectionOnce(view);
+    enhanceSelfTests(view);
 
     if (parts[0] === "lab") {
       const host = $("#labHost");
@@ -1619,6 +1694,51 @@
       if (a.dataset.bound) return; a.dataset.bound = "1";
       a.addEventListener("click", function (e) {
         // 保持 hash 路由行为（跳转到试卷页）
+      });
+    });
+  }
+
+  /* ================= 章节自测：折叠看完整题目，展开看答案 =================
+     章节正文里的 <details class="ex"> 结构是：
+       <summary>题干首句</summary>
+       <div class="ex-body"> [题目正文：代码块 / 追问] + [参考答案与解析] </div>
+     原本「参考答案与解析」之前的代码块与追问也藏在展开区里，导致
+     折叠时看不到完整题目、展开时又连答案一起露出。
+     这里在运行时把「参考答案与解析」之前的题目内容上移到 summary，
+     使折叠态就能完整看到题目，展开态只剩答案。无需改动数据文件。 */
+  function enhanceSelfTests(root) {
+    $$("details.ex", root).forEach(function (d) {
+      if (d.getAttribute("data-ans-ready") === "1") return;
+      var body = d.querySelector(".ex-body");
+      var sum = d.querySelector("summary");
+      if (!body) return;
+      if (!sum) return;
+      var kids = Array.prototype.slice.call(body.childNodes);
+      var cut = -1;
+      for (var i = 0; i < kids.length; i++) {
+        var n = kids[i];
+        if (n.nodeType === 1 && n.tagName === "P" && (n.textContent || "").indexOf("参考答案与解析") >= 0) { cut = i; break; }
+      }
+      if (cut < 0) return;
+      d.setAttribute("data-ans-ready", "1");
+
+      /* 切分点之前的都是「题目内容」（代码块、追问），上移到 summary；
+         切分点及之后的是答案，留在 ex-body 里，展开才可见。 */
+      var qWrap = document.createElement("div");
+      qWrap.className = "ex-q";
+      for (var j = 0; j < cut; j++) {
+        var node = kids[j];
+        if (node.nodeType === 3 && !String(node.nodeValue || "").trim()) continue; // 丢弃纯空白文本节点
+        qWrap.appendChild(node);
+      }
+      if (qWrap.childNodes.length) {
+        sum.appendChild(qWrap);
+      }
+
+      /* 题目已完整显示在 summary 里：点击 summary 内的代码块 / 按钮
+         不应触发 details 折叠切换（否则想选中代码却被折叠了）。 */
+      sum.addEventListener("click", function (e) {
+        if (e.target.closest(".code-wrap, button, a")) e.preventDefault();
       });
     });
   }
@@ -1653,5 +1773,5 @@
   }
 
   document.addEventListener("DOMContentLoaded", boot);
-  window.DSAPP = { get state() { return S; }, save: saveNow, render: render, toast: toast, addWrong: addWrong };
+  window.DSAPP = { get state() { return S; }, save: saveNow, render: render, toast: toast, addWrong: addWrong, key: KEY };
 })();

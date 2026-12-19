@@ -16,7 +16,6 @@
     'linalg.handbook.v1',
     'prob-handbook-v1',
     'ds-handbook-v1',
-    'ds_manual_mastery_v2',
     'os_learn_mastered_v1',
     'dc_py_mastered_v1',
     'heima_py_exam_filter_v1'
@@ -106,15 +105,67 @@
     return out;
   }
 
+  /* 取记录的「最后修改时间」：linalg/prob 用 updatedAt，ds 用 ts */
+  function stampOf(rec) {
+    if (!rec || typeof rec !== 'object') return 0;
+    var t = Number(rec.updatedAt);
+    if (!t) t = Number(rec.ts);
+    return t || 0;
+  }
+
   function mergeRecordMap(localMap, remoteMap) {
     var out = Object.assign({}, localMap || {});
     Object.keys(remoteMap || {}).forEach(function (k) {
       var lv = out[k];
       var rv = remoteMap[k];
       if (!lv) { out[k] = rv; return; }
-      var lt = (lv && typeof lv === 'object' && lv.updatedAt) ? Number(lv.updatedAt) : 0;
-      var rt = (rv && typeof rv === 'object' && rv.updatedAt) ? Number(rv.updatedAt) : 0;
+      var lt = stampOf(lv);
+      var rt = stampOf(rv);
       if (rt > lt) out[k] = rv;
+    });
+    return out;
+  }
+
+  /* ds 小节记录 { st, ts, n, note }：状态与笔记按各自时间戳分别合并，
+     避免「A 设备改了笔记、B 设备改了状态」时互相覆盖。 */
+  function mergeDsSec(localSec, remoteSec) {
+    var out = Object.assign({}, localSec || {});
+    Object.keys(remoteSec || {}).forEach(function (k) {
+      var lv = out[k];
+      var rv = remoteSec[k];
+      if (!lv) { out[k] = rv; return; }
+      if (!lv || !rv || typeof lv !== 'object' || typeof rv !== 'object') { out[k] = rv; return; }
+      var merged = Object.assign({}, lv);
+      if (stampOf(rv) > stampOf(lv)) {
+        merged.st = rv.st;
+        merged.ts = rv.ts;
+      }
+      if (lv.note !== undefined || rv.note !== undefined) {
+        var lnt = Number(lv.noteTs) || 0;
+        var rnt = Number(rv.noteTs) || 0;
+        if (rnt > lnt) { merged.note = rv.note; merged.noteTs = rv.noteTs; }
+      }
+      merged.n = Math.max(Number(lv.n) || 0, Number(rv.n) || 0);
+      out[k] = merged;
+    });
+    return out;
+  }
+
+  /* ds 错题本是数组：同一题在两台设备上复习阶段可能不同，按 id 取较新的一条 */
+  function mergeDsWrong(localArr, remoteArr) {
+    var out = [];
+    var idx = {};
+    (Array.isArray(localArr) ? localArr : []).forEach(function (w) {
+      if (!w) return;
+      var id = w.id || stableStringify(w);
+      idx[id] = out.length;
+      out.push(w);
+    });
+    (Array.isArray(remoteArr) ? remoteArr : []).forEach(function (w) {
+      if (!w) return;
+      var id = w.id || stableStringify(w);
+      if (!(id in idx)) { idx[id] = out.length; out.push(w); return; }
+      if (stampOf(w) > stampOf(out[idx[id]])) out[idx[id]] = w;
     });
     return out;
   }
@@ -148,22 +199,19 @@
 
     if (key === 'ds-handbook-v1' && typeof localVal === 'object' && typeof remoteVal === 'object') {
       var ds = deepClone(localVal);
-      ds.sec = mergeRecordMap(localVal.sec, remoteVal.sec);
+      ds.sec = mergeDsSec(localVal.sec, remoteVal.sec);
       ds.exams = mergeRecordMap(localVal.exams, remoteVal.exams);
-      ds.wrong = unionArr(localVal.wrong, remoteVal.wrong);
+      ds.qbank = mergeRecordMap(localVal.qbank, remoteVal.qbank);
+      ds.wrong = mergeDsWrong(localVal.wrong, remoteVal.wrong);
       ds.days = unionArr(localVal.days, remoteVal.days).sort();
+      if (localVal.meta || remoteVal.meta) {
+        ds.meta = Object.assign({}, remoteVal.meta || {}, localVal.meta || {});
+      }
       return ds;
     }
 
     if (Array.isArray(localVal) && Array.isArray(remoteVal)) {
       return unionArr(localVal, remoteVal);
-    }
-    if (key === 'ds_manual_mastery_v2' && typeof localVal === 'object' && typeof remoteVal === 'object') {
-      var res = Object.assign({}, localVal);
-      Object.keys(remoteVal).forEach(function (k) {
-        if (remoteVal[k]) res[k] = true;
-      });
-      return res;
     }
     if (key === 'heima_py_exam_filter_v1' && typeof localVal === 'object' && typeof remoteVal === 'object') {
       var merged = Object.assign({}, remoteVal, localVal);
@@ -345,9 +393,10 @@
     var st = document.createElement('style');
     st.id = 'sh-sync-style';
     st.textContent = [
-      '.sh-sync-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:10px;font-size:12.5px;font-weight:600;cursor:pointer;color:#6C5CE7;background:rgba(108,92,231,.10);border:1px solid rgba(108,92,231,.24);transition:all .18s ease;white-space:nowrap}',
-      '.sh-sync-btn:hover{background:rgba(108,92,231,.18);transform:translateY(-1px)}',
-      'html[data-theme="dark"] .sh-sync-btn,body.dark .sh-sync-btn{color:#A79BFF;background:rgba(139,125,255,.16);border-color:rgba(139,125,255,.34)}',
+      /* 默认样式：仅当按钮未复用宿主页面的样式类时才生效（.sh-sync-default） */
+      '.sh-sync-btn.sh-sync-default{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:10px;font-size:12.5px;font-weight:600;cursor:pointer;color:#6C5CE7;background:rgba(108,92,231,.10);border:1px solid rgba(108,92,231,.24);transition:all .18s ease;white-space:nowrap}',
+      '.sh-sync-btn.sh-sync-default:hover{background:rgba(108,92,231,.18);transform:translateY(-1px)}',
+      'html[data-theme="dark"] .sh-sync-btn.sh-sync-default,body.dark .sh-sync-btn.sh-sync-default{color:#A79BFF;background:rgba(139,125,255,.16);border-color:rgba(139,125,255,.34)}',
       '.sh-sync-bg{position:fixed;inset:0;z-index:9999;background:rgba(15,13,26,.48);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px}',
       '.sh-sync-bg.open{display:flex}',
       '.sh-sync-dlg{width:100%;max-width:540px;max-height:90vh;overflow:auto;border-radius:22px;padding:22px 24px;color:#1B1830;background:rgba(255,255,255,.92);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.85);box-shadow:0 24px 64px -20px rgba(76,58,140,.42);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}',
@@ -541,19 +590,50 @@
     if (isSilent) return;
     var btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'sh-sync-btn';
+    btn.className = 'sh-sync-btn sh-sync-default';
     btn.textContent = '☁️ 云同步';
     btn.title = '全站 6 科统一跨设备同步（只配一次）';
     btn.onclick = function () { global.__openStudySync(); };
 
+    /* 挂载点优先级：页面显式提供的 #syncSlot > 各站顶栏动作区 > 通用兜底 */
+    var slot = document.getElementById('syncSlot');
     var homeTopbar = document.querySelector('.topbar');
     var commonTop = document.querySelector('.top');
+    var topActions = document.querySelector('.top-actions') || document.querySelector('.topactions');
     var dsHeader = document.querySelector('.toc-header > div');
-    if (dsHeader) {
+    var host = slot || dsHeader || topActions || commonTop || homeTopbar;
+
+    /* 若宿主动作区已有其它按钮，复用它的类名，让云同步按钮与本页风格一致 */
+    if (host) {
+      var peers = Array.prototype.slice.call(host.querySelectorAll('button'));
+      var peer = null;
+      for (var pi = 0; pi < peers.length; pi++) {
+        var cn = peers[pi].className || '';
+        /* 跳过特殊按钮（冲刺/图标按钮），优先选普通文本按钮作为样式参考 */
+        if (cn.indexOf('sprint-btn') >= 0 || cn.indexOf('icon-btn') >= 0 || cn.indexOf('icon-only') >= 0) continue;
+        peer = peers[pi];
+        break;
+      }
+      if (!peer && peers.length) peer = peers[0];
+      if (peer) {
+        var peerCls = (peer.className || '').split(/\s+/).filter(function (c) {
+          return c && c !== 'js-copy' && c !== 'sh-sync-btn' && c !== 'sh-sync-default';
+        });
+        if (peerCls.length) {
+          btn.className = peerCls.join(' ') + ' sh-sync-btn';
+        }
+      }
+    }
+
+    if (slot) {
+      slot.appendChild(btn);
+    } else if (dsHeader) {
       dsHeader.style.display = 'flex';
       dsHeader.style.gap = '6px';
       dsHeader.style.flexWrap = 'wrap';
       dsHeader.appendChild(btn);
+    } else if (topActions) {
+      topActions.appendChild(btn);
     } else if (commonTop) {
       commonTop.appendChild(btn);
     } else if (homeTopbar) {
@@ -572,10 +652,10 @@
 
   function boot() {
     injectStyles();
-    if (!isSilent) {
-      buildModal();
-      mountTrigger();
-    }
+    /* 弹窗始终构建：静默模式（data-silent="1"）只是不往顶栏塞按钮，
+       但页面内部仍可调用 __openStudySync() 打开同一套全站同步面板。 */
+    buildModal();
+    if (!isSilent) mountTrigger();
     var cfg = loadCfg();
     if (!cfg.autoSync || !cfg.token || !cfg.gistId) return;
     if (cfg.backoffUntil && Date.now() < cfg.backoffUntil) return;

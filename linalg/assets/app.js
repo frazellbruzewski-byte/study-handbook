@@ -1497,8 +1497,9 @@
             (Number(w.level) >= 3 ? '「毕业移出错题本 🎉」' : INTERVALS[Math.min(INTERVALS.length - 1, (Number(w.level) || 0) + 1)] + ' 天') + '；再答错则重置为 1 天后。</div>';
       }
       card += '<div class="wrong-actions">' +
-        '<details class="ref-solution" style="margin-top:0;flex:1 1 260px"><summary>📖 查看答案解析（正确答案：' + esc(q.kind === 'judge' || q.kind === 'single' ? ('ABCDEFGH'.charAt(Number(q.answer) || 0)) : '见解析') + '）</summary>' +
-          '<div class="rich">' + richStr(q.explain || '暂无解析') + '</div></details>' +
+        '<details class="ref-solution" style="margin-top:0;flex:1 1 260px"><summary>📖 查看答案解析</summary>' +
+          '<div class="rich"><p style="margin:0 0 8px"><b>正确答案：' + esc(q.kind === 'judge' || q.kind === 'single' ? ('ABCDEFGH'.charAt(Number(q.answer) || 0)) : '见解析') + '</b></p>' +
+          richStr(q.explain || '暂无解析') + '</div></details>' +
         '<button type="button" class="btn small danger" data-act="wrong-remove" data-qid="' + esc(id) + '">移出错题本</button>' +
       '</div>' +
       '</article>';
